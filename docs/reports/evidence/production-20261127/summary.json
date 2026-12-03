@@ -1,0 +1,820 @@
+{
+  "date": "2026-11-27",
+  "archived_at_utc": "2026-11-27T18:09:03.356934+00:00",
+  "base_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "working_tree_changes": true,
+  "status": "passed_local_with_recorded_retries_and_isolated_gke_engine_acceptance",
+  "production_ready": false,
+  "maturity": "Beta",
+  "local": {
+    "status": "passed",
+    "checks": [
+      {
+        "name": "python",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "engine/tests",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\python.xml",
+          "--cov=kubecost_engine",
+          "--cov-fail-under=80",
+          "--cov-report=json:C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\coverage.json",
+          "--cov-report=term"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 59.33,
+        "log": "python.log",
+        "test_counts": {
+          "tests": 211,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "lint",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "ruff",
+          "check",
+          "engine",
+          "--select",
+          "E9,F63,F7,F82"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 0.28,
+        "log": "lint.log",
+        "test_counts": {}
+      },
+      {
+        "name": "go",
+        "command": [
+          "go",
+          "test",
+          "-count=1",
+          "./..."
+        ],
+        "exit_code": 0,
+        "duration_seconds": 278.48,
+        "log": "go.log",
+        "test_counts": {}
+      },
+      {
+        "name": "go-vet",
+        "command": [
+          "go",
+          "vet",
+          "./..."
+        ],
+        "exit_code": 0,
+        "duration_seconds": 30.34,
+        "log": "go-vet.log",
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector",
+        "command": [
+          "go",
+          "test",
+          "./..."
+        ],
+        "exit_code": 0,
+        "duration_seconds": 11.61,
+        "log": "audit-collector.log",
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector-vet",
+        "command": [
+          "go",
+          "vet",
+          "./..."
+        ],
+        "exit_code": 0,
+        "duration_seconds": 1.22,
+        "log": "audit-collector-vet.log",
+        "test_counts": {}
+      },
+      {
+        "name": "benchmarks",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "benchmarks",
+          "validation/test_backup.py",
+          "validation/test_verification_runner.py",
+          "validation/test_consolidation_node.py",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\benchmarks.xml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 7.53,
+        "log": "benchmarks.log",
+        "test_counts": {
+          "tests": 32,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "helm",
+        "command": [
+          "helm",
+          "lint",
+          "deploy/helm/kubecost-auto-hpa"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 0.17,
+        "log": "helm.log",
+        "test_counts": {}
+      },
+      {
+        "name": "helm-production",
+        "command": [
+          "helm",
+          "template",
+          "verification",
+          "deploy/helm/kubecost-auto-hpa",
+          "-f",
+          "deploy/helm/kubecost-auto-hpa/values-production.yaml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 0.16,
+        "log": "helm-production.log",
+        "test_counts": {}
+      },
+      {
+        "name": "javascript",
+        "command": [
+          "node",
+          "--check",
+          "web/console.js"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 0.16,
+        "log": "javascript.log",
+        "test_counts": {}
+      },
+      {
+        "name": "go-integration",
+        "command": [
+          "go",
+          "test",
+          "-tags",
+          "integration",
+          "-count=1",
+          "./..."
+        ],
+        "exit_code": 0,
+        "duration_seconds": 125.47,
+        "log": "go-integration.log",
+        "test_counts": {},
+        "original_exit_code": 1,
+        "retry_evidence": ".local-validation/integration-final-20261127/results.json"
+      },
+      {
+        "name": "browser",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "validation/test_console.py",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\browser.xml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 9.75,
+        "log": "browser.log",
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "redis",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "validation/test_redis_service.py",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\redis.xml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 2.66,
+        "log": "redis.log",
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "operational",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "validation/test_consolidation_kind.py",
+          "validation/test_alert_notifications.py",
+          "validation/test_redis_durability.py",
+          "validation/test_failover_runtime.py",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\operational.xml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 337.09,
+        "log": "operational.log",
+        "test_counts": {
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "postgres-restore",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "validation/test_postgres_restore.py",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\postgres-restore.xml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 13.48,
+        "log": "postgres-restore.log",
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "compose",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "validation/test_compose_runtime.py",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\compose.xml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 33.52,
+        "log": "compose.log",
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "production-profile",
+        "command": [
+          "C:\\Users\\santi\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+          "-m",
+          "pytest",
+          "validation/test_production_profile.py",
+          "-q",
+          "--junitxml=C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-final-20261127\\production-profile.xml"
+        ],
+        "exit_code": 0,
+        "duration_seconds": 213.67,
+        "log": "production-profile.log",
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "original_exit_code": 1,
+        "retry_evidence": ".local-validation/production-profile-final-20261127/results.json",
+        "original_test_counts": {
+          "tests": 1,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ],
+    "counts": {
+      "tests": 256,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "engine_tests": 211,
+    "engine_coverage_percent": 85.67,
+    "isolation": {
+      "application_config_inherited": false,
+      "cloud_context_inherited": false
+    },
+    "original_run": ".local-validation/production-final-20261127/results.json",
+    "original_run_status": "failed",
+    "resolution": "Independent integration and production profile reruns after startup and tunnel sequencing corrections; originals preserved"
+  },
+  "extra_current_checks": {
+    "redis_patched_sigkill_quota_and_ttl": "passed; same test rerun with patched image",
+    "rbac_and_helm_package": "passed after schema correction",
+    "actionlint": "passed",
+    "ruff": "passed",
+    "whitespace": "passed"
+  },
+  "kind": {
+    "status": "passed",
+    "images": [
+      {
+        "name": "operator",
+        "reference": "kca-production-97adef21-operator:test",
+        "id": "sha256:2291e2ee8fc006895d0d19cab54357b8c33ccf3c5bdc74426af536f8dc52bef3"
+      },
+      {
+        "name": "engine",
+        "reference": "kca-production-97adef21-engine:test",
+        "id": "sha256:cb62905465eb86d75775ad2dd19c2d40cd6c4c850882deb50187b04a37f02d44"
+      },
+      {
+        "name": "redis",
+        "reference": "kca-production-97adef21-redis:test",
+        "id": "sha256:38f66c706fbf2f8b08aa0b2282eb5f7c52c94c0af30a3e7d590775c228232768"
+      }
+    ],
+    "checks": [
+      "mTLS client required",
+      "bearer required",
+      "tenant isolation",
+      "real evaluate",
+      "Redis outage fails closed",
+      "Redis quota and TTL survive restart",
+      "SQLite survives engine restart",
+      "Empty service identity fails readiness and recovers after correction"
+    ],
+    "limits": [
+      "NetworkPolicy enforcement is not exercised through port-forward",
+      "No operator cloud acceptance or multi-day soak"
+    ]
+  },
+  "gke": {
+    "orchestration": {
+      "registry_removed": true,
+      "test_exit_code": 0,
+      "project": "project-543a26ad-5f2e-4083-840",
+      "error": null,
+      "images": [
+        {
+          "reference": "us-central1-docker.pkg.dev/project-543a26ad-5f2e-4083-840/kubecost-validation-20261127-f9f44960/operator:verified",
+          "name": "operator",
+          "id": "sha256:2291e2ee8fc006895d0d19cab54357b8c33ccf3c5bdc74426af536f8dc52bef3"
+        },
+        {
+          "reference": "us-central1-docker.pkg.dev/project-543a26ad-5f2e-4083-840/kubecost-validation-20261127-f9f44960/engine:verified",
+          "name": "engine",
+          "id": "sha256:cb62905465eb86d75775ad2dd19c2d40cd6c4c850882deb50187b04a37f02d44"
+        },
+        {
+          "reference": "us-central1-docker.pkg.dev/project-543a26ad-5f2e-4083-840/kubecost-validation-20261127-f9f44960/redis:verified",
+          "name": "redis",
+          "id": "sha256:38f66c706fbf2f8b08aa0b2282eb5f7c52c94c0af30a3e7d590775c228232768"
+        }
+      ],
+      "repository": "kubecost-validation-20261127-f9f44960",
+      "status": "passed",
+      "context": "gke_project-543a26ad-5f2e-4083-840_us-central1-a_kubecost-soak",
+      "region": "us-central1"
+    },
+    "checks": [
+      "mTLS client required",
+      "bearer required",
+      "tenant isolation",
+      "real evaluate",
+      "Redis outage fails closed",
+      "Redis quota and TTL survive restart",
+      "SQLite survives engine restart",
+      "Empty service identity fails readiness and recovers after correction"
+    ],
+    "operator_disabled": true,
+    "limits": [
+      "NetworkPolicy enforcement is not exercised through port-forward",
+      "No operator cloud acceptance or multi-day soak"
+    ]
+  },
+  "artifacts": {
+    "status": "passed",
+    "scanner": "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+    "images": [
+      {
+        "name": "operator",
+        "reference": "kca-production-97adef21-operator:test",
+        "id": "sha256:2291e2ee8fc006895d0d19cab54357b8c33ccf3c5bdc74426af536f8dc52bef3"
+      },
+      {
+        "name": "engine",
+        "reference": "kca-production-97adef21-engine:test",
+        "id": "sha256:cb62905465eb86d75775ad2dd19c2d40cd6c4c850882deb50187b04a37f02d44"
+      },
+      {
+        "name": "redis",
+        "reference": "kca-production-97adef21-redis:test",
+        "id": "sha256:38f66c706fbf2f8b08aa0b2282eb5f7c52c94c0af30a3e7d590775c228232768"
+      }
+    ],
+    "checks": [
+      {
+        "name": "operator-sbom",
+        "command": [
+          "docker",
+          "run",
+          "--rm",
+          "-v",
+          "/var/run/docker.sock:/var/run/docker.sock",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-images-20261127:/out",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\artifacts-20261126\\cache:/root/.cache/",
+          "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+          "image",
+          "--timeout",
+          "14m",
+          "--no-progress",
+          "--output",
+          "/out/operator.cdx.json",
+          "--format",
+          "cyclonedx",
+          "sha256:2291e2ee8fc006895d0d19cab54357b8c33ccf3c5bdc74426af536f8dc52bef3"
+        ],
+        "exit_code": 0,
+        "sha256": "00b669901611bfe6cb69be015c15a9c0e622a22bf38068de3c357b1f5bb91584"
+      },
+      {
+        "name": "operator-vulnerabilities",
+        "command": [
+          "docker",
+          "run",
+          "--rm",
+          "-v",
+          "/var/run/docker.sock:/var/run/docker.sock",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-images-20261127:/out",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\artifacts-20261126\\cache:/root/.cache/",
+          "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+          "image",
+          "--timeout",
+          "14m",
+          "--no-progress",
+          "--output",
+          "/out/operator.vulnerabilities.json",
+          "--scanners",
+          "vuln",
+          "--severity",
+          "HIGH,CRITICAL",
+          "--ignore-unfixed",
+          "--exit-code",
+          "1",
+          "--format",
+          "json",
+          "sha256:2291e2ee8fc006895d0d19cab54357b8c33ccf3c5bdc74426af536f8dc52bef3"
+        ],
+        "exit_code": 0,
+        "sha256": "487919e257e798672553898266a53b494fc073aa9fb2fd87f3924b69c2e1330f"
+      },
+      {
+        "name": "engine-sbom",
+        "command": [
+          "docker",
+          "run",
+          "--rm",
+          "-v",
+          "/var/run/docker.sock:/var/run/docker.sock",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-images-20261127:/out",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\artifacts-20261126\\cache:/root/.cache/",
+          "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+          "image",
+          "--timeout",
+          "14m",
+          "--no-progress",
+          "--output",
+          "/out/engine.cdx.json",
+          "--format",
+          "cyclonedx",
+          "sha256:cb62905465eb86d75775ad2dd19c2d40cd6c4c850882deb50187b04a37f02d44"
+        ],
+        "exit_code": 0,
+        "sha256": "680f15c587597d24038952c980ea2ef27f9f2ac0f342fd50afd0924f0d71caa7"
+      },
+      {
+        "name": "engine-vulnerabilities",
+        "command": [
+          "docker",
+          "run",
+          "--rm",
+          "-v",
+          "/var/run/docker.sock:/var/run/docker.sock",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-images-20261127:/out",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\artifacts-20261126\\cache:/root/.cache/",
+          "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+          "image",
+          "--timeout",
+          "14m",
+          "--no-progress",
+          "--output",
+          "/out/engine.vulnerabilities.json",
+          "--scanners",
+          "vuln",
+          "--severity",
+          "HIGH,CRITICAL",
+          "--ignore-unfixed",
+          "--exit-code",
+          "1",
+          "--format",
+          "json",
+          "sha256:cb62905465eb86d75775ad2dd19c2d40cd6c4c850882deb50187b04a37f02d44"
+        ],
+        "exit_code": 0,
+        "sha256": "bf3eca27dffb05b80efd83feb6177ba38a53cd0380241801d5c1840c0839c671"
+      },
+      {
+        "name": "redis-sbom",
+        "command": [
+          "docker",
+          "run",
+          "--rm",
+          "-v",
+          "/var/run/docker.sock:/var/run/docker.sock",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-images-20261127:/out",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\artifacts-20261126\\cache:/root/.cache/",
+          "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+          "image",
+          "--timeout",
+          "14m",
+          "--no-progress",
+          "--output",
+          "/out/redis.cdx.json",
+          "--format",
+          "cyclonedx",
+          "sha256:38f66c706fbf2f8b08aa0b2282eb5f7c52c94c0af30a3e7d590775c228232768"
+        ],
+        "exit_code": 0,
+        "sha256": "72d82ef1b256b73d5486fdb893edb5e614ee62615797111bbd85a245d840a128"
+      },
+      {
+        "name": "redis-vulnerabilities",
+        "command": [
+          "docker",
+          "run",
+          "--rm",
+          "-v",
+          "/var/run/docker.sock:/var/run/docker.sock",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\production-images-20261127:/out",
+          "-v",
+          "C:\\Users\\santi\\KubeCost_Auto_HPA\\.local-validation\\artifacts-20261126\\cache:/root/.cache/",
+          "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+          "image",
+          "--timeout",
+          "14m",
+          "--no-progress",
+          "--output",
+          "/out/redis.vulnerabilities.json",
+          "--scanners",
+          "vuln",
+          "--severity",
+          "HIGH,CRITICAL",
+          "--ignore-unfixed",
+          "--exit-code",
+          "1",
+          "--format",
+          "json",
+          "sha256:38f66c706fbf2f8b08aa0b2282eb5f7c52c94c0af30a3e7d590775c228232768"
+        ],
+        "exit_code": 0,
+        "sha256": "fd6caf7e6669a73bbca299aa342eb3763cf700ad93c48b8b4afd50687efba3ff"
+      }
+    ],
+    "filter": "fixable HIGH/CRITICAL vulnerabilities; not all vulnerabilities",
+    "database": {
+      "Version": 2,
+      "NextUpdate": "2026-11-28T13:04:37.454241698Z",
+      "UpdatedAt": "2026-11-27T13:04:37.454241928Z",
+      "DownloadedAt": "2026-11-27T17:51:42.30882002Z"
+    },
+    "engine_source_modules_verified": 33
+  },
+  "redis_upstream_findings": {
+    "alpine": "CVE-2026-124709: libcrypto3/libssl3 3.5.9-r0, fixed by 3.5.9-r2",
+    "bookworm": "CVE-2025-6020: libpam packages",
+    "resolution": "pinned Alpine base plus apk upgrade; patched image scanned and exercised"
+  },
+  "cleanup": {
+    "status": "passed",
+    "namespace": "kca-production-80fc62eb",
+    "namespace_removed": true,
+    "remaining_namespace_volumes": [],
+    "registry_removed": true,
+    "registry_auth_cleared": true,
+    "remaining_acceptance_containers": [],
+    "default_kubectl_context": "kubecost-lab",
+    "artifact_registry_api_remains_enabled": true,
+    "local_verified_images_retained_for_review": true
+  },
+  "external_access": {
+    "github": {
+      "github_auth_exit_code": 1
+    },
+    "aks_inventory": []
+  },
+  "remaining_gates": [
+    "Authenticated CI/branch protection, distribution and signatures/provenance for published artifacts",
+    "Current operator/evacuation cloud acceptance, AKS and sustained soak",
+    "Replicated PostgreSQL HA, Redis volume-loss recovery and measured RPO/RTO",
+    "Complete final artifact compatibility/race/envtest matrix and semantic API acceptance",
+    "Payment sandbox, attributed invoice reconciliation, independent security/legal and operations acceptance"
+  ],
+  "not_proven": [
+    "Unattended production readiness",
+    "PostgreSQL replicated server failover",
+    "Redis volume-loss survival",
+    "NetworkPolicy enforcement via port-forward",
+    "ARM64 acceptance"
+  ],
+  "source_sha256": {
+    ".env.example": "6b480f0f1a5ad75b98d556e83b2ae2d9ffe9ac566aa1c1323f4c21f067bec018",
+    ".github/workflows/ci.yml": "2b3f4f26292d4385d54d440d3970a2669a8c019248dab572dc00b6e5b916d615",
+    ".github/workflows/release.yml": "f492445c09a14cb9c2f017d611d41eae2f8201d3c217f3e8e1a6b5cd55002e12",
+    ".github/workflows/supply-chain.yml": "24ddb2621bbc3dedeff6769e09932b07d898d31667f70d3599cb6631e86db53f",
+    ".gitignore": "a9b36542dfdb3859db68b9e79384d85f9c80cab59976e1d1edfdef782f231bf8",
+    ".gitleaksignore": "b822c706f26b2cf602ddda89070eb5bc9180e293d772e5e120a07f08e18a4506",
+    "README.md": "b475abf43649bbe230df509f22241d40f9638ca324250313c425c448b30b031d",
+    "deploy/helm/kubecost-auto-hpa/templates/engine.yaml": "289e380b1d969f1addee0d5f887d6499ed897565cd5e1701c2127a3c70c347d2",
+    "deploy/helm/kubecost-auto-hpa/templates/operator.yaml": "8ce01e49f515376b8d3101be59a8584baab019b38ac3ddf4334e340ba27a873b",
+    "deploy/helm/kubecost-auto-hpa/templates/redis-pvc.yaml": "942fe7e9adfdaf4649640fef69d434e300cf6f1b116a22970e1f02e753d6c7dc",
+    "deploy/helm/kubecost-auto-hpa/templates/redis.yaml": "1046579e6d4e5119cab283050547f780f4fa48c6561bfbf0f3ed53c655614873",
+    "deploy/helm/kubecost-auto-hpa/values-production.yaml": "5ed6fa438127dba9dc5d183a5d07926a869571c8d08f51bc7fb5400979ae2a07",
+    "deploy/helm/kubecost-auto-hpa/values.schema.json": "949893751e27ce369bdc86c2019727803420f039f4ded88798afc72fbdfd1491",
+    "deploy/helm/kubecost-auto-hpa/values.yaml": "1ae89bb747acf968bc7bce8914105bf8cd3271cb241da007ba358d528dd61f37",
+    "deploy/redis/Dockerfile": "6a719605b09270199c62fcfd2ec184de8758b56c48ace5d8b22c16f861e79ae5",
+    "deploy/terraform/README.md": "d712f8efa130363da53dd271b2432076ccfc570c4359452bca1dc0498a5d2bf2",
+    "deploy/terraform/main.tf": "e3f2ed6117d16b07e7fcbcb1022c00ff797cd237a2f1b4d2e5fbe46330cd50a6",
+    "deploy/terraform/tests/safe_defaults.tftest.hcl": "cfa40f3e97e1e34661fff6f98e4838c28a0cadeafbc3a0d4b8a93ccd2e492429",
+    "deploy/terraform/variables.tf": "a6e943880e48828e7a2460095467fa82dbbddfe68096b9015080143f0013e035",
+    "docker-compose.yml": "43246ce0922899e57d2925e2b05e0741afbc1b0b35da60bc97488e51056df958",
+    "engine/Dockerfile": "ac55d74a50bc6691515d83b6c3d9e233d32099362c49e7c0d4005b193874fd57",
+    "engine/kubecost_engine/__init__.py": "ce10c91c1046eeabe3344d08203ff4b4a04bde7e43c06da2c910848e5c12a116",
+    "engine/kubecost_engine/auth_billing.py": "e4c38cbe6b961584e128d72b026b1249d8cbb1cae1297e8e79d9b1f20a17994f",
+    "engine/kubecost_engine/billing_and_auth.py": "3b65f4094a3fdd74d55a386d55e5fbfbc1f9292b81b17b824bca89c51c042051",
+    "engine/kubecost_engine/binpacking.py": "527185f398b00cc35cb6d62ac8e007521c872f8abbcbee11d886f11e627f5bef",
+    "engine/kubecost_engine/bootstrap.py": "4491faa8799e5a4c2d4272c6383bd1e5d896415e33f8f9b4605e8c4fdcdede9a",
+    "engine/kubecost_engine/cast_suite.py": "dbd6fd32f6f4ab05fed0a7083daaca4ba371f8cf40cba90ee57ec88c5ba01825",
+    "engine/kubecost_engine/economics.py": "19b5a27823a0738d695fbc61281bf5028d29f11b288947ce7fb60cee1ceef41e",
+    "engine/kubecost_engine/enterprise.py": "3de08622ce30f4a5daabaae79add9b829fc80dd7f062959dedda87de564f5042",
+    "engine/kubecost_engine/finops.py": "f4695df9ae4ed2d8c3cacea70ccee84c9d703f8fa33caa43045fefbd0237b1e0",
+    "engine/kubecost_engine/gameday.py": "e6c19cefb0985c2834ebfe5d42f4e291f95e5d1ff597e1dc45d4135c3c4f7ce4",
+    "engine/kubecost_engine/gpu_optimizer.py": "34bdf7b01e79682011b5d296248c880832b58a60b926ed543a029c62f6d6d614",
+    "engine/kubecost_engine/greenops_guardrail.py": "d6a7156f7dbe8e63a1765a8d39aabb07a54f6bacd56f4957f0e4a281cfbae12a",
+    "engine/kubecost_engine/guardrails.py": "9e2d8ffd097be600e2562db5c4b23b5bf211b64d968e80a51ea506ff1e0990ba",
+    "engine/kubecost_engine/handoff_proxy.py": "7eba010f840d1b8f68e170028aee35fc5aedb0611f897125f0324ab844fb9f18",
+    "engine/kubecost_engine/history.py": "f916973eadb33650777d21822f5e91571fc695714786bc1a33be0ff6d6032bbe",
+    "engine/kubecost_engine/legacy_contract.py": "f511be62112d0db317ee7702a0c6f783583a1e4c08e9b6b6247d110cfd6689b2",
+    "engine/kubecost_engine/maintenance.py": "418acd818cda544db6f27bada3ee96447776beb4ea9590845cbd0875a1d1be70",
+    "engine/kubecost_engine/oom_shield.py": "e10321b1a6bd3830c0b3fe02080c2653d9a5162a6d5ef91635b793754f6e86de",
+    "engine/kubecost_engine/openapi.py": "29b1498db97fe9c9234f7f4fadbfa137db827b1c5890506ea76261a85689f830",
+    "engine/kubecost_engine/optimization.py": "acc5f905ab38900547c7ac04ca580a0cc8dabc4ec7a2dcadd3eafe77665ed78b",
+    "engine/kubecost_engine/persistence.py": "11235769ab088fb411b59b56776501bd0cfe1ec609e042fb922a2d60de093fc7",
+    "engine/kubecost_engine/postgres.py": "4db003812a6a628b52fbba16e27854cc29f377a19605fc1b8efcd0f01927c652",
+    "engine/kubecost_engine/predictive.py": "399ebc4bfe6ea37561a3ba6ad08d0e342568f86f2e4d598cb1992633f7c6be28",
+    "engine/kubecost_engine/pricing.py": "7a2e3410299d0eb57bb97bdd8cc8c90adff375fff2e8a95d726a6a9d5e5a64b5",
+    "engine/kubecost_engine/saas.py": "59ad0f1cf19dc494cce06abd46673dc55574f8b671e48515d410b6eb6cc63ab9",
+    "engine/kubecost_engine/scaling.py": "6334cb2790468850c076edb041dc2c5190e4eb9fd2ac684c76a7c81371c33de9",
+    "engine/kubecost_engine/security.py": "64d00ba6ddff50ffca08600c429d43b063435d2498cee4c7788e24d4d597bcdd",
+    "engine/kubecost_engine/server.py": "7a16c21f5c287b3b2a120c93b7314a09ae705f855a736e479c6e3c100f87275d",
+    "engine/kubecost_engine/spot.py": "169a7a7cf4143617f4dbb61212beaec3305eea159768b2c1e0c14ec772939f8c",
+    "engine/kubecost_engine/stripe_checkout.py": "d7c07c3799ea9929bc49857d7fa79a783c79c80dedbf17c3e6740bc515b38091",
+    "engine/kubecost_engine/subscriptions.py": "2839ab2ead4eeb7b5e98ccf74df808e6cd7a116764fad92a8ce3f913c683e6ab",
+    "engine/kubecost_engine/telemetry.py": "222a4f9202565fbc4b3ec8f7b716230a42a3f5c4d513709b5424a149661d50db",
+    "engine/kubecost_engine/users.py": "5444218dae34b8ccff438bf325e48a58fb563cf35201b8bb91c3b250bd987842",
+    "engine/tests/test_enterprise_api.py": "0fe75c6261cb1fea1e5dc708bc28beb3349f0dc9d6cb65a2f7173a25e74af862",
+    "engine/tests/test_handoff_proxy.py": "4054407d62556cdb46e51670681a2db162811118ff40a2408fd342c03c000355",
+    "engine/tests/test_http_boundaries.py": "fe484091a048b594b827feb0bc5c388806d36926b7a2a5e77a0eedf7888c2b4b",
+    "engine/tests/test_stripe_checkout.py": "d0ef004a0c48334112eef0388f7adccebc623fffe6af1976f124258b995194ad",
+    "hack/consolidate_node.py": "4fadf29ef1ca9c891a2913fcc940f7aca73aad53f69644628fbcf8dcbe8c34c4",
+    "hack/verify_enterprise.py": "d73fee88333b8df4cf1a910e90fe2226b4e7d22a3ad9d8171bd30a09711274bd",
+    "hack/verify_release_artifacts.py": "bc3ead43826af3da83ee25083a3dcd206b22e9edba432888604070de5deb3a44",
+    "operator/internal/controller/integration_test.go": "0b31239ccf8b1e19c2ddba4fae46fdf4d64840b065a7db5165271464ede8a177",
+    "operator/internal/rbaccheck/production_test.go": "e6b5b63683c22b77237385c2706c66057f4cfbfee750f84087d1fad716a545ef",
+    "validation/test_compose_runtime.py": "f47d79ab3035ea17b793027c03d61438bdf9ee97c1bff03069786fbb8dd1c12a",
+    "validation/test_consolidation_node.py": "a148c2fe418e675b0538eaa19da94d4565aa6661f063a683c197831ff74c4ff5",
+    "validation/test_production_profile.py": "77b176edbfaf1a83f1df2b11b3194f51f22834940878694e1003071223bd14e4",
+    "validation/test_redis_durability.py": "1cd40cb3f4a3a73be2cc1297482417f51287002b7031d00e5a82e9057cf16f9b",
+    "validation/test_verification_runner.py": "3b339a39bb20c05314f25b17d941cbfd786edfef49c6c7ac71652d847604686f"
+  },
+  "evidence_sha256": {
+    ".local-validation/aks-inventory-20261127.json": "2708be578e03e792e308e41c26495572a8aa7654cb654bca2c5ccccc7c8ef761",
+    ".local-validation/database-recovery-fixed-20261127.xml": "d8160e3664df4c37c5c1b4db28caf5b3af666b4343e49702ff06c28b0c312d91",
+    ".local-validation/durable-recovery-20261127.xml": "fb96e03786209bd8d3264fbc09bb6bcb9f7f93ccfb12b8de0c07382e892cc814",
+    ".local-validation/github-access-20261127.json": "b302cf3b4acb93a602ebf90a84281fa6972e2799ff25bc6f504636a40480bd79",
+    ".local-validation/integration-final-20261127/integration.log": "4dd715443d4bbb412698470751672257f48a8ab96493a29dfd89b51210aa6b2b",
+    ".local-validation/integration-final-20261127/results.json": "20b57311561f7a420bcd4048b8f380c8eaa2a9a1fd13717795224e9e7c5b2267",
+    ".local-validation/production-actionlint-current-20261127.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-cleanup-20261127.json": "9836f16c764868ab0faaa091e3520c7450d3800b90537fd6d8b980f4f38952bb",
+    ".local-validation/production-final-20261127/audit-collector-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-final-20261127/audit-collector.log": "9e34f9f13a5ec06b36a485d59b9402702b32953f8e1e8eeb604d280177a8a55f",
+    ".local-validation/production-final-20261127/benchmarks.log": "99a455c67ac5c3bab2ed6c111f68aacac4b5e604e271e0df6290c36e1ac68f23",
+    ".local-validation/production-final-20261127/benchmarks.xml": "015a96aab8bbb555eca33195fc3b8dbd629fc9a8164cdeb49d2877709f51017e",
+    ".local-validation/production-final-20261127/browser.log": "d0ec71633803a26cbce41100e46e92d0ae6b79bfe33b1dd68185728cc0d5c0be",
+    ".local-validation/production-final-20261127/browser.xml": "d3f63ef06003d945003136f7e7ca3ca7d9b3ec8c73bc43597632ec96f4b2fc80",
+    ".local-validation/production-final-20261127/compose.log": "4583fe69c40e01fc398ca0d2a9e594e3e0144c914ca6c73db21d2c887f9e0ad2",
+    ".local-validation/production-final-20261127/compose.xml": "92d9c1e3113de7037cfed2b704529f0a6cd11f961467a83fb5c37490a227d46d",
+    ".local-validation/production-final-20261127/coverage.json": "06c5854a4ae096da25db06390fc45b649d7efc62731a2cf80126201599c56444",
+    ".local-validation/production-final-20261127/go-integration.log": "aa355a461311df30290d6173f8349d10c3d2c2f38e7a9e409673b67ef7caf9e5",
+    ".local-validation/production-final-20261127/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-final-20261127/go.log": "d2680c61e9f2b04f87d98f7c37ffba762e21a6ce42f3e35cfd81a183b975f48e",
+    ".local-validation/production-final-20261127/helm-production.log": "4f70cb0c4d2f05ac6fab6208ad1420a64b95369dbe58947ab6ba6fdbf9ed6dfc",
+    ".local-validation/production-final-20261127/helm.log": "285533d171e2e30ebd1bb4f324271f24f56e13fe070a935ac381a9edf76eb063",
+    ".local-validation/production-final-20261127/javascript.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-final-20261127/lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    ".local-validation/production-final-20261127/operational.log": "8f9636980958aec0121e96adce8ba88e0a93df210421848f8e10bbfe24cd7572",
+    ".local-validation/production-final-20261127/operational.xml": "5916e870d1ad86034ce529e3206bcd5adf5f74d12295585df8ebb7ac5c44f0f3",
+    ".local-validation/production-final-20261127/postgres-restore.log": "af8c266f5abe75946f2c983955d1ba8d868b59dea512595cac4bc0c00bb4c75a",
+    ".local-validation/production-final-20261127/postgres-restore.xml": "717d56933d84d8eedd6138d45c172924126c0250a827a62d6001f2f05c0b8537",
+    ".local-validation/production-final-20261127/production-profile/commands.log": "1bce40174381197754ed58b64ef44ac57ee943114dbdc3ad5b9c2166cc62ea53",
+    ".local-validation/production-final-20261127/production-profile/failure.log": "e37b090b230e93463115d9f64f04b00a496f209521a67885f7699c93ced881f4",
+    ".local-validation/production-final-20261127/production-profile/port-forward.log": "676406ed173dad59d4346abde98f658e7b4ff2b22dcea563b1995a0fd76806d1",
+    ".local-validation/production-final-20261127/production-profile/result.json": "c58524f27f11ca45f11cc68cc32ec56e3e9a167328f48f27e9922d6f3cc99846",
+    ".local-validation/production-final-20261127/production-profile.log": "d6e983307549d9a614aafe23e1df48f80db1a319fae2de4f8e972e87056bbee0",
+    ".local-validation/production-final-20261127/production-profile.xml": "7487905b7d5d65867f0c1722a057fa8edeef909f20743217edbeb6dfe187eac5",
+    ".local-validation/production-final-20261127/python.log": "746d9381238cd2c13e65e5f87a171fcaff989dc1c0532e3c53369c7d44263ed3",
+    ".local-validation/production-final-20261127/python.xml": "256dce04b599a63d75bbd0f280968564bc2f3cfed178dcd47ad875c1532389f0",
+    ".local-validation/production-final-20261127/redis.log": "24dba493ce6c74bfa38dfd5504d77281c4b86b2c1384989a31423a5f344c56d5",
+    ".local-validation/production-final-20261127/redis.xml": "f8c89ca00fca89e4638b63c431aeda4b07583ef9a2cb0bb2b764545ec51b6083",
+    ".local-validation/production-final-20261127/results.json": "82420ca3deac7d6ce59306301565e30a0f40fb74cd630d0457ba25255ead1949",
+    ".local-validation/production-gke-final-20261127/evidence/commands.log": "ab3db0d32f0cda0de3dedccef319eaa9a7cc4c10da44a978974799a3e58a74ae",
+    ".local-validation/production-gke-final-20261127/evidence/port-forward.log": "bc74fa38f684d2e33e684caaca0ae0cc0f510a705f3658ac26cf39cd80b982a3",
+    ".local-validation/production-gke-final-20261127/evidence/result.json": "fc254ab7d01b22669d5dfddc9427f94687cdab56ece3b7ef2d5376abf8191151",
+    ".local-validation/production-gke-final-20261127/gcloud.log": "5037d49a2e356da4f380e59035b1d97332d1a93360ca8f4a9a9fb81de6116918",
+    ".local-validation/production-gke-final-20261127/gke.log": "26149827dc1734ee15eb03be8f212f5a313ca5ed48f6e20d77afbf4c2688c8e6",
+    ".local-validation/production-gke-final-20261127/gke.xml": "2277f793c68023af7c31432380e79719a915024a507fcdb49d3e3bb16759f2e4",
+    ".local-validation/production-gke-final-20261127/orchestration.json": "19075c8a50a00574903192de37fcdfa284eba86dd4419a83d8d39c580440e4f2",
+    ".local-validation/production-gke-preflight-20261127.json": "52dee6cf8a812b4fddf72cb56716e1a1ab3776420dc60233548194b5866dee90",
+    ".local-validation/production-image-source-20261127.json": "f321741969d285c59cea6e82037f47047baee3b5cd03494ff9a59234fe54fbaf",
+    ".local-validation/production-images-20261127/engine-sbom.log": "48cfc9f32cdcf9bf72b3e731858959b101135d5a58de2bba7007d2052be53543",
+    ".local-validation/production-images-20261127/engine-vulnerabilities.log": "63c7ad7ee42a40f846f5ac4d3e0bbcbc07ae973075d34dbd86c52b5b2052f68f",
+    ".local-validation/production-images-20261127/engine.cdx.json": "680f15c587597d24038952c980ea2ef27f9f2ac0f342fd50afd0924f0d71caa7",
+    ".local-validation/production-images-20261127/engine.vulnerabilities.json": "bf3eca27dffb05b80efd83feb6177ba38a53cd0380241801d5c1840c0839c671",
+    ".local-validation/production-images-20261127/operator-sbom.log": "54b4e00d0e490e448e8d857ef41c65df228c36ea89183959b3963cad5ca487fd",
+    ".local-validation/production-images-20261127/operator-vulnerabilities.log": "154a39e3d08148ed01e66f1aa2eed1e0d275feaa456072a7f9adef10a5fafdb9",
+    ".local-validation/production-images-20261127/operator.cdx.json": "00b669901611bfe6cb69be015c15a9c0e622a22bf38068de3c357b1f5bb91584",
+    ".local-validation/production-images-20261127/operator.vulnerabilities.json": "487919e257e798672553898266a53b494fc073aa9fb2fd87f3924b69c2e1330f",
+    ".local-validation/production-images-20261127/redis-sbom.log": "86542edbb37b04f54eddb58022ae53eefc7303e0cd94875543eee2bc0915da92",
+    ".local-validation/production-images-20261127/redis-vulnerabilities.log": "3a19a64c58ed21fbee94252cfcf39433ed4f15ebc32dc05971fb1bd4ca6a6ae2",
+    ".local-validation/production-images-20261127/redis.cdx.json": "72d82ef1b256b73d5486fdb893edb5e614ee62615797111bbd85a245d840a128",
+    ".local-validation/production-images-20261127/redis.vulnerabilities.json": "fd6caf7e6669a73bbca299aa342eb3763cf700ad93c48b8b4afd50687efba3ff",
+    ".local-validation/production-images-20261127/results.json": "4af516867db0542eb1396805a0ab102452c41c92ad121c1dfb6bfaffe8f03858",
+    ".local-validation/production-lint-final-20261127.log": "af352a86840ad0af3d37ea0d9197f868363a6dac6b1c2ef5d2722f6b41d2d9af",
+    ".local-validation/production-profile-final-20261127/evidence/commands.log": "610806eef35ae799b190b074f235ae033a2b75e28a813a4d8b5d4262035165b7",
+    ".local-validation/production-profile-final-20261127/evidence/port-forward.log": "63f784d40ab46553aa2b68491e0a3256e74a458846610cc8b330025efc9faf61",
+    ".local-validation/production-profile-final-20261127/evidence/result.json": "8a422fb31f9931d7544608500e3edeb753cf17673c45aec38add15ff1ad87647",
+    ".local-validation/production-profile-final-20261127/profile.log": "cba4936f45dad3a7701d6c06b734532d619c105bfcc041bc384ff35a9509c421",
+    ".local-validation/production-profile-final-20261127/profile.xml": "631566c73deba35ff51c9970c64cc20d2d119aaa6ebe01c84126d5d13972f6dd",
+    ".local-validation/production-profile-final-20261127/results.json": "34ebbe583aec3320f14b4e26a22178d865173eefddecaadf7c316fbde54a8b91",
+    ".local-validation/production-rbac-corrected-20261127.log": "2b56dbc875570d6769249f37436c6663f1814f9f023f30e38eb3fca39cfc5c7b",
+    ".local-validation/production-rbac-final-20261127.log": "200db036f9bed727270c06c627d843a704239aa67f1ac807cdc6a54c06fce214",
+    ".local-validation/production-resolved-20261127.json": "b36c37251f761eeeb67d0d922dc4321967697cbcdbbf3372d6142316a4094a78",
+    ".local-validation/production-whitespace-20261127.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/redis-bookworm-image-20261127/redis.cdx.json": "f015d669d39c8f34998fb2b6798b291c813a12a0ce7a11964c080520e20a6c8b",
+    ".local-validation/redis-bookworm-image-20261127/redis.vulnerabilities.json": "ac31fffcdb086f422ff12d1f8dfa92b13a761d2ddd9fa4a6f642fa0fc9cfdc3d",
+    ".local-validation/redis-bookworm-image-20261127/results.json": "3d96b930e50f029e6e1496a9ca647e717c863a0decc27d9f1869fc1515b2a472",
+    ".local-validation/redis-bookworm-image-20261127/sbom.log": "0c0d18b40929eafcee65a37b8fc0f607edd0267ffe3afb9079b2315fbae17171",
+    ".local-validation/redis-bookworm-image-20261127/vulnerabilities.log": "67d50d7780b0bf1ae6c32ea125118dba76df2aeae9ee6b6e2f8ab353832ac3bb",
+    ".local-validation/redis-image-20261127/redis.cdx.json": "c97064a72e3538a31e591d8101a5634afa0db3a04847d6947407dd923843163f",
+    ".local-validation/redis-image-20261127/redis.vulnerabilities.json": "7046a44b01d5d5027adf48d731ef03470e67365cafc8bc72b1c893ac193246f0",
+    ".local-validation/redis-image-20261127/results.json": "62275e11c5bbd17431edbbfc7bf4aeac6a4d83963cf1b5ab3c9a70caf93c66dd",
+    ".local-validation/redis-image-20261127/sbom.log": "a48a6e4bbbbbc7187e259e6757d519d0de686f0ad7758909c6072562f78c648a",
+    ".local-validation/redis-image-20261127/vulnerabilities.log": "fe48f6c192a2e1d8243910ac2eb742277d9ac43d3411be9f8ccce53fda3eb3de",
+    ".local-validation/redis-patched-build-20261127.log": "0e6075d7878db2176e5c15d177628db4d375abbb20a504b32dd86cbe197bc31e",
+    ".local-validation/redis-patched-durability-20261127.log": "180176c6e8a6fc73a153422e23cbe1d20e973ef70115a68216e06e49d4e50541",
+    ".local-validation/redis-patched-durability-20261127.xml": "f2f09cefb9bea4434c7e52adcdb22c26afc314c9e2d51b4f0db5218759c40677",
+    ".local-validation/redis-patched-image-20261127/redis.cdx.json": "8fdcc96f4c41d5c28f8314bc80a7f2d0d5a00ac7fc962ae97e97ee6fa179a995",
+    ".local-validation/redis-patched-image-20261127/redis.vulnerabilities.json": "1d94f8a8710731a55ac899f4c354c0709d84c38694ff400dc60350075c6a6671",
+    ".local-validation/redis-patched-image-20261127/results.json": "d2a90746b8d29480d3b9ea7b93ba300c8b5a522011f86c64b9c2ca567472986d",
+    ".local-validation/redis-patched-image-20261127/sbom.log": "c61b87f6e7f3aae7f54f33976518f350f1e18fbb3226f1e9cedf92d2b0c78e9b",
+    ".local-validation/redis-patched-image-20261127/vulnerabilities.log": "87f0b6c8a581be77fa594bc5080bd706c1130a812ab3e664964b35734fc2f538"
+  }
+}

@@ -16,6 +16,10 @@ Alcance de esta fase: **Kubernetes estándar, GKE y AKS**. AWS queda fuera de al
 > ([`docs/LAB.md`](docs/LAB.md)). **No está validado para producción desatendida**: faltan semanas de tráfico real, corridas de
 > varios días y un ahorro conciliado con una factura. Estado por funcionalidad: [`docs/STATUS.md`](docs/STATUS.md).
 
+Revisión actual: [compatibilidad y contrato API del 2026-11-28](docs/reports/2026-11-28_COMPATIBILIDAD_Y_API.md).
+Incluye pruebas de contrato HTTP, correcciones del webhook y rechazos de
+autenticación, e imágenes verificadas; la madurez general continúa en Beta.
+
 Documentación: [`docs/README.md`](docs/README.md) · Instalación: [`docs/INSTALL.md`](docs/INSTALL.md) · Limitaciones:
 [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) · Consola conectada a la API (requiere conexión y credencial): <https://santidelacarrera.github.io/KubeCost_Auto_HPA/app.html>
 
@@ -273,7 +277,20 @@ helm install kch deploy/helm/kubecost-auto-hpa -n kubecost-auto-hpa-system --cre
   --set prometheus.url=http://prometheus-server.monitoring:80
 ```
 
+La consola local queda en <http://127.0.0.1:8000/app.html>. Compose conecta el motor
+a Redis y conserva su estado en el volumen `engine-data` al recrear contenedores.
+`docker compose down` conserva ese volumen; `docker compose down --volumes` lo borra.
+Los puertos se publican solo en loopback. Configura `ENGINE_TOKEN` y
+`ENGINE_TOKEN_TENANT_ID` en `.env` para usar una credencial ligada a tu organización;
+sin credenciales, el modo de desarrollo local permite acceso sin autenticación.
+La consola usa la API real; los escenarios históricos siguen rotulados como ejemplos.
+
 ## Desarrollo y pruebas
+
+Verificación integrada: `python hack/verify_enterprise.py --browser --integration`.
+Con PostgreSQL/Redis de prueba y Docker/Kind disponibles, añade `--services --operational`
+para incluir recuperación, restauración PostgreSQL y recreación de Compose.
+Las variables requeridas se describen en [INSTALL.md](docs/INSTALL.md).
 
 ```
 cd engine && pip install -e '.[dev]' && pytest

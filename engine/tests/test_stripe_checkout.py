@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import secrets
 import time
 
 import pytest
@@ -9,6 +10,33 @@ from kubecost_engine import stripe_checkout
 from kubecost_engine.bootstrap import process_stripe_webhook_event
 from kubecost_engine.persistence import SQLiteSaaSStore
 from kubecost_engine.security import InputValidationError, StripeWebhookConfigError
+
+
+def test_webhook_cache_is_bounded_without_losing_durable_deduplication(tmp_path, monkeypatch):
+    from kubecost_engine import bootstrap
+
+    monkeypatch.setattr(bootstrap, "_PROCESSED_STRIPE_EVENTS", {})
+    monkeypatch.setattr(bootstrap, "_STRIPE_EVENT_CACHE_LIMIT", 2)
+    secret = secrets.token_urlsafe(32)
+    store = SQLiteSaaSStore(str(tmp_path / "webhooks.db"))
+
+    def webhook(index):
+        raw = json.dumps({"id": f"evt_bounded_{index}", "type": "invoice.paid",
+                          "data": {"object": {"client_reference_id": "cache-org"}}})
+        now = int(time.time())
+        signature = hmac.new(secret.encode(), f"{now}.{raw}".encode(), hashlib.sha256).hexdigest()
+        return process_stripe_webhook_event(raw, f"t={now},v1={signature}", webhook_secret=secret, store=store)
+
+    try:
+        for index in range(3):
+            assert webhook(index)["status"] == "PROCESSED_AND_AUDITED"
+        assert len(bootstrap._PROCESSED_STRIPE_EVENTS) == 2
+        assert "evt_bounded_0" not in bootstrap._PROCESSED_STRIPE_EVENTS
+        assert webhook(0)["status"] == "DUPLICATE_IGNORED"
+        assert len(bootstrap._PROCESSED_STRIPE_EVENTS) == 2
+        assert store._conn.execute("SELECT COUNT(*) FROM stripe_webhook_events").fetchone()[0] == 3
+    finally:
+        store.close()
 
 
 def test_hosted_checkout_persists_and_reconciles_only_matching_signed_payment(tmp_path, monkeypatch):

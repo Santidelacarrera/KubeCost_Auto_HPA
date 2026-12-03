@@ -1,0 +1,261 @@
+{
+  "date": "2026-11-26",
+  "base_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "working_tree_changes": true,
+  "status": "passed_local_after_correction",
+  "maturity": "Beta; supervised pilot, production acceptance pending",
+  "integrated_verifier": {
+    "status": "failed",
+    "scope": {
+      "browser": true,
+      "services": true,
+      "operational": true,
+      "integration": true
+    },
+    "started_at_utc": "2026-11-26T16:04:36.884027+00:00",
+    "finished_at_utc": "2026-11-26T16:21:03.678589+00:00",
+    "checks": [
+      {
+        "name": "python",
+        "exit_code": 0,
+        "duration_seconds": 48.55,
+        "test_counts": {
+          "tests": 208,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "lint",
+        "exit_code": 0,
+        "duration_seconds": 0.22,
+        "test_counts": {}
+      },
+      {
+        "name": "go",
+        "exit_code": 0,
+        "duration_seconds": 259.05,
+        "test_counts": {}
+      },
+      {
+        "name": "go-vet",
+        "exit_code": 0,
+        "duration_seconds": 86.92,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector",
+        "exit_code": 0,
+        "duration_seconds": 19.22,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector-vet",
+        "exit_code": 0,
+        "duration_seconds": 2.06,
+        "test_counts": {}
+      },
+      {
+        "name": "benchmarks",
+        "exit_code": 0,
+        "duration_seconds": 4.45,
+        "test_counts": {
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "helm",
+        "exit_code": 0,
+        "duration_seconds": 1.58,
+        "test_counts": {}
+      },
+      {
+        "name": "helm-production",
+        "exit_code": 0,
+        "duration_seconds": 0.25,
+        "test_counts": {}
+      },
+      {
+        "name": "javascript",
+        "exit_code": 0,
+        "duration_seconds": 0.14,
+        "test_counts": {}
+      },
+      {
+        "name": "go-integration",
+        "exit_code": 0,
+        "duration_seconds": 236.8,
+        "test_counts": {}
+      },
+      {
+        "name": "browser",
+        "exit_code": 0,
+        "duration_seconds": 8.83,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "redis",
+        "exit_code": 0,
+        "duration_seconds": 2.55,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "operational",
+        "exit_code": 1,
+        "duration_seconds": 259.3,
+        "test_counts": {
+          "tests": 6,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "postgres-restore",
+        "exit_code": 0,
+        "duration_seconds": 18.19,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "compose",
+        "exit_code": 0,
+        "duration_seconds": 38.55,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ]
+  },
+  "python_tests_effective": 250,
+  "count_basis": "Original 239 tests with one Kind failure; corrected Kind test passed separately and 11 new regression tests were added to the final 32-check group. Duplicate reruns excluded.",
+  "corrected_validation": {
+    "kind": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "backup_benchmarks_and_regressions": {
+      "tests": 32,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "cause": "Node heartbeat advanced resourceVersion between preflight and cordon; bounded revalidation retains identity/ownership/safety checks and atomic UID/resourceVersion preconditions."
+  },
+  "python_coverage_percent": 85.59,
+  "post_change_api_tests": 20,
+  "images": [
+    {
+      "name": "operator",
+      "reference": "kubecost-auto-hpa-operator:dev",
+      "id": "sha256:f3263556a88d241ab23641a70e21f1b7b467f14caf6637c3f9f1a7fdae648eef"
+    },
+    {
+      "name": "engine",
+      "reference": "kubecost-auto-hpa-engine:readiness-20261126",
+      "id": "sha256:a780ac0646a50d2df444a985a2a79368bb45cef5ef21d38683b5c05f093461bc"
+    }
+  ],
+  "image_checks": [
+    {
+      "name": "operator-sbom",
+      "exit_code": 0,
+      "sha256": "424168a3c3296fdcf5f6e30c28f1fbb66b2f6f077200240dfb6dd07d1baa89d5"
+    },
+    {
+      "name": "operator-vulnerabilities",
+      "exit_code": 0,
+      "sha256": "6dc049d833758c2bf67796a5f9309c8f148a712aea4f1601ec370495caf6dd24"
+    },
+    {
+      "name": "engine-sbom",
+      "exit_code": 0,
+      "sha256": "2ae3e1d97bac42aa54386f740827d3c03272fb59fb92ed38e39fc92233a00d1d"
+    },
+    {
+      "name": "engine-vulnerabilities",
+      "exit_code": 0,
+      "sha256": "cb335c5fe8228ff87171c02013c05de6b683a757f5b5e6dc0da9d506f0d02e2e"
+    }
+  ],
+  "vulnerability_database": {
+    "Version": 2,
+    "NextUpdate": "2026-11-27T13:14:47.38824689Z",
+    "UpdatedAt": "2026-11-26T13:14:47.38824716Z",
+    "DownloadedAt": "2026-11-26T14:34:47.725162701Z"
+  },
+  "interrupted_attempt": {
+    "path": ".local-validation/readiness-images-20261126/results.json",
+    "reason": "Stale cache selected; rerun used an existing database updated today and still valid."
+  },
+  "external_pending": [
+    "Authenticated remote CI and branch protection",
+    "Current artifact managed-cluster acceptance, prolonged real traffic and production recovery",
+    "Provider payment sandbox, financial savings reconciliation and independent security/legal review",
+    "Publication signatures/provenance and full compatibility matrix"
+  ],
+  "internal_scope_limit": "This increment does not implement the entire enterprise roadmap or assert exhaustive typed API/form coverage.",
+  "source_sha256": {
+    ".env.example": "6b480f0f1a5ad75b98d556e83b2ae2d9ffe9ac566aa1c1323f4c21f067bec018",
+    ".github/workflows/ci.yml": "0895cc7236a1e541f81add0ac6b5bf7559ba5f4d6e49aff9a19d151c16625e1a",
+    ".gitleaksignore": "b822c706f26b2cf602ddda89070eb5bc9180e293d772e5e120a07f08e18a4506",
+    "README.md": "59e141638a280e72982b396cd73f1bd7aa0379ef9a6cb15f18b5e2b94543c4d1",
+    "docker-compose.yml": "43246ce0922899e57d2925e2b05e0741afbc1b0b35da60bc97488e51056df958",
+    "engine/Dockerfile": "ac55d74a50bc6691515d83b6c3d9e233d32099362c49e7c0d4005b193874fd57",
+    "engine/kubecost_engine/bootstrap.py": "10680b40bf1f08809d6a9ba98de40219cb26fc0d6af26987578f70874d7492e2",
+    "engine/kubecost_engine/handoff_proxy.py": "7eba010f840d1b8f68e170028aee35fc5aedb0611f897125f0324ab844fb9f18",
+    "engine/tests/test_handoff_proxy.py": "4054407d62556cdb46e51670681a2db162811118ff40a2408fd342c03c000355",
+    "engine/tests/test_http_boundaries.py": "fe484091a048b594b827feb0bc5c388806d36926b7a2a5e77a0eedf7888c2b4b",
+    "hack/consolidate_node.py": "4fadf29ef1ca9c891a2913fcc940f7aca73aad53f69644628fbcf8dcbe8c34c4",
+    "hack/verify_enterprise.py": "376f9e75cb584d68c51adfbbd135a1b46bd7d17b9cc484714db64799866fd686",
+    "hack/verify_release_artifacts.py": "477624d63d7169134984d3f6d9e148b2a5974dda096db6dad770b63efd3c31d1",
+    "operator/internal/controller/integration_test.go": "b34f5b203f712ff993f24ce4fa1a64dfe32dd8864855d6455c3b7d279e8b5c98",
+    "validation/test_compose_runtime.py": "f47d79ab3035ea17b793027c03d61438bdf9ee97c1bff03069786fbb8dd1c12a",
+    "validation/test_consolidation_node.py": "a148c2fe418e675b0538eaa19da94d4565aa6661f063a683c197831ff74c4ff5",
+    "validation/test_verification_runner.py": "47542271a788a247db49602cd6788971b6f41265598c51f74f5eea5378caa3c3"
+  },
+  "evidence_sha256": {
+    ".local-validation/readiness-current-20261126/benchmarks.xml": "85ed550d0c2660efa1d5791ea2357057321c8b7a2800964a3d035044e175f4f4",
+    ".local-validation/readiness-current-20261126/browser.xml": "8cb89b4beb4a6a88be14664bcbd6def3eaa85aa340697bfc364ce2c44aa52632",
+    ".local-validation/readiness-current-20261126/compose.xml": "c9ce40511b1e66a37abfac52741d2c264a01dd899959dcb1757378d51a4dbe94",
+    ".local-validation/readiness-current-20261126/operational.xml": "ea2a51fbf2a60fd9542085935372327b9dab33f014fceac0412d3e37fd9cc873",
+    ".local-validation/readiness-current-20261126/postgres-restore.xml": "3a9963e1cde49db49ffae60d6d020433a46e66fa8320fa69090af5d0b0b5d1a5",
+    ".local-validation/readiness-current-20261126/python.xml": "ccecb018a777982cfe010beddda57049eafee001ddcfc8794c6f9542bd54d7d3",
+    ".local-validation/readiness-current-20261126/redis.xml": "c6204985b14b3c8b2ceb76038215de3f561e21da34fc64778f9ce6295f52fce2",
+    ".local-validation/readiness-current-20261126/results.json": "fd01a3e39bd38ac755edad362046b55e26577384ee1fbaafdf3625d5a7a43653",
+    ".local-validation/readiness-current-20261126/coverage.json": "b34225d14558c5129cb56e6b439ce5461a38519270e3b934edd93222a9a74628",
+    ".local-validation/readiness-images-final-20261126/results.json": "c098550e7da2909aabd99f1da6c3a7dded687b755a5eb857057493cdce3dea83",
+    ".local-validation/readiness-images-final-20261126/engine.cdx.json": "2ae3e1d97bac42aa54386f740827d3c03272fb59fb92ed38e39fc92233a00d1d",
+    ".local-validation/readiness-images-final-20261126/operator.cdx.json": "424168a3c3296fdcf5f6e30c28f1fbb66b2f6f077200240dfb6dd07d1baa89d5",
+    ".local-validation/readiness-images-final-20261126/engine.vulnerabilities.json": "cb335c5fe8228ff87171c02013c05de6b683a757f5b5e6dc0da9d506f0d02e2e",
+    ".local-validation/readiness-images-final-20261126/operator.vulnerabilities.json": "6dc049d833758c2bf67796a5f9309c8f148a712aea4f1601ec370495caf6dd24",
+    ".local-validation/readiness-api-20261126.xml": "3e8c0c45c7a0fbf9afa259ab974fb71dec20dce204dcd87a336ba32580027ba3",
+    ".local-validation/readiness-images-20261126/results.json": "d47acef6ffd66981b2b8a11ea773546f8cfb3c6678e7d5ce09284b4f42183d39",
+    ".local-validation/readiness-kind-fixed-20261126.xml": "04a8635eb1f659690a573afe768fcfbcd0a72daa11fe073d44e039b45d5ad07a",
+    ".local-validation/readiness-checks-fixed-20261126.xml": "af8fab56733bec0b28f695dcd8ad9c0e1e910fd5f4ede43576c60ce8a64d9cc9",
+    ".local-validation/readiness-consolidation-regressions-20261126.xml": "940090842978e17061f85423d5dffe19fb1e50bf3228241fc3181e66c9faabbb"
+  }
+}

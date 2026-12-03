@@ -2,13 +2,17 @@
 
 Per-feature status is in [STATUS.md](STATUS.md). This page is what to keep in mind before relying on the product.
 
+The enterprise Python API has additional capabilities and validation in
+[STATUS_ENTERPRISE_API.md](STATUS_ENTERPRISE_API.md). Historical Go CLI evidence
+does not establish production acceptance for the current enterprise control plane.
+
 ## Not validated
 
 1. **The recommender's defaults are untuned.** p95 + 15% for CPU and p99 + 20% for memory were never checked against weeks of
    real traffic. On a simulated week the memory default was tight (2.9% of unseen samples exceeded it). Run `rightsize
    backtest` on your own history before applying anything.
-2. **No long run.** The longest continuous runs are hours, plus a 7-day GKE soak whose report is due 2026-11-17.
-3. **No saving reconciled with an invoice.** Two observed savings exist, at list price, on test workloads.
+2. **Current enterprise control plane lacks a prolonged managed-cluster run.** Historical GKE soak results are in [LAB.md](LAB.md); they do not validate the current Python control plane under days of production traffic.
+3. **No saving reconciled with an invoice.** Historical observed savings use list prices on test workloads.
 4. **Automated mode** (no per-change approval) has not been exercised under real load.
 5. **Several operator replicas during an API-server outage.** The outage test ran one replica for about 40 seconds.
 6. **Azure billing export.** The adapter has only seen fixtures built from Azure's documented format.
@@ -18,15 +22,14 @@ Per-feature status is in [STATUS.md](STATUS.md). This page is what to keep in mi
 
 ## Not implemented
 
-* Automatic node consolidation: nothing drains, cordons or deletes a node to save money ([NODES.md](NODES.md)).
-* Multi-cluster management: one operator per cluster, no central control plane. `rightsize fleet` is a read-only report over
-  your kubeconfig contexts. The console's cluster tabs are samples.
+* Unattended automatic node consolidation. The enterprise API and assisted executor can cordon/evict within an approved plan and bounded policy, validated locally in Kind. Managed-cluster acceptance is pending; see [OPERATIONS.md](OPERATIONS.md#assisted-node-consolidation).
+* A production-validated multi-cluster control plane. The enterprise API persists cluster registrations, heartbeats, telemetry and commands with one active process. `rightsize fleet` is a read-only report over kubeconfig contexts.
 * A seasonal model: weekly patterns are detected as a caveat, not modelled. The growth forecast is a straight line.
 * Spend forecasting.
-* Billing and payment. Licence files exist and their enforcement is opt-in and unit-tested only ([LICENSE_KEYS.md](LICENSE_KEYS.md)).
+* Validated live billing and payment. Stripe Checkout and webhook reconciliation have local contract tests; a real provider sandbox and live transactions remain unverified. Licence enforcement is opt-in ([LICENSE_KEYS.md](LICENSE_KEYS.md)).
 * Direct provider billing APIs: billing data comes from exports you download.
 * AWS / EKS: out of scope for this phase.
-* A real-time console: the web console is a demo with a verified-status panel.
+* A push-based real-time console. `web/app.html` connects to the real API and refreshes persisted data; historical demo pages and sample endpoints are labelled.
 
 ## Design limits
 

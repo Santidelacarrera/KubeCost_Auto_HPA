@@ -3,6 +3,27 @@
 {{- fail "tls.engine.clientSecretName requires tls.engine.secretName" }}
 {{- end }}
 {{- $sqlite := and .Values.engine.persistence.enabled (not .Values.engine.postgres.secretName) }}
+{{- $production := eq .Values.engine.environment "production" }}
+{{- if $production }}
+{{- if not .Values.auth.engine.secretName }}
+{{- fail "Production engine requires auth.engine.secretName" }}
+{{- end }}
+{{- if not .Values.auth.engine.tenantId }}
+{{- fail "Production engine requires auth.engine.tenantId" }}
+{{- end }}
+{{- if not (or $sqlite .Values.engine.postgres.secretName) }}
+{{- fail "Production engine requires persistent SQLite or PostgreSQL storage" }}
+{{- end }}
+{{- if not (or .Values.redis.enabled .Values.telemetry.redisUrl .Values.telemetry.redisUrlSecret.name) }}
+{{- fail "Production engine requires bundled Redis or telemetry.redisUrl/redisUrlSecret" }}
+{{- end }}
+{{- if and .Values.redis.enabled (ne .Values.redis.maxmemoryPolicy "noeviction") }}
+{{- fail "Production bundled Redis requires redis.maxmemoryPolicy=noeviction to preserve quota counters" }}
+{{- end }}
+{{- if and .Values.redis.enabled (or (not .Values.redis.persistence.enabled) (ne .Values.redis.persistence.appendFsync "always")) }}
+{{- fail "Production bundled Redis requires persistent AOF with redis.persistence.appendFsync=always" }}
+{{- end }}
+{{- end }}
 {{- if and $standby (not .Values.engine.postgres.secretName) }}
 {{- fail "Multiple engine replicas require a shared PostgreSQL database" }}
 {{- end }}
@@ -25,6 +46,9 @@ spec:
       labels: {{- include "kch.selector" (dict "ctx" . "component" "engine") | nindent 8 }}
     spec:
       automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- if $standby }}
       topologySpreadConstraints:
       - maxSkew: 1
@@ -36,9 +60,16 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 65532, fsGroup: 65532, seccompProfile: {type: RuntimeDefault}}
       containers:
       - name: engine
-        image: "{{ .Values.engine.image.repository }}:{{ .Values.engine.image.tag | default .Chart.AppVersion }}"
+        image: {{ include "kch.releaseImage" (dict "ctx" . "ref" (printf "%s:%s" .Values.engine.image.repository (.Values.engine.image.tag | default .Chart.AppVersion))) | quote }}
         imagePullPolicy: {{ .Values.engine.image.pullPolicy }}
         env:
+        - {name: KUBECOST_ENV, value: {{ .Values.engine.environment | quote }}}
+        {{- if $production }}
+        - {name: RATE_LIMIT_REQUIRE_REDIS, value: "true"}
+        {{- end }}
+        {{- if .Values.auth.engine.tenantId }}
+        - {name: ENGINE_TOKEN_TENANT_ID, value: {{ .Values.auth.engine.tenantId | quote }}}
+        {{- end }}
         - {name: MAX_WORKERS, value: {{ .Values.engine.http.maxWorkers | quote }}}
         - {name: HTTP_SOCKET_TIMEOUT_SECONDS, value: {{ .Values.engine.http.socketTimeoutSeconds | quote }}}
         {{- if .Values.engine.stripeCheckout.secretName }}
@@ -86,7 +117,10 @@ spec:
         - name: NEXUS_TELEMETRY_ENABLED
           value: "true"
         {{- end }}
-        {{- if or .Values.telemetry.redisUrl .Values.redis.enabled }}
+        {{- if .Values.telemetry.redisUrlSecret.name }}
+        - name: REDIS_URL
+          valueFrom: {secretKeyRef: {name: {{ .Values.telemetry.redisUrlSecret.name | quote }}, key: {{ .Values.telemetry.redisUrlSecret.key | quote }}}}
+        {{- else if or .Values.telemetry.redisUrl .Values.redis.enabled }}
         - name: REDIS_URL
           value: {{ .Values.telemetry.redisUrl | default (printf "redis://%s/0" (include "kch.redisAddr" .)) | quote }}
         {{- end }}

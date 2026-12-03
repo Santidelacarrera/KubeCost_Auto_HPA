@@ -14,6 +14,50 @@ OPT_IN = "autoscaling.kubecost.io/consolidation-enabled"
 WORKLOAD_OPT_IN = "autoscaling.kubecost.io/eviction-enabled"
 
 
+def node_guard(node):
+    """Ignore heartbeat timestamps while retaining the reservation's safety state."""
+    meta, status = node["metadata"], node.get("status", {})
+    return {
+        "uid": meta["uid"], "deletionTimestamp": meta.get("deletionTimestamp"),
+        "labels": meta.get("labels", {}), "annotations": meta.get("annotations", {}),
+        "owners": meta.get("ownerReferences", []),
+        "spec": {**node["spec"], "unschedulable": node["spec"].get("unschedulable", False)},
+        "conditions": sorted((c["type"], c["status"]) for c in status.get("conditions", [])),
+        "capacity": status.get("capacity", {}), "allocatable": status.get("allocatable", {}),
+    }
+
+
+def patch_node(kube, name, original, plan, cordon, *, dry_run=False):
+    annotations = dict(original["metadata"].get("annotations", {}))
+    if cordon:
+        annotations[MARKER] = plan
+    elif annotations.pop(MARKER, None) != plan:
+        raise RuntimeError("node is no longer owned by this plan")
+    expected = {**original, "metadata": {**original["metadata"], "annotations": annotations},
+                "spec": {**original["spec"], "unschedulable": cordon}}
+    for attempt in range(3):
+        node = kube("get", "node", name, "-o", "json")
+        # A failed CLI response may follow a committed patch. Confirm the whole
+        # expected reservation before treating that ambiguous result as success.
+        if not dry_run and node_guard(node) == node_guard(expected):
+            return node
+        if node_guard(node) != node_guard(original):
+            raise RuntimeError("node identity, reservation or safety state changed during preflight")
+        meta = node["metadata"]
+        patch = [
+            {"op": "test", "path": "/metadata/uid", "value": meta["uid"]},
+            {"op": "test", "path": "/metadata/resourceVersion", "value": meta["resourceVersion"]},
+            {"op": "add", "path": "/metadata/annotations", "value": annotations},
+            {"op": "add", "path": "/spec/unschedulable", "value": cordon},
+        ]
+        options = ["--dry-run=server"] if dry_run else []
+        try:
+            return kube("patch", "node", name, "--type=json", "-p", json.dumps(patch), *options, "-o", "json")
+        except subprocess.CalledProcessError:
+            if attempt == 2:
+                raise
+
+
 def controller(obj, kind):
     return next(
         (ref for ref in obj["metadata"].get("ownerReferences", [])
@@ -162,21 +206,7 @@ def main():
                 if pod["status"]["phase"] not in ("Succeeded", "Failed") and not controller(pod, "DaemonSet")}
 
     def change_node(node, cordon, *, dry_run=False):
-        meta = node["metadata"]
-        annotations = dict(meta.get("annotations", {}))
-        if cordon:
-            annotations[MARKER] = args.plan
-        else:
-            if annotations.pop(MARKER, None) != args.plan:
-                raise RuntimeError("node is no longer owned by this plan")
-        patch = [
-            {"op": "test", "path": "/metadata/uid", "value": meta["uid"]},
-            {"op": "test", "path": "/metadata/resourceVersion", "value": meta["resourceVersion"]},
-            {"op": "add", "path": "/metadata/annotations", "value": annotations},
-            {"op": "add", "path": "/spec/unschedulable", "value": cordon},
-        ]
-        options = ["--dry-run=server"] if dry_run else []
-        return kube("patch", "node", args.node, "--type=json", "-p", json.dumps(patch), *options, "-o", "json")
+        return patch_node(kube, args.node, node, args.plan, cordon, dry_run=dry_run)
 
     if kube("get", "namespace", "kube-system", "-o", "json")["metadata"]["uid"] != args.cluster_uid:
         raise RuntimeError("kubeconfig context does not match the expected cluster UID")
@@ -258,7 +288,7 @@ def main():
             node = get_node()
     if plan["execution_status"] != "claimed":
         raise RuntimeError("plan has no active execution claim")
-    if node["metadata"].get("annotations", {}).get(MARKER) != args.plan:
+    if node["metadata"].get("annotations", {}).get(MARKER) != args.plan or not node["spec"].get("unschedulable"):
         record(plan, "failed")
         raise RuntimeError("claim exists but the node was not cordoned by this plan")
     try:

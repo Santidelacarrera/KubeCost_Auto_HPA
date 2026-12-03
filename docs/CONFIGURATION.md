@@ -85,6 +85,11 @@ POST requests require one decimal `Content-Length`; transfer encoding and
 repeated identity/length headers are rejected. JSON objects cannot contain
 duplicate keys. TLS certificate and key must be configured together, and a
 client CA requires server TLS; partial configuration fails before binding.
+Unauthenticated POST requests receive their rejection before the body is read.
+After replying, the server discards at most 64 KiB of an unambiguous small body
+for at most 50 ms to avoid a late body resetting the response connection. Missing,
+ambiguous and oversized lengths are not drained. This never parses or executes
+the rejected payload and does not wait for the normal idle socket timeout.
 The static console only serves recognized asset extensions within its resolved
 web directory and never serves hidden path components.
 
@@ -97,17 +102,24 @@ web directory and never serves hidden path components.
 | `operator.recommendationApplier.*` | disabled | The assisted and automated modes |
 | `operator.recommendationApplier.enforceSeparationOfDuties` | `true` | Admission policies: the approver is the authenticated user and is not the publisher |
 | `operator.recommendationApplier.auditURL` | empty | Ship audit events to an append-only collector over https |
-| `operator.enableSpotDrain` | `true` | Has no effect while `observeOnly` is true |
+| `operator.enableSpotDrain` | `false` | Opt-in; has no effect while `observeOnly` is true |
 | `operator.enableCostAutoscaler` | `true` | The `KubeCostAutoscaler` controller |
 | `operator.cpuPricePerCoreHour`, `operator.memPricePerGiBHour` | `0.031`, `0.004` | Fallback unit prices for estimates. Set your own: they are inputs, never looked up |
 | `prometheus.url` | `http://prometheus-server.monitoring:80` | Required |
 | `kubecost.url` | a Kubecost service address | Point it at OpenCost, or empty to disable budgets |
 | `redis.enabled` | `true` | Bundled cache, or `redis.external.addr` |
+| `redis.image` | `redis:7.4-alpine` for development | Production sets empty to select `ghcr.io/santidelacarrera/kubecost-auto-hpa-redis:<Chart.AppVersion>`, built from `deploy/redis` with OS security updates; override with a verified image before the release is published |
+| `redis.maxmemoryPolicy` | `allkeys-lru` | Production bundled Redis requires `noeviction` to retain quota counters under memory pressure |
+| `redis.persistence.*` | disabled, `1Gi`, default storage class, `appendFsync=always` | Production requires retained PVC and AOF with fsync on every write; enabling it does not migrate existing ephemeral counters |
+| `redis.resources` | requests 10m/32Mi, memory limit 128Mi | Production requests 25m/192Mi and limits memory to 512Mi; keep headroom above Redis maxmemory |
+| `engine.environment` | `development` | `production` enables strict auth and mandatory Redis; requires durable engine storage |
 | `auth.*.secretName` | empty | Bearer tokens for the engine, Prometheus and the cost source, from Secrets |
+| `auth.engine.tenantId` | empty | Required in production; binds the operator's service token to one organization |
 | `tls.engine.*` | empty | TLS and mTLS between operator and engine |
 | `networkPolicy.enabled` | `false` | Restrict ingress to the engine and Redis; optional operator egress rules |
 | `serviceMonitor.enabled`, `prometheusRule.enabled`, `grafanaDashboard.enabled` | `false` | Need the Prometheus Operator CRDs / Grafana sidecar |
 | `telemetry.*` | disabled | Publishes decisions to a Redis stream you name. Nothing leaves the cluster unless you point it elsewhere |
+| `telemetry.redisUrlSecret` | empty name, key `url` | External Redis URL from a Secret, including `rediss://` credentials; takes precedence over a plain URL |
 
 ## Operator flags
 

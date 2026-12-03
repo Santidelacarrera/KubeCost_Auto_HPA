@@ -92,10 +92,12 @@ def describe(method, route, operation):
             "cast/commitments": fields(string="provider region", integer="committed_cores currently_used_cores workload_requested_cores", number="hourly_commitment_usd"),
             "cast/hibernation": fields(string="cluster_id environment", integer="active_nodes skeleton_nodes current_hour_utc"),
             "cast/network-storage": fields(number="cross_az_gb_per_day", integer="gp2_volumes_total_gib overprovisioned_pvc_gib unattached_zombie_volumes_gib"),
-            "billing/stripe-webhook": fields(string="id type", objects="data"),
+            "billing/stripe-webhook": {**fields(string="id type"), "data": {
+                **object_schema({"object": {"type": "object", "nullable": True}}), "nullable": True}},
         }
         required = {"evaluate": ("cpu_millicores", "p99_ms", "slo_p99_ms"), "telemetry/ingest": ("cluster_id", "metrics"),
-                    "commands/ack": ("command_id",), "commands/prewarm": ("cluster_id", "workload"), "auth/keys/revoke": ("key_id",)}
+                    "commands/ack": ("command_id",), "commands/prewarm": ("cluster_id", "workload"), "auth/keys/revoke": ("key_id",),
+                    "billing/stripe-webhook": ("id", "type")}
         props = bodies[route] if route == "billing/stripe-webhook" else {**identifiers, **bodies[route]}
         if route == "cluster/binpack":
             props["nodes"] = {**array(model_schema(NodeState)), "maxItems": 1000}

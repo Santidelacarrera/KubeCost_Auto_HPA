@@ -3,6 +3,15 @@
   "title": "kubecost-auto-hpa values",
   "type": "object",
   "properties": {
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {"name": {"type": "string", "minLength": 1}},
+        "additionalProperties": false
+      }
+    },
     "operator": {
       "type": "object",
       "properties": {
@@ -177,8 +186,16 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "maxWorkers": {"type": "integer", "minimum": 1, "maximum": 1024},
-            "socketTimeoutSeconds": {"type": "number", "minimum": 0.1, "maximum": 300}
+            "maxWorkers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1024
+            },
+            "socketTimeoutSeconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 300
+            }
           }
         },
         "podDisruptionBudget": {
@@ -259,8 +276,15 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "mode": {"enum": ["test", "live"]},
-            "secretName": {"type": "string"}
+            "mode": {
+              "enum": [
+                "test",
+                "live"
+              ]
+            },
+            "secretName": {
+              "type": "string"
+            }
           }
         },
         "postgres": {
@@ -303,6 +327,13 @@
               "maximum": 86400
             }
           }
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "development",
+            "production"
+          ]
         }
       },
       "additionalProperties": false
@@ -355,10 +386,64 @@
         },
         "image": {
           "type": "string",
-          "minLength": 1
+          "description": "Full image reference; empty selects the patched Redis image for Chart.AppVersion"
         },
         "maxmemory": {
           "type": "string"
+        },
+        "maxmemoryPolicy": {
+          "type": "string",
+          "enum": [
+            "noeviction",
+            "allkeys-lru",
+            "allkeys-lfu",
+            "allkeys-random",
+            "volatile-lru",
+            "volatile-lfu",
+            "volatile-random",
+            "volatile-ttl"
+          ]
+        },
+        "persistence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "size",
+            "storageClass",
+            "appendFsync"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "size": {
+              "type": "string",
+              "minLength": 1
+            },
+            "storageClass": {
+              "type": "string"
+            },
+            "appendFsync": {
+              "type": "string",
+              "enum": [
+                "always",
+                "everysec"
+              ]
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object"
+            },
+            "limits": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -384,6 +469,10 @@
             "key": {
               "type": "string",
               "minLength": 1
+            },
+            "tenantId": {
+              "type": "string",
+              "pattern": "^$|^[a-zA-Z0-9_.:-]{1,128}$"
             }
           },
           "additionalProperties": false
@@ -472,10 +561,19 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "enabled": {"type": "boolean"},
-        "webhookSecretName": {"type": "string"},
-        "webhookSecretKey": {"type": "string", "minLength": 1},
-        "testAlert": {"type": "boolean"}
+        "enabled": {
+          "type": "boolean"
+        },
+        "webhookSecretName": {
+          "type": "string"
+        },
+        "webhookSecretKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "testAlert": {
+          "type": "boolean"
+        }
       }
     },
     "grafanaDashboard": {
@@ -559,6 +657,23 @@
         },
         "tenantId": {
           "type": "string"
+        },
+        "redisUrlSecret": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "key"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         }
       },
       "additionalProperties": false

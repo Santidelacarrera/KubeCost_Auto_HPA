@@ -13,6 +13,20 @@ async function api(path, payload){
   if(!response.ok) throw new Error(`${response.status}: ${data.error||'La operación falló'}`);
   return data;
 }
+function rowAction(button, path, payload){
+  button.addEventListener('click', async () => {
+    const generation = sessionGeneration;
+    button.disabled = true;
+    try{
+      await api(path, payload);
+      if(generation === sessionGeneration) await refresh();
+    }catch(e){
+      if(generation === sessionGeneration) error(e.message);
+    }finally{
+      button.disabled = false;
+    }
+  });
+}
 function render(){
   const container=byId('results');container.replaceChildren();
   const term=byId('filter').value.toLowerCase();
@@ -24,18 +38,41 @@ function render(){
     const summary=document.createElement('summary');summary.textContent=[row.cluster_id||row.id||row.name||row.decision_id||row.invoice_id||row.provider||'Registro',row.workload,row.status,row.currency].filter(Boolean).join(' · ');
     const content=document.createElement('pre');content.textContent=JSON.stringify(row,null,2);
     item.append(summary,content);
+    if(view==='users'){
+      const edit=document.createElement('button');
+      edit.textContent='Editar usuario';
+      edit.addEventListener('click',()=>{
+        byId('admin-action').value='users/update';
+        adminRender();
+        byId('admin-id').value=row.id;
+        byId('admin-version').value=row.version;
+        byId('admin-display_name').focus();
+      });
+      item.append(edit);
+    }
+    if(view==='predictions' && row.predicted_demand!=null && row.observed_demand==null){
+      const observe=document.createElement('button');
+      observe.textContent='Registrar demanda observada';
+      observe.addEventListener('click',()=>{
+        byId('operation').value='predictions/observe';
+        operationRender();
+        byId('operation-fields').querySelector('[name=id]').value=row.id;
+        byId('operation-fields').querySelector('[name=timestamp]').focus();
+      });
+      item.append(observe);
+    }
     if(view==='consolidation/plans' && row.status==='pending_approval'){
       const actions=document.createElement('div');actions.className='actions';
       for(const [label,decision] of [['Aprobar plan','approve'],['Rechazar','reject']]){
         const button=document.createElement('button');button.textContent=label;
-        button.addEventListener('click',async()=>{button.disabled=true;try{await api('consolidation/decision',{id:row.id,version:row.version,decision});await refresh();}catch(e){error(e.message);}finally{button.disabled=false;}});
+        rowAction(button,'consolidation/decision',{id:row.id,version:row.version,decision});
         actions.append(button);
       }
       const note=document.createElement('p');note.textContent='Requiere un aprobador distinto. La aprobación no despacha cambios a Kubernetes.';item.append(note,actions);
     }
     if(view==='alerts' && row.status==='active'){
       const button=document.createElement('button');button.textContent='Reconocer alerta';
-      button.addEventListener('click',async()=>{button.disabled=true;try{await api('alerts/ack',{id:row.id,version:row.ack_version});await refresh();}catch(e){error(e.message);}finally{button.disabled=false;}});
+      rowAction(button,'alerts/ack',{id:row.id,version:row.ack_version});
       item.append(button);
     }
     container.append(item);
@@ -51,7 +88,7 @@ async function refresh(){
     rows=data.items||data.groups||data.decisions||(data.plans?Object.entries(data.plans).map(([name,limits])=>({name,...limits})):[]);
     nextOffset=data.next_offset??null;
     byId('view-title').textContent=titles[view];
-    byId('page-label').textContent=`${offset+1}–${offset+rows.length} · ${data.total??rows.length} registros`;
+    byId('page-label').textContent=rows.length ? `${offset+1}–${offset+rows.length} · ${data.total??rows.length} registros` : 'Sin resultados';
     byId('previous').disabled=offset===0;byId('next').disabled=nextOffset===null;
     if(view==='overview'){
       byId('cluster-count').textContent=data.total;
@@ -61,23 +98,37 @@ async function refresh(){
   }catch(e){if(generation===requestGeneration){error(e.message);byId('connection').textContent='Error de conexión o permisos';}}
   finally{if(generation===requestGeneration){byId('loading').hidden=true;byId('refresh').disabled=false;}}
 }
+function resetSession(){
+  sessionGeneration++;
+  requestGeneration++;
+  credential='';tenant='';base='';rows=[];offset=0;nextOffset=null;view='overview';
+  for(const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-current',String(b.dataset.view===view));
+  byId('filter').value='';
+  byId('view-title').textContent=titles[view];
+  byId('page-label').textContent='Sin resultados';
+  byId('previous').disabled=true;byId('next').disabled=true;
+  byId('loading').hidden=true;byId('refresh').disabled=false;
+  byId('cluster-count').textContent='—';byId('online-count').textContent='—';
+  byId('connection').textContent='Sin conexión';
+  byId('admin-action').selectedIndex=0;adminRender();
+  byId('operation').selectedIndex=0;operationRender();byId('operation-status').textContent='';
+  for(const id of ['operation-form','admin-form']) byId(id).querySelector('button').disabled=false;
+  error();render();
+}
 byId('connect-form').addEventListener('submit',async event=>{
-  event.preventDefault();error();
+  event.preventDefault();
+  const suppliedCredential=byId('credential').value;
+  byId('credential').value='';
+  resetSession();
   try{
     const url=new URL(byId('api').value);
     if(url.protocol!=='https:' && !(url.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(url.hostname)))throw new Error('La API remota requiere HTTPS.');
     if(url.username||url.password||url.search||url.hash)throw new Error('Usa una URL de API sin credenciales ni parámetros.');
-    sessionGeneration++;
-    byId('admin-result').textContent='';
-    byId('admin-status').textContent='';
-    byId('operation-status').textContent='';
-    byId('checkout-link').hidden=true;
-    byId('checkout-link').removeAttribute('href');
-    base=url.href.replace(/\/$/,'');tenant=byId('tenant').value.trim();credential=byId('credential').value;
-    byId('credential').value='';offset=0;await refresh();
+    base=url.href.replace(/\/$/,'');tenant=byId('tenant').value.trim();credential=suppliedCredential;
+    await refresh();
   }catch(e){error(e.message);}
 });
-byId('disconnect').addEventListener('click',()=>{credential='';tenant='';rows=[];sessionGeneration++;adminRender();operationRender();byId('operation-status').textContent='';requestGeneration++;byId('credential').value='';byId('cluster-count').textContent='—';byId('online-count').textContent='—';byId('connection').textContent='Sin conexión';byId('loading').hidden=true;byId('refresh').disabled=false;byId('previous').disabled=true;byId('next').disabled=true;error();render();});
+byId('disconnect').addEventListener('click',()=>{resetSession();byId('credential').value='';});
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;offset=0;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',String(b===button)));refresh();}));
 byId('filter').addEventListener('input',render);byId('refresh').addEventListener('click',refresh);
 byId('previous').addEventListener('click',()=>{offset=Math.max(0,offset-50);refresh();});byId('next').addEventListener('click',()=>{if(nextOffset!==null){offset=nextOffset;refresh();}});
@@ -95,6 +146,8 @@ const operationFields = {
     ['current.memory_request_mib', 'Memoria solicitada (MiB)', 'number'],
     ['current.memory_limit_mib', 'Límite de memoria (MiB)', 'number']],
   predictions: targetFields,
+  'predictions/observe': [['id','Identificador de la predicción'],['timestamp','Instante observado (Unix, segundos)','number'],
+    ['observed_demand','Demanda observada (unidad de la predicción)','number']],
   'predictions/backtest': targetFields,
   'consolidation/plans': [['cluster_id', 'Identificador del clúster'], ['mode', 'Modo', ['observe-only', 'assisted']],
     ['execution_strategy', 'Ejecución', ['empty-only', 'stateless-eviction']],
@@ -120,7 +173,7 @@ function operationRender(){
     }else{
       input.type = type;
       if(type === 'file') input.accept = '.json,application/json';
-      if(type === 'number'){ input.min = '1'; input.step = 'any'; }
+      if(type === 'number'){ input.min = name === 'observed_demand' ? '0' : '1'; input.step = 'any'; }
     }
     label.append(input);
     host.append(label);
@@ -190,7 +243,7 @@ byId('operation-form').addEventListener('submit', async event => {
     error(e.message);
     byId('operation-status').textContent = 'Operación rechazada.';
   }finally{
-    button.disabled = false;
+    if(generation === sessionGeneration) button.disabled = false;
   }
 });
 
@@ -233,7 +286,7 @@ function renderCharts(visible){
 
 const adminFields={
   users:[['id','Identificador','text'],['display_name','Nombre visible','text'],['role','Rol',['viewer','operator','approver','owner']]],
-  'users/update':[['id','Identificador','text'],['display_name','Nombre visible','text'],['role','Rol',['viewer','operator','approver','owner']],['status','Estado',['active','disabled']],['version','Versión actual','number',1]],
+  'users/update':[['id','Identificador','text'],['display_name','Nuevo nombre visible','text'],['role','Rol',['viewer','operator','approver','owner']],['status','Estado',['active','disabled']],['version','Versión actual','number']],
   'users/credentials':[['id','Identificador de usuario','text'],['expires_in_days','Vigencia en días','number',30]],
   policies:[['cluster_id','Cluster','text'],['execution_mode','Modo',['OBSERVE_ONLY','ASSISTED','AUTOMATED']],['slo_p99_ms','SLO p99 (ms)','number',200],['min_replicas','Réplicas mínimas','number',2],['max_replicas','Réplicas máximas','number',50],['enable_prewarm','Prewarm','checkbox'],['enable_spot_drain','Spot drain','checkbox']],
   'maintenance/retention':[['days','Conservar últimos días','number',90],['dry_run','Solo vista previa (sin eliminar)','checkbox',true]]
@@ -242,9 +295,16 @@ function adminRender(){
   const host=byId('admin-fields');host.replaceChildren();byId('admin-result').textContent='';byId('admin-status').textContent='';
   for(const [name,title,type,value] of adminFields[byId('admin-action').value]){
     const label=document.createElement('label');label.textContent=title;
-    const input=document.createElement(Array.isArray(type)?'select':'input');input.name=name;input.id='admin-'+name;
-    if(Array.isArray(type)){for(const option of type){const node=document.createElement('option');node.value=option;node.textContent=option;input.append(node);}}
-    else{input.type=type;if(type==='checkbox')input.checked=Boolean(value);else{input.required=true;input.value=value??'';if(type==='number'){input.min='1';input.step='1';}}}
+    const input=document.createElement(Array.isArray(type)?'select':'input');input.name=name;input.id=name==='status'?'admin-user-status':'admin-'+name;
+    const partial=byId('admin-action').value==='users/update' && ['display_name','role','status'].includes(name);
+    if(Array.isArray(type)){
+      if(partial)input.add(new Option('Conservar actual',''));
+      for(const option of type)input.add(new Option(option,option));
+    }else{
+      input.type=type;
+      if(type==='checkbox')input.checked=Boolean(value);
+      else{input.required=!partial;input.value=value??'';if(partial)input.placeholder='Conservar actual';if(type==='number'){input.min='1';input.step='1';}}
+    }
     label.append(input);host.append(label);
   }
 }
@@ -252,6 +312,13 @@ byId('admin-action').addEventListener('change',adminRender);adminRender();
 byId('admin-form').addEventListener('submit',async event=>{
   event.preventDefault();const button=event.target.querySelector('button');button.disabled=true;byId('admin-result').textContent='';byId('admin-status').textContent='Procesando…';
   const generation=sessionGeneration;
-  const payload={};for(const input of byId('admin-fields').querySelectorAll('input,select'))payload[input.name]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;
-  try{const result=await api(byId('admin-action').value,payload);if(generation!==sessionGeneration)return;byId('admin-status').textContent=result.api_key?'Guarda la credencial: se muestra una sola vez.':'Operación completada';byId('admin-result').textContent=JSON.stringify(result,null,2);await refresh();}catch(e){if(generation===sessionGeneration)byId('admin-status').textContent=e.message;}finally{button.disabled=false;}
+  const payload={};
+  for(const input of byId('admin-fields').querySelectorAll('input,select')){
+    if(input.value==='' && !input.required && input.type!=='checkbox')continue;
+    payload[input.name]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;
+  }
+  if(byId('admin-action').value==='users/update' && !['display_name','role','status'].some(name=>name in payload)){
+    byId('admin-status').textContent='Selecciona al menos un cambio.';button.disabled=false;return;
+  }
+  try{const result=await api(byId('admin-action').value,payload);if(generation!==sessionGeneration)return;byId('admin-status').textContent=result.api_key?'Guarda la credencial: se muestra una sola vez.':'Operación completada';byId('admin-result').textContent=JSON.stringify(result,null,2);await refresh();}catch(e){if(generation===sessionGeneration)byId('admin-status').textContent=e.message;}finally{if(generation===sessionGeneration)button.disabled=false;}
 });

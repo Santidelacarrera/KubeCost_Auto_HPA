@@ -13,8 +13,10 @@ permissions:
 jobs:
   validated:
     uses: ./.github/workflows/ci.yml
+  security-validated:
+    uses: ./.github/workflows/supply-chain.yml
   images:
-    needs: validated
+    needs: [validated, security-validated]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,6 +26,7 @@ jobs:
         include:
           - {name: operator, context: operator}
           - {name: engine, context: engine}
+          - {name: redis, context: deploy/redis}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4
@@ -39,9 +42,13 @@ jobs:
             type=sha
             type=semver,pattern={{version}}
             type=raw,value=latest,enable={{is_default_branch}}
-      - uses: docker/build-push-action@v7
+      - id: build
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
+          # Re-run OS security upgrades instead of reusing an old upgrade layer.
+          pull: true
+          no-cache: true
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -55,10 +62,97 @@ jobs:
           provenance: ${{ startsWith(github.ref, 'refs/tags/v') && 'mode=max' || 'false' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: oras-project/setup-oras@5e2f2482b30b0cb3e14e67f89a80c88c659a7c63 # v2.0.3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with: {version: 1.3.0}
+      - name: Verify platform attestations and record the index digest
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          COMPONENT: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kubecost-auto-hpa-$COMPONENT"
+          python3 hack/verify_release_attestations.py "$IMAGE@$DIGEST" | tee "$RUNNER_TEMP/platforms.json"
+          printf '%s\n' "$DIGEST" > "$RUNNER_TEMP/image-digest"
+      - uses: actions/upload-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: release-digest-${{ matrix.name }}
+          path: |
+            ${{ runner.temp }}/image-digest
+            ${{ runner.temp }}/platforms.json
+          if-no-files-found: error
+          overwrite: true
+  platform-smoke:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: images
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, platform: linux/amd64, machine: x86_64}
+          - {runner: ubuntu-24.04-arm, platform: linux/arm64, machine: aarch64}
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-digest-*
+          path: ${{ runner.temp }}/release-images
+      - name: Scan the published platform manifests before signing
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          reports="$RUNNER_TEMP/release-scans"
+          mkdir -p "$reports" "$RUNNER_TEMP/trivy-cache"
+          for component in operator engine redis; do
+            metadata="$RUNNER_TEMP/release-images/release-digest-$component/platforms.json"
+            manifest=$(jq -er --arg p "$PLATFORM" '.platforms[$p].manifest' "$metadata")
+            config=$(jq -er --arg p "$PLATFORM" '.platforms[$p].config' "$metadata")
+            [[ "$manifest" =~ ^sha256:[0-9a-f]{64}$ && "$config" =~ ^sha256:[0-9a-f]{64}$ ]]
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kubecost-auto-hpa-$component@$manifest"
+            docker run --rm -v "${DOCKER_CONFIG:-$HOME/.docker}/config.json:/root/.docker/config.json:ro" \
+              -v "$RUNNER_TEMP/trivy-cache:/root/.cache" -v "$reports:/out" \
+              aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+              image --image-src remote --platform "$PLATFORM" --timeout 14m --no-progress --scanners vuln \
+              --severity HIGH,CRITICAL --ignore-unfixed --list-all-pkgs --exit-code 1 \
+              --format json --output "/out/$component.json" "$image"
+            PYTHONPATH=hack python3 -c 'from pathlib import Path; import sys; from verify_release_artifacts import verify_report; print(verify_report(Path(sys.argv[1]), "vulnerabilities", sys.argv[2]))' "$reports/$component.json" "$config"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-scans-${{ matrix.machine }}
+          path: ${{ runner.temp }}/release-scans/*.json
+          if-no-files-found: warn
+          overwrite: true
+      - name: Start each image on the native runner
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          EXPECTED_MACHINE: ${{ matrix.machine }}
+        run: |
+          set -euo pipefail
+          [[ "$(uname -m)" == "$EXPECTED_MACHINE" ]]
+          for component in operator engine redis; do
+            digest=$(cat "$RUNNER_TEMP/release-images/release-digest-$component/image-digest")
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kubecost-auto-hpa-$component@$digest"
+            docker pull --platform "$PLATFORM" "$image"
+            python3 hack/smoke_release_platform.py "$component" "$image" --platform "$PLATFORM" \
+              --version "${GITHUB_REF_NAME#v}" --commit "$GITHUB_SHA"
+          done
   sign:
     # Keyless signing of the version-tagged image index. id-token is requested here only.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: images
+    needs: platform-smoke
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -66,58 +160,137 @@ jobs:
       id-token: write
     strategy:
       matrix:
-        name: [operator, engine]
+        name: [operator, engine, redis]
     steps:
       - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - uses: sigstore/cosign-installer@v4.1.3
         with: {cosign-release: v2.4.1}
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-digest-${{ matrix.name }}
+          path: ${{ runner.temp }}/build-output
       - name: Sign and verify the image by digest
         env:
           NAME: ${{ matrix.name }}
         run: |
-          set -euxo pipefail
+          set -euo pipefail
           OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           IMAGE="ghcr.io/$OWNER/kubecost-auto-hpa-$NAME"
           VERSION=${GITHUB_REF_NAME#v}
-          echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
+          DIGEST=$(cat "$RUNNER_TEMP/build-output/image-digest")
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           INSPECT_OUT=$(docker buildx imagetools inspect "$IMAGE:$VERSION")
           echo "$INSPECT_OUT"
-          DIGEST=$(echo "$INSPECT_OUT" | awk '/^Digest:/ {print $2; exit}')
-          echo "Resolved digest: $DIGEST"
-          test -n "$DIGEST"
+          TAG_DIGEST=$(awk '/^Digest:/ {print $2; exit}' <<< "$INSPECT_OUT")
+          [[ "$TAG_DIGEST" == "$DIGEST" ]] || { echo "Version tag differs from the build output" >&2; exit 1; }
           cosign sign --yes "$IMAGE@$DIGEST"
           cosign verify "$IMAGE@$DIGEST" \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
           echo "signed $IMAGE@$DIGEST"
-  chart:
+  chart-acceptance:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: sign
+    runs-on: ubuntu-latest
+    outputs:
+      archive_sha256: ${{ steps.accept.outputs.archive_sha256 }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - uses: helm/kind-action@v1
+        with: {install_only: true, version: v0.27.0}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: python -m pip install pytest
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-digest-*
+          path: ${{ runner.temp }}/release-images
+      - name: Install the release package and verify the running platform images
+        id: accept
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KCA_PRODUCTION_PROFILE: "1"
+          KCA_PRODUCTION_EVIDENCE_DIR: ${{ runner.temp }}/chart-evidence
+          KCA_PRODUCTION_RELEASE_DIGESTS: ${{ runner.temp }}/release-images
+        run: |
+          set -euo pipefail
+          umask 077
+          export KCA_PRODUCTION_PULL_CONFIG="$RUNNER_TEMP/chart-pull.json"
+          trap 'rm -f "$KCA_PRODUCTION_PULL_CONFIG"' EXIT
+          python - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          auth = base64.b64encode((os.environ["GITHUB_ACTOR"] + ":" + os.environ["REGISTRY_TOKEN"]).encode()).decode()
+          Path(os.environ["KCA_PRODUCTION_PULL_CONFIG"]).write_text(json.dumps({"auths": {"ghcr.io": {"auth": auth}}}))
+          PY
+          unset REGISTRY_TOKEN
+          export KCA_PRODUCTION_RELEASE_NAMESPACE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          VERSION=${GITHUB_REF_NAME#v}
+          python hack/package_release_chart.py --version "$VERSION" --registry-namespace "$KCA_PRODUCTION_RELEASE_NAMESPACE" \
+            --digests "$KCA_PRODUCTION_RELEASE_DIGESTS" --destination "$RUNNER_TEMP/chart"
+          export KCA_PRODUCTION_RELEASE_PACKAGE="$RUNNER_TEMP/chart/kubecost-auto-hpa-$VERSION.tgz"
+          python -m pytest -q validation/test_production_profile.py --junitxml="$RUNNER_TEMP/chart-profile.xml"
+          jq -e '.status == "passed" and ([.images[].name] | unique == ["engine","operator","redis"])
+            and ([.release_revisions[].revision] == [1,2,3])' \
+            "$KCA_PRODUCTION_EVIDENCE_DIR/result.json" >/dev/null
+          expected=$(jq -er '.archive_sha256' "$KCA_PRODUCTION_EVIDENCE_DIR/result.json")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$expected" "$KCA_PRODUCTION_RELEASE_PACKAGE" | sha256sum --check --strict
+          echo "archive_sha256=$expected" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: chart-runtime-evidence
+          overwrite: true
+          path: |
+            ${{ runner.temp }}/chart-profile.xml
+            ${{ runner.temp }}/chart-evidence/result.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: accepted-release-chart
+          path: ${{ runner.temp }}/chart/*.tgz
+          if-no-files-found: error
+          overwrite: true
+  chart:
+    needs: chart-acceptance
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       id-token: write
     steps:
-      - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5
       - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - uses: sigstore/cosign-installer@v4.1.3
         with: {cosign-release: v2.4.1}
-      - name: Package, push and sign the chart
+      - uses: actions/download-artifact@v8
+        with:
+          name: accepted-release-chart
+          path: ${{ runner.temp }}/chart
+      - name: Verify the accepted archive, push and sign
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED: ${{ needs.chart-acceptance.outputs.archive_sha256 }}
         run: |
-          set -euxo pipefail
+          set -euo pipefail
+          OWNER=${GITHUB_REPOSITORY_OWNER,,}
           VERSION=${GITHUB_REF_NAME#v}
-          # OCI repository names must be lower-case; github.repository_owner keeps its case.
-          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
-          echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
-          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
-          helm package deploy/helm/kubecost-auto-hpa --version "$VERSION" --app-version "$VERSION"
-          OUT=$(helm push "kubecost-auto-hpa-$VERSION.tgz" "oci://ghcr.io/$OWNER/charts" 2>&1)
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$EXPECTED" "$RUNNER_TEMP/chart/kubecost-auto-hpa-$VERSION.tgz" | sha256sum --check --strict
+          printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          OUT=$(helm push "$RUNNER_TEMP/chart/kubecost-auto-hpa-$VERSION.tgz" "oci://ghcr.io/$OWNER/charts" 2>&1)
           echo "$OUT"
           DIGEST=$(echo "$OUT" | awk '/^Digest:/ {print $2; exit}')
           echo "Resolved chart digest: $DIGEST"
-          test -n "$DIGEST"
-          cosign sign --yes "ghcr.io/$OWNER/charts/kubecost-auto-hpa@$DIGEST"
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          CHART="ghcr.io/$OWNER/charts/kubecost-auto-hpa@$DIGEST"
+          cosign sign --yes "$CHART"
+          cosign verify "$CHART" \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com

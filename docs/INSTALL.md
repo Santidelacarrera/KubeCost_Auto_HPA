@@ -18,6 +18,39 @@ Versions other than those listed are not validated. Kubernetes below 1.33 is not
 
 ## Helm (recommended)
 
+For private workload images, create a registry Secret in the release namespace and pass its name to Helm with `--set-string 'imagePullSecrets[0].name=registry-credentials'`. The operator, engine and bundled Redis pods all use this setting. Authenticate your Helm client separately when pulling a private OCI chart.
+
+For local development without a cluster, run `docker compose up -d --build --wait`
+from the checkout and open <http://127.0.0.1:8000/app.html>. The engine uses bundled
+Redis and a durable SQLite database in the `engine-data` volume. Console assets
+are mounted read-only from `web/`. Services bind to loopback only. Optional
+`ENGINE_PORT`, `REDIS_PORT`, `PROMETHEUS_PORT`, `GRAFANA_PORT` and
+`OPERATOR_METRICS_PORT` environment variables change the host ports.
+
+Set `ENGINE_TOKEN` and `ENGINE_TOKEN_TENANT_ID` in `.env` to require authentication
+and bind the credential to your organization. Without credentials, local development
+allows unauthenticated access. `docker compose down` preserves the database;
+`docker compose down --volumes` deletes it. This local stack does not install an
+operator unless you select the `operator` profile and supply a working kubeconfig.
+
+Run `python hack/verify_enterprise.py --browser --integration` for local acceptance.
+Install `engine[dev,runtime]` and Playwright first:
+
+```sh
+python -m pip install -e "engine[dev,runtime]" playwright
+python -m playwright install chromium
+```
+
+The verifier also requires Go, Helm and Node on `PATH`; TLS integration tests
+require OpenSSL. Docker Compose, Kind and kubectl are needed for `--operational`.
+`--services` also requires `KCA_TEST_POSTGRES_DSN` pointing to an isolated test
+database and `TEST_REDIS_URL` pointing to an isolated Redis database.
+`--operational` creates disposable Docker/Kind resources for assisted consolidation,
+notifications, process failover, PostgreSQL archive restore and Compose persistence.
+Each invocation needs a fresh `--output` directory. Requested service/operational
+checks fail on skipped tests; requested browser checks also fail on skips.
+JUnit evidence must exist, parse correctly and contain executed tests.
+
 ```bash
 helm upgrade --install kubecost-auto-hpa \
   oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version 0.1.0 \
@@ -45,14 +78,27 @@ values: they are referenced as Secrets (`auth.*.secretName`, `tls.engine.*`).
 
 ### Production values
 
-`deploy/helm/kubecost-auto-hpa/values-production.yaml` raises resources and enables the network policy and TLS hooks. Review
-it before use, and note it sets the webhook address: read it, do not apply it blind.
+`deploy/helm/kubecost-auto-hpa/values-production.yaml` enables strict production
+authentication, mandatory Redis, durable SQLite, network policy and TLS/mTLS hooks.
+Create the referenced token and certificate Secrets first, then set
+`auth.engine.tenantId` to your organization. The operator's token is bound to that
+tenant; payloads naming a different organization are denied.
+
+Helm rejects production configuration without a token Secret reference, tenant
+binding, durable engine storage or Redis. Bundled Redis must use `noeviction`;
+memory exhaustion then makes requests fail closed instead of discarding counters.
+For external Redis use `telemetry.redisUrlSecret.name` (default key `url`) to keep
+credentials out of Helm values. Configure `redis.external.addr` separately for
+the Go operator. The operator mounts its own client identity for mTLS; with
+one-way TLS it receives only the server CA bundle.
 
 ```bash
 helm upgrade --install kubecost-auto-hpa deploy/helm/kubecost-auto-hpa \
   -n kubecost-auto-hpa-system --create-namespace \
   -f deploy/helm/kubecost-auto-hpa/values-production.yaml \
-  --set prometheus.url=<your Prometheus> --set kubecost.url=<your OpenCost>
+  --set auth.engine.tenantId=my-organization \
+  --set prometheus.url=http://prometheus-server.monitoring:80 \
+  --set kubecost.url=http://opencost.opencost:9003
 ```
 
 ## kubectl (Kustomize)
@@ -156,7 +202,27 @@ in the workload's annotations; `rightsize rollback` restores them without the op
 
 ## Persistence and recovery
 
-The operator keeps its state in Kubernetes: the status of its custom resources, annotations on workloads, and Events. Redis
-holds only short-lived caches (metric readings, cooldown timers); losing it loses nothing durable, and the operator rebuilds it.
-There is no database to back up. To recover from a lost cluster, reinstall the chart and re-apply your custom resources and the
+The operator keeps its state in Kubernetes: the status of its custom resources, annotations on workloads, and Events. Its Redis
+metric caches and cooldown timers can be rebuilt. The enterprise engine also uses Redis for rate and daily quota counters;
+losing those counters changes enforcement until their windows close.
+For the original Go operator, there is no application database to back up. To recover from a lost cluster, reinstall the chart and re-apply your custom resources and the
 policy ConfigMap from Git. The audit trail survives only if you shipped it (`--audit-url`, [SAFETY.md](SAFETY.md)).
+
+The enterprise Python API additionally persists organizations, credentials, telemetry,
+plans and audit state in SQLite or PostgreSQL. Back up that database separately and
+reapply revocations recorded after the backup before serving restored state. See
+[OPERATIONS.md](OPERATIONS.md#reapply-revocations-after-recovery) for recovery commands.
+
+The production profile now retains a Redis PVC and requires AOF with
+`redis.persistence.appendFsync=always` and `redis.maxmemoryPolicy=noeviction`.
+Enabling persistence over an ephemeral installation does not copy its old counters.
+Plan the transition and provision storage with sufficient capacity; the retained
+engine and Redis PVCs need explicit backup and disposal after uninstall. See
+[OPERATIONS.md](OPERATIONS.md#engine-readiness-and-postgresql-failover) for crash
+tests, recovery limits and memory sizing.
+
+Production selects the patched Redis image for `Chart.AppVersion`. Until that
+release is published, build `docker build -t YOUR_REGISTRY/redis:YOUR_TAG deploy/redis`,
+scan and upload it to your registry, then pass `--set redis.image=YOUR_REGISTRY/redis:YOUR_TAG`.
+The release workflow builds, scans and signs Redis alongside the engine and
+operator; a local test does not establish that those images are published.

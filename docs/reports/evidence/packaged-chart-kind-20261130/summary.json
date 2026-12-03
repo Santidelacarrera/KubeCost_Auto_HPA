@@ -1,0 +1,132 @@
+{
+  "date": "2026-11-30",
+  "base_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "working_tree_changes": true,
+  "scope": "Disposable single-node Kind cluster, Linux/amd64, TLS registry requiring a namespace pull Secret.",
+  "maturity": "Beta",
+  "unattended_production_accepted": false,
+  "published_externally": false,
+  "helm": "v4.3.0+gbec5b06",
+  "kind": "kind v0.29.0 go1.27.3 windows/amd64",
+  "node_image": "kindest/node:v1.33.4",
+  "package_version": "0.0.2-rehearsal",
+  "package_sha256": "f09bf4b07db4882183c867e6d5dde529f9bbe24496f734e624e47844741185ba",
+  "private_registry_anonymous_pull_rejected": true,
+  "operator_embedded_version": "local-rehearsal",
+  "image_digests": {
+    "operator": {
+      "index": "sha256:fd3c8db81fba092819a5e47a8fb1d4f9a46e65ecb0cae15731acfa13f784e7be",
+      "manifest": "sha256:409c14c2ac4998045855a5b9fe1c7bd73b5e908255cab54abbebe990290f3449",
+      "config": "sha256:50a1d9f86afb060df9ef051cce0a60f4e2e8f6c655170d59a06d529fb9823ad7"
+    },
+    "engine": {
+      "index": "sha256:da5e57814af6e795843d5c8344eba56262d4db3f94382284a1f48345dd2b56a4",
+      "manifest": "sha256:31cab81288aaad6ccc5b0eb9eb2b4afe996d60a91bab5b743b7882bb158a5ba7",
+      "config": "sha256:58d6af7bcebcf0b6b89a3c45ff4c7681ca37a346e6dcfdaf2a4f98625ccdfc73"
+    },
+    "redis": {
+      "index": "sha256:e7d45a1bd9c45aa661c9655e19a1c628a6a6feec9454b4f40a0d150dea14f3e7",
+      "manifest": "sha256:c12edeca6676fa8bd526c9e487a2567d1e0e214697a8279f40f21a63d66e5f22",
+      "config": "sha256:85a5e4047a9d8733dbcc46103173d1eb35a1c358085b42986a780a4880c36eb9"
+    }
+  },
+  "helm_revisions": [
+    {
+      "revision": 1,
+      "verified_ready_pods": {
+        "operator": 2,
+        "engine": 1,
+        "redis": 1
+      }
+    },
+    {
+      "revision": 2,
+      "verified_ready_pods": {
+        "operator": 1,
+        "engine": 1,
+        "redis": 1
+      },
+      "bound_claims": {
+        "af48a289-3a1a-4c0a-b080-f0f15a7353fb": "pvc-af48a289-3a1a-4c0a-b080-f0f15a7353fb",
+        "0ab0eaeb-ffcd-441e-9dd8-c96efdb891e9": "pvc-0ab0eaeb-ffcd-441e-9dd8-c96efdb891e9"
+      },
+      "engine_record_preserved": true,
+      "redis_quota_preserved": true
+    },
+    {
+      "revision": 3,
+      "verified_ready_pods": {
+        "operator": 2,
+        "engine": 1,
+        "redis": 1
+      },
+      "bound_claims": {
+        "af48a289-3a1a-4c0a-b080-f0f15a7353fb": "pvc-af48a289-3a1a-4c0a-b080-f0f15a7353fb",
+        "0ab0eaeb-ffcd-441e-9dd8-c96efdb891e9": "pvc-0ab0eaeb-ffcd-441e-9dd8-c96efdb891e9"
+      },
+      "engine_record_preserved": true,
+      "redis_quota_preserved": true
+    }
+  ],
+  "functional_checks": [
+    "mTLS client required",
+    "bearer required",
+    "tenant isolation",
+    "POST without bearer rejected before evaluation",
+    "real evaluate",
+    "Redis outage fails closed",
+    "Redis quota and TTL survive restart",
+    "SQLite survives engine restart",
+    "Empty service identity fails readiness and recovers after correction"
+  ],
+  "cluster_and_registry_removed": true,
+  "temporary_kubeconfig_and_keys_removed": true,
+  "negative_control": {
+    "different_expected_config_rejected": true,
+    "observed_running_config": "sha256:50a1d9f86afb060df9ef051cce0a60f4e2e8f6c655170d59a06d529fb9823ad7"
+  },
+  "profile_junit": {
+    "tests": 1,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 234.998,
+    "sha256": "96ee097ed04cd29871b1e9cf85d78ba676653676edbcbfafcfba09ae1ffed307"
+  },
+  "raw_evidence_sha256": "115c9ab4a6db1d2452c5e7c2f3e15001886d7899cc87cb2be53b78e4805abb99",
+  "source_sha256": {
+    ".github/workflows/release.yml": "d412953bcc50ae0cb5acae28557d6993f2e50a5fa4571b7b1930417251557104",
+    "validation/test_production_profile.py": "e308d33a01b52ed4629a663b1ff8add69b570c5bd45cc1b4c969bad1aedea984",
+    "hack/package_release_chart.py": "b6f693c977210d2c9260188a1ff37a1e7d69aa6be38fde0898f64e9f6fd8610b",
+    "deploy/helm/kubecost-auto-hpa/values.yaml": "9fbbb73894669388f88e8b46008639eb327ec4a34821245fecf7eeb9af9dc69d",
+    "deploy/helm/kubecost-auto-hpa/values.schema.json": "32e6f240c24bdb5f67c02f7c1dedec56b152e6538c213c95cd22249fe1a0aa37",
+    "deploy/helm/kubecost-auto-hpa/templates/operator.yaml": "33eaeabe4bd6bbb2693dec305444d4db6cef746a5f1428d60d45aa1b74aeed5f",
+    "deploy/helm/kubecost-auto-hpa/templates/engine.yaml": "7500ff5ae48b0eb73f347784bb573b7d20804e747278aedfd25ac5a9051b4b95",
+    "deploy/helm/kubecost-auto-hpa/templates/redis.yaml": "ee1e883f1c57e5b57d9dfacf7bd00dc1c262f6c805b714cc1dcf819722c132ec"
+  },
+  "limits": [
+    "Upgrade and rollback change configuration within one rehearsal package.",
+    "This package was installed locally. GitHub release publication and its keyless signature require a tagged remote run.",
+    "ARM64 native startup, managed cluster acceptance, NetworkPolicy enforcement and production recovery objectives remain separate checks."
+  ],
+  "setup_retries": [
+    "Located OpenSSL in Git for Windows before creating resources.",
+    "The private registry returned 'authentication required' for an anonymous request. The initial rehearsal expected a different error string and stopped before creating a cluster."
+  ],
+  "earlier_install_failure": {
+    "junit_sha256": "c3f4905d6e8ea32a324892f0472bcf6f39cbe75157f1f1a014762c643be74b84",
+    "outcome": "ImagePullBackOff. The Kind node rejected the private registry certificate. The final rehearsal set containerd CRI registry config_path to the mounted CA directory and kept TLS verification enabled."
+  },
+  "source_chart_regression": {
+    "passed": true,
+    "images_preloaded": true,
+    "cluster_and_private_workspace_removed": true,
+    "junit_sha256": "a618fa096fb119031c215d088af28b62a8835bf465b7fff86314b0b62936baf6"
+  },
+  "package_checksum_negative_control": "GNU sha256sum accepted the installed archive and rejected a substituted checksum.",
+  "validation_overrides": [
+    "Tenant-bound lab credential",
+    "ServiceMonitor, PrometheusRule and Grafana dashboard disabled in Kind",
+    "Temporary pull secret for the local private registry"
+  ]
+}

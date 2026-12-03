@@ -6,6 +6,16 @@ what a document says. This file is the source of truth: where another document d
 **Overall maturity: Beta.** Observe-only use is supported. Applying changes is ready for a supervised pilot. It is not validated
 for unattended production (see "Why not higher" at the end).
 
+For the current enterprise API and local stack, use [STATUS_ENTERPRISE_API.md](STATUS_ENTERPRISE_API.md)
+and the [2026-11-28 compatibility/API review](reports/2026-11-28_COMPATIBILIDAD_Y_API.md).
+The [2026-11-29 PostgreSQL drill](reports/evidence/postgres-promotion-20261129/summary.json)
+records single-host recovery after primary volume loss, tenant and credential
+checks, and the time to rebuild a synchronous standby.
+The 2026-11-30 drill adds continuous two-tenant writes and reconciles the client records against the replacement standby. Its OCI rehearsal checks the packaged chart against the signed image indices. Redis startup on native ARM64 and release signing in GitHub remain open. [Local acceptance results](reports/evidence/production-20261130/summary.json)
+The packaged chart also ran in a fresh AMD64 Kind cluster with a private TLS registry. All running images matched the verified build configurations through installation, a replica-count upgrade and rollback. Both persistent volumes and their test records survived. [Packaged chart evidence](reports/evidence/packaged-chart-kind-20261130/summary.json)
+The historical feature audit below describes the original operator scope; it does
+not replace the newer Python API evidence or establish production acceptance.
+
 ## Legend
 
 | Class | Meaning |

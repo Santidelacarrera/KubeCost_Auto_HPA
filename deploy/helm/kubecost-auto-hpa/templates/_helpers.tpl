@@ -1,4 +1,8 @@
 {{- define "kch.name" -}}{{ .Release.Name }}-kubecost-auto-hpa{{- end -}}
+{{- define "kch.releaseImage" -}}
+{{- $images := .ctx.Files.Get "release-images.json" | default "{}" | mustFromJson -}}
+{{- index $images .ref | default .ref -}}
+{{- end -}}
 {{- define "kch.labels" -}}
 app.kubernetes.io/name: kubecost-auto-hpa
 app.kubernetes.io/instance: {{ .Release.Name }}

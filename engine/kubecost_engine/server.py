@@ -83,6 +83,10 @@ _draining = threading.Event()
 def readiness():
     if _draining.is_set():
         return 503, {"status": "draining"}
+    if is_production_mode() and os.environ.get("ENGINE_TOKEN_TENANT_ID", "").strip() and not _token():
+        # A Secret reference can exist while its value is empty. Do not announce
+        # a ready service when its configured machine identity cannot authenticate.
+        return 503, {"status": "unavailable", "dependency": "engine_credential"}
     checks = (
         ("database", get_control_plane()._store.check_connection),
         ("redis", _rate_limiter.check_redis),
@@ -664,6 +668,36 @@ class Handler(BaseHTTPRequestHandler):
             raise InputValidationError("request body must be a JSON object")
         return parsed
 
+    def _reject_post_authentication(self, status, payload):
+        # Reply before consuming unauthenticated input. Closing a socket with a
+        # late, unread body can reset the connection and hide this HTTP response.
+        # Discard only small, unambiguously framed bodies within a fixed deadline.
+        self.close_connection = True
+        self._write_json(status, payload)
+        self.wfile.flush()
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(lengths) != 1 or self.headers.get("Transfer-Encoding") is not None:
+            return
+        raw = lengths[0]
+        if not raw.isascii() or not raw.isdecimal() or len(raw) > 5:
+            return
+        remaining = int(raw)
+        if not 0 < remaining <= 65536:
+            return
+        previous_timeout = self.connection.gettimeout()
+        deadline = time.monotonic() + 0.05
+        try:
+            while remaining and (wait := deadline - time.monotonic()) > 0:
+                self.connection.settimeout(wait)
+                chunk = self.rfile.read1(min(remaining, 8192))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+        except OSError:
+            pass
+        finally:
+            self.connection.settimeout(previous_timeout)
+
     def _validate_global_numeric_query_params(self, qs: dict[str, list[str]]) -> None:
         """Reject NaN, Infinity, or out-of-range numbers on any known numeric query parameter."""
         for key, (min_v, max_v) in _GLOBAL_NUMERIC_QUERY_BOUNDS.items():
@@ -1141,9 +1175,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             auth_ctx = self._authenticate_request()
         except AuthenticationError:
-            return self._write_json(401, {"error": "unauthorized"})
+            return self._reject_post_authentication(401, {"error": "unauthorized"})
         except AuthorizationError:
-            return self._write_json(403, {"error": "forbidden: access denied"})
+            return self._reject_post_authentication(403, {"error": "forbidden: access denied"})
 
         # 3. Read & validate JSON body (strictly enforcing 1 MiB limit across ALL POST routes)
         try:
@@ -1410,7 +1444,9 @@ class Handler(BaseHTTPRequestHandler):
             }
 
             if path_only in saas_post_routes:
-                res = saas_post_routes[path_only](payload, tenant_header=effective_tenant)
+                # Identity was verified above. Legacy handlers require client_id
+                # even when the caller uses a tenant-bound key and omits it.
+                res = saas_post_routes[path_only]({**payload, "client_id": effective_tenant}, tenant_header=effective_tenant)
                 return self._write_json(200, res, rl_decision=rl_dec)
 
             if path_only == "/v1/evaluate":

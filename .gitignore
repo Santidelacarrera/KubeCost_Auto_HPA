@@ -10,6 +10,10 @@ dist/
 .env.*
 !.env.example
 
+# Unused/optional: no runtime references
+engine/kubecost_engine/handoff_proxy.py
+engine/tests/test_handoff_proxy.py
+
 # Secrets and local access material: never commit (see docs/PILOT.md section 11)
 *token*.txt
 *.token
@@ -27,3 +31,11 @@ kubeconfig*
 coverage.xml
 .cloud-evidence/
 .local-validation/
+
+# Terraform providers, plans and state may contain deployment credentials.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log

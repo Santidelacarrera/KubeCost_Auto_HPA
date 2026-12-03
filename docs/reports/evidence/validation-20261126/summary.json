@@ -1,0 +1,208 @@
+{
+  "date": "2026-11-26",
+  "base_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "working_tree_changes": true,
+  "scope": "Local validation; supervised Beta maturity retained",
+  "engine": {
+    "tests": 208,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "coverage_percent": 85.59
+  },
+  "integrated_verifier": {
+    "status": "passed",
+    "checks": [
+      {
+        "name": "python",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 204,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "lint",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "go",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "go-vet",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector-vet",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "benchmarks",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "helm",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "helm-production",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "javascript",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "browser",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "redis",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "operational",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ]
+  },
+  "postgres_restore": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "controller_integration": {
+    "pass": 93,
+    "fail": 0,
+    "skip": 0
+  },
+  "kind_acceptance": {
+    "resize_without_recreation": true,
+    "container_restarts": 0,
+    "helm_install_upgrade_rollback": true,
+    "provider": "kind-local",
+    "version_upgrade_v010_to_working_tree": true,
+    "engine_pvc_retained_after_rollback": true,
+    "cloud_validation": false
+  },
+  "image_artifacts": {
+    "status": "passed",
+    "scanner": "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+    "images": [
+      {
+        "name": "operator",
+        "reference": "kubecost-auto-hpa-operator:dev",
+        "id": "sha256:f3263556a88d241ab23641a70e21f1b7b467f14caf6637c3f9f1a7fdae648eef"
+      },
+      {
+        "name": "engine",
+        "reference": "kubecost-auto-hpa-engine:dev",
+        "id": "sha256:841ee110cb8f2aeee560f9bb6432903d1e163e8b59eea78ce771bdd7864e8f24"
+      }
+    ],
+    "checks": [
+      {
+        "name": "operator-sbom",
+        "exit_code": 0,
+        "sha256": "2d81c48163108ed08dabe8761bd09f9c17c80acc9d736bce37119c11e6bf4f7e"
+      },
+      {
+        "name": "operator-vulnerabilities",
+        "exit_code": 0,
+        "sha256": "8a754ce49f470db7acce20b591e2523a310490a4bd896d2d5080db792b00dbd2"
+      },
+      {
+        "name": "engine-sbom",
+        "exit_code": 0,
+        "sha256": "6e728e0d9f314083c71fc2ed32eaee76eab1b9045ccad804c55041cd8a3628d8"
+      },
+      {
+        "name": "engine-vulnerabilities",
+        "exit_code": 0,
+        "sha256": "4c48f95999410abe0867a719f4def410d43f66c1d97f8dfe694b1290860351fe"
+      }
+    ]
+  },
+  "additional_checks": {
+    "release_dry_run": "passed",
+    "actionlint": "passed",
+    "gitleaks_history": {
+      "commits": 140,
+      "findings": 0
+    },
+    "operator_govulncheck": "no reachable vulnerabilities",
+    "collector_govulncheck": "no reachable vulnerabilities"
+  },
+  "corrections": [
+    "Controller integration accepts python3 or python and fails if neither is available.",
+    "Four real TCP proxy regressions cover half-close, delayed backend, no mutation replay and bounded capacity.",
+    "Trivy receives a 14-minute deadline within the runner's 900-second limit, including cold database download."
+  ],
+  "preserved_failed_attempt": {
+    "path": ".local-validation/artifacts-20261126/results.json",
+    "reason": "Cold vulnerability database download exceeded Trivy's default five-minute deadline; final rerun passed with cached database."
+  },
+  "external_pending": [
+    "Authenticated remote CI and branch protection (GitHub CLI has no session).",
+    "Managed-cluster production acceptance, prolonged real traffic and billing reconciliation.",
+    "Real provider payment sandbox and independent security/legal review."
+  ],
+  "linux_race_and_envtest": {
+    "exit_code": 0
+  },
+  "status": "passed_local",
+  "evidence_sha256": {
+    ".local-validation/full-20261126/results.json": "f83f5c093e6c13c832e55ae8541d7588a3f7d144c0eda115df7c14c266f02922",
+    ".local-validation/engine-final-20261126.xml": "db9411cd55b1769200aa95baa85ee1aee8191a43852ebbda70c247e79df914c8",
+    ".local-validation/coverage-final-20261126.json": "b3b397b9ee3b1667723545ede7d6b14ed3b7e2279bdbcd1d4e10d456337d8c0c",
+    ".local-validation/restore-20261126.xml": "d86769e80e9fd179f681777c1326117778449ab5ef58907a86c374294ce16b14",
+    ".local-validation/integration-final-20261126.jsonl": "0c21d5e9ce8898879450ce1368da8470f081bfddc0ed8431a00226e6c4f29e14",
+    ".local-validation/lab-20261126/acceptance.json": "ea9ecca024d4914a37b679c51e2f984a649a945fc450f92729f1a4ca78ca8724",
+    ".local-validation/artifacts-20261126/results.json": "42f3d20728aa459b346104cf789abc8372ef05d015ad825c7881354a39b95ea5",
+    ".local-validation/artifacts-final-20261126/results.json": "011120e863323335116112c5500436b740490d694c96332665c62dc47c1a9088",
+    ".local-validation/linux-verify-20261126.log": "e0f5ad899150b3600976df70ee18755ede8f20b37578a0ad7a8297df890db1b6",
+    ".local-validation/release-dry-run-20261126.log": "a0b8b406e6b67c3be1245769606d2fbf92ea59aba8cb44076189fde044f8dc30",
+    ".local-validation/actionlint-20261126.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/gitleaks-20261126.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  }
+}

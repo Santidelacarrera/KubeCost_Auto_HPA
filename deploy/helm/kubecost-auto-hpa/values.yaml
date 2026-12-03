@@ -1,3 +1,5 @@
+imagePullSecrets: []
+
 operator:
   extraArgs: []          # e.g. ["--prometheus-ca-file=/ca/ca.crt"]
   extraEnv: []
@@ -41,6 +43,7 @@ operator:
     limits: {memory: 256Mi}
 
 engine:
+  environment: development
   http: {maxWorkers: 256, socketTimeoutSeconds: 15}
   stripeCheckout: {mode: test, secretName: ""}
   retention:
@@ -76,13 +79,18 @@ redis:
     passwordSecret: {name: "", key: password}
   image: redis:7.4-alpine
   maxmemory: 64mb
+  maxmemoryPolicy: allkeys-lru
+  persistence: {enabled: false, size: 1Gi, storageClass: "", appendFsync: always}
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
 
 serviceMonitor:
   enabled: false
 
 # Authentication: bearer tokens kept in Secrets (never in values).
 auth:
-  engine:     {secretName: "", key: token}   # engine requires it, operator sends it
+  engine:     {secretName: "", key: token, tenantId: ""}   # production requires a tenant-bound token
   prometheus: {secretName: "", key: token}
   kubecost:   {secretName: "", key: token}
 
@@ -95,6 +103,7 @@ tls:
 telemetry:
   enabled: false
   redisUrl: ""
+  redisUrlSecret: {name: "", key: url}   # URL including credentials, e.g. rediss://, read from a Secret
   stream: "nexus:telemetry"
   tenantId: ""
 

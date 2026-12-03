@@ -3,7 +3,57 @@
 Rama: `enterprise-completion-v2`. Base: `716e0d7`. Única etiqueta disponible al iniciar: `v0.1.0`.
 **Estado: desarrollo empresarial en curso; no Release Candidate.** AWS está fuera de esta fase.
 
+## Recuperación de PostgreSQL — 2026-11-29
+
+El motor recuperó registros, claves y revocaciones al promover una réplica
+PostgreSQL 17 en Docker tras eliminar el primario y su volumen. Un nuevo
+servidor en almacenamiento independiente recibió la siguiente revocación.
+La promoción fue manual. La aceptación en infraestructura gestionada y los
+objetivos de recuperación bajo carga siguen abiertos.
+[Resultados del laboratorio](reports/evidence/postgres-promotion-20261129/summary.json)
+
+## Compatibilidad y contrato API — 2026-11-28
+
+La [revisión actual](reports/2026-11-28_COMPATIBILIDAD_Y_API.md) registra 251
+pruebas del motor sin omisiones, 87,11 % de cobertura y comprobaciones HTTP de
+las 38 operaciones heredadas. Corrige un webhook con objeto null y el cierre
+de conexiones al rechazar un POST, y verifica la imagen nueva localmente.
+El operador pasó comprobaciones de API con Kubernetes 1.33.4/1.34.0/1.35.0/1.36.0
+y detector de carreras; envtest simula el estado de pods y nodos, sin kubelet.
+La aceptación GKE del día 27 pertenece a su imagen anterior. La madurez continúa
+en Beta; CI remoto y las aceptaciones externas siguen pendientes.
+
+## Continuidad de producción — 2026-11-27
+
+La [revisión actual](reports/2026-11-27_CONTINUIDAD_PRODUCCION.md) añade Redis
+duradero y con paquetes corregidos, rechazo de una identidad de servicio vacía,
+recuperación del servidor PostgreSQL con credenciales y revocaciones conservadas,
+y aislamiento de la configuración del verificador. El resumen enlazado registra
+las pasadas y reintentos. Estos ensayos no acreditan HA replicada, CI autenticado
+ni el cierre de la aceptación productiva. La madurez sigue siendo Beta.
+
+## Revisión de producción — 2026-11-26
+
+La [última revisión](reports/2026-11-26_REVISION_PRODUCCION.md) registra 253 pruebas
+Python locales aprobadas sin omisiones, 85,67 % de cobertura, Go e integración,
+el perfil de producción real en Kind y una prueba aislada del motor actual en
+GKE 1.36.4. Se verificaron mTLS, tenant, rechazo ante caída de Redis y persistencia
+tras reinicio. No se validaron allí el operador actual, evacuación ni HA PostgreSQL.
+
+La API de Artifact Registry se habilitó para el ensayo; el registro temporal,
+namespace y volumen de prueba fueron eliminados. Los contenedores de laboratorio
+locales también se limpiaron. Los SBOM y escaneos corresponden a las imágenes
+exactas probadas. Continúan pendientes CI autenticado, AKS, carga prolongada y
+aceptación productiva/comercial. No se afirma que todo el roadmap esté terminado.
+
 ## Seguimiento 2026-11-19
+
+Actualización de preparación local del 2026-11-26:
+[cambios, validación y pendientes](reports/2026-11-26_PREPARACION_LOCAL.md).
+Compose sirve la consola real, conserva SQLite al recrear el motor y conecta Redis.
+La verificación operativa incorpora restauración PostgreSQL y persistencia Compose;
+`--integration` añade los controladores Go con el motor Python real. Se mantienen
+la madurez Beta y el requisito de aceptación productiva independiente.
 
 La [revisión posterior de seguridad y funcionalidad](reports/2026-11-19_REVISION_SEGURIDAD_FUNCIONAL.md)
 corrige escapes del directorio web, parsing ambiguo de HTTP/JSON, espera y

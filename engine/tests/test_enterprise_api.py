@@ -27,19 +27,36 @@ def api(monkeypatch, tmp_path):
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
 
-    def request(path, payload=None, key="local-test", *, headers=None, include_headers=False):
+    def request(path, payload=None, key="local-test", *, headers=None, include_headers=False, headers_only=False):
         request_headers = {"Content-Type": "application/json"}
         if key is not None:
             request_headers["Authorization"] = "Bearer " + key
         if headers:
             request_headers.update(headers)
+        if headers_only:
+            # An unauthenticated POST is rejected before reading its body. Send
+            # only headers so a late body write cannot race the server's close.
+            import http.client
+            assert payload is not None
+            connection = http.client.HTTPConnection("127.0.0.1", httpd.server_port, timeout=5)
+            try:
+                connection.putrequest("POST", "/v1/" + path)
+                for name, value in request_headers.items():
+                    connection.putheader(name, value)
+                connection.putheader("Content-Length", str(len(json.dumps(payload).encode())))
+                connection.endheaders()
+                response = connection.getresponse()
+                result = response.status, json.loads(response.read())
+                return (*result, response.headers) if include_headers else result
+            finally:
+                connection.close()
         req = urllib.request.Request(
             f"http://127.0.0.1:{httpd.server_port}/v1/{path}",
             data=json.dumps(payload).encode() if payload is not None else None,
             headers=request_headers,
         )
         try:
-            with urllib.request.urlopen(req) as res:
+            with urllib.request.urlopen(req, timeout=5) as res:
                 if include_headers:
                     return res.status, json.load(res), res.headers
                 return res.status, json.load(res)
@@ -63,6 +80,16 @@ def test_versioned_enterprise_auth_scopes_and_tenant_isolation(api):
     assert request("policies", {"cluster_id": "private"}, reader)[0] == 403
     assert request("openapi.json", key=reader)[1]["openapi"] == "3.0.3"
     assert request("clusters?limit=500", key=reader)[0] == 400
+
+
+def test_agent_registration_uses_verified_tenant_when_client_id_is_omitted(api):
+    request, auth, _ = api
+    key = auth.issue_api_key("bound-org", scopes=["agents:write", "enterprise:read"])["api_key"]
+    assert request("agents/register", {"cluster_id": "bound-cluster"}, key)[0] == 200
+    status, clusters = request("clusters", key=key)
+    assert status == 200
+    assert [(c["cluster_id"], c["client_id"]) for c in clusters["items"]] == [("bound-cluster", "bound-org")]
+    assert request("agents/register", {"cluster_id": "forged-cluster", "client_id": "other-org"}, key)[0] == 403
 
 
 def test_api_key_delegation_cannot_escalate(api):
@@ -341,3 +368,143 @@ def test_backtest_api_and_license_management_scope(api):
     assert request("predictions/backtests?client_id=a")[1]["total"] == 1
     writer = auth.issue_api_key("a", scopes=["enterprise:write"])["api_key"]
     assert request("licenses/activate", {"license": "invalid"}, writer)[0] == 403
+
+
+def _validate_contract(value, schema):
+    """Validate the wire value, including nested OpenAPI 3.0 nullable fields."""
+    from jsonschema import Draft7Validator
+
+    def json_schema(item):
+        if isinstance(item, list):
+            return [json_schema(v) for v in item]
+        if not isinstance(item, dict):
+            return item
+        result = {k: json_schema(v) for k, v in item.items() if k != "nullable"}
+        if item.get("nullable") and isinstance(result.get("type"), str):
+            result["type"] = [result["type"], "null"]
+        return result
+
+    converted = json_schema(schema)
+    Draft7Validator.check_schema(converted)
+    errors = list(Draft7Validator(converted).iter_errors(value))
+    assert not errors, "\n".join(f"{list(e.absolute_path)}: {e.message}" for e in errors)
+
+
+@pytest.fixture
+def contract_api(api):
+    request, auth, _ = api
+    tenant = {"client_id": "a", "cluster_id": "contract-cluster"}
+    assert request("agents/register", tenant)[0] == 200
+    key = auth.issue_api_key("a", scopes=["enterprise:read", "audit:read", "commands:read", "policies:read",
+                                           "telemetry:read", "billing:read", "keys:manage"])
+    command = {**tenant, "command_id": "contract-command", "workload": "shop/api"}
+    assert request("commands/prewarm", command)[0] == 200
+    telemetry = {**tenant, "event_id": "contract-seed", "metrics": {
+        "rps": 10.0, "p99_latency_ms": 12.0, "cpu_usage_cores": 0.2, "mem_usage_bytes": 1234,
+        "namespace": "shop", "workload_name": "api", "current_replicas": 2,
+    }}
+    assert request("telemetry/ingest", telemetry)[0] == 200
+    audit = {**tenant, "decision_id": "contract-audit", "workload": "shop/api",
+             "decision_type": "resize", "before_state": {"cpu": "200m"}, "after_state": {"cpu": "100m"}}
+    assert request("audit/decisions", audit)[0] == 200
+    return request, request("openapi.json")[1], {"tenant": tenant, "key": key, "command": command,
+                                                  "telemetry": telemetry, "audit": audit}
+
+
+@pytest.mark.parametrize("route", (
+    "policies commands/pending audit/decisions telemetry/events ui/cast-dashboard "
+    "pricing/lookup billing/invoice auth/keys gpu/optimize greenops/report finops/guardrail "
+    "gameday/simulate system/readiness cast/commitments cast/hibernation cast/network-storage "
+    "cast/security cast/onboarding cast/full-suite cluster/topology openapi.json"
+).split())
+def test_legacy_get_response_matches_full_wire_schema(contract_api, route):
+    request, specification, _ = contract_api
+    status, body = request(route + "?client_id=a&cluster_id=contract-cluster")
+    assert status == 200, body
+    schema = specification["paths"]["/v1/" + route]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+    _validate_contract(body, schema)
+    operation = specification["paths"]["/v1/" + route]["get"]
+    assert operation["security"] == [{"bearerAuth": []}, {"apiKeyAuth": []}]
+    status, keyed = request(route + "?client_id=a&cluster_id=contract-cluster", key=None,
+                            headers={"X-API-Key": contract_api[2]["key"]["api_key"]})
+    assert status == 200, keyed
+    _validate_contract(keyed, schema)
+    for key, query, expected in ((None, "client_id=a", 401),
+                                 (contract_api[2]["key"]["api_key"], "client_id=b", 403)):
+        status, rejected = request(route + "?" + query, key=key)
+        assert status == expected, rejected
+        _validate_contract(rejected, operation["responses"][str(status)]["content"]["application/json"]["schema"])
+
+
+@pytest.mark.parametrize("route", (
+    "evaluate cluster/binpack auth/keys auth/keys/revoke agents/heartbeat telemetry/ingest "
+    "commands/prewarm commands/ack audit/decisions gpu/optimize finops/guardrail "
+    "gameday/simulate cast/commitments cast/hibernation cast/network-storage"
+).split())
+def test_legacy_post_request_and_response_match_wire_schema(contract_api, route):
+    request, specification, seed = contract_api
+    tenant = seed["tenant"]
+    payloads = {
+        "evaluate": {"cpu_millicores": 1000.0, "p99_ms": 50.0, "slo_p99_ms": 200.0},
+        "cluster/binpack": {"nodes": []},
+        "auth/keys": {"scopes": ["enterprise:read"]},
+        "auth/keys/revoke": {"key_id": seed["key"]["key_id"]},
+        "agents/heartbeat": tenant,
+        "telemetry/ingest": {**seed["telemetry"], "event_id": "contract-ingest"},
+        "commands/prewarm": {**seed["command"], "command_id": "contract-second-command"},
+        "commands/ack": {"command_id": seed["command"]["command_id"]},
+        "audit/decisions": {**seed["audit"], "decision_id": "contract-second-audit"},
+        "gpu/optimize": {"workload": "shop/api", "requested_gpus": 1, "spot_tolerant": False},
+        "finops/guardrail": {"monthly_budget_usd": 1000.0, "mtd_spend_usd": 100.0, "day_of_month": 10},
+        "gameday/simulate": tenant, "cast/commitments": {}, "cast/hibernation": tenant, "cast/network-storage": {},
+    }
+    operation = specification["paths"]["/v1/" + route]["post"]
+    payload = {"client_id": "a", **payloads[route]}
+    assert payload.keys() <= operation["requestBody"]["content"]["application/json"]["schema"]["properties"].keys()
+    _validate_contract(payload, operation["requestBody"]["content"]["application/json"]["schema"])
+    for key, data, expected in ((None, payload, 401),
+                                (seed["key"]["api_key"], {**payload, "client_id": "b"}, 403)):
+        status, rejected = request(route, data, key=key, headers_only=key is None)
+        assert status == expected, rejected
+        _validate_contract(rejected, operation["responses"][str(status)]["content"]["application/json"]["schema"])
+    status, body = request(route, payload)
+    assert status == 200, body
+    _validate_contract(body, operation["responses"]["200"]["content"]["application/json"]["schema"])
+
+
+def test_disabled_ui_execution_has_only_error_contract(contract_api):
+    request, specification, seed = contract_api
+    operation = specification["paths"]["/v1/ui/recommendations/execute"]["post"]
+    assert "200" not in operation["responses"]
+    payload = {**seed["tenant"], "recommendation_id": "contract-disabled"}
+    _validate_contract(payload, operation["requestBody"]["content"]["application/json"]["schema"])
+    status, body = request("ui/recommendations/execute", payload)
+    assert status == 400, body
+    _validate_contract(body, operation["responses"]["400"]["content"]["application/json"]["schema"])
+
+
+def test_signed_webhook_wire_contract_and_replay(contract_api, monkeypatch):
+    import hashlib
+    import hmac
+    from kubecost_engine import bootstrap
+
+    request, specification, _ = contract_api
+    secret = "contract-test-webhook-secret"
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", secret)
+    monkeypatch.setattr(bootstrap, "_PROCESSED_STRIPE_EVENTS", {})
+    operation = specification["paths"]["/v1/billing/stripe-webhook"]["post"]
+    assert operation["security"] == [{"stripeSignature": []}]
+    for index, data in enumerate(({}, {"data": None}, {"data": {"object": None}})):
+        payload = {"id": f"evt_contract_{index}", "type": "invoice.paid", **data}
+        _validate_contract(payload, operation["requestBody"]["content"]["application/json"]["schema"])
+        now = int(time.time())
+        digest = hmac.new(secret.encode(), f"{now}.{json.dumps(payload)}".encode(), hashlib.sha256).hexdigest()
+        headers = {"Stripe-Signature": f"t={now},v1={digest}"}
+        for replay in (False, True):
+            status, body = request("billing/stripe-webhook", payload, key=None, headers=headers)
+            assert status == 200, body
+            assert body["idempotent_replay"] is replay
+            _validate_contract(body, operation["responses"]["200"]["content"]["application/json"]["schema"])
+    status, body = request("billing/stripe-webhook", payload, key=None, headers={"Stripe-Signature": "invalid"})
+    assert status == 401, body
+    _validate_contract(body, operation["responses"]["401"]["content"]["application/json"]["schema"])

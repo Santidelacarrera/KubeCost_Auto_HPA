@@ -11,6 +11,19 @@ BASE = dict(cpu_millicores=1000, p99_ms=50, slo_p99_ms=200, rps=100,
             cpu_price_per_core_hour=0.04, mem_price_per_gib_hour=0.005, memory_gib=1)
 
 
+def test_production_readiness_detects_empty_bound_service_secret(monkeypatch):
+    from kubecost_engine import server
+
+    monkeypatch.setenv("KUBECOST_ENV", "production")
+    monkeypatch.setenv("ENGINE_TOKEN_TENANT_ID", "readiness-org")
+    monkeypatch.setenv("ENGINE_TOKEN", "   ")
+    monkeypatch.setenv("ENGINE_ADMIN_TOKEN", "separate-admin-does-not-replace-service-identity")
+    monkeypatch.setattr(server._rate_limiter, "check_redis", lambda: True)
+    assert server.readiness() == (503, {"status": "unavailable", "dependency": "engine_credential"})
+    monkeypatch.setenv("ENGINE_TOKEN", "configured-service-identity")
+    assert server.readiness() == (200, {"status": "ok"})
+
+
 def test_evaluate_shrink_and_cost():
     r = evaluate(BASE)
     assert r["action"] == "shrink" and r["cpu_millicores"] == 800
@@ -116,11 +129,12 @@ def test_bearer_token(monkeypatch):
         def post(h):
             return urllib.request.Request(url + "/v1/evaluate", json.dumps(BASE).encode(),
                                           {"Content-Type": "application/json", **h})
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(post({}))
-        assert e.value.code == 401
-        with pytest.raises(urllib.error.HTTPError):
-            urllib.request.urlopen(post({"Authorization": "Bearer nope"}))
+        for _ in range(10):
+            for headers in ({}, {"Authorization": "Bearer nope"}):
+                with pytest.raises(urllib.error.HTTPError) as e:
+                    urllib.request.urlopen(post(headers), timeout=3)
+                assert e.value.code == 401
+                e.value.close()
         assert json.load(urllib.request.urlopen(post({"Authorization": "Bearer s3cret"})))["action"] == "shrink"
         assert urllib.request.urlopen(url + "/healthz").status == 200  # probes stay open
     finally:

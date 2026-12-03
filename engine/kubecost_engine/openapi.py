@@ -274,7 +274,7 @@ def specification():
             operation = {
                 "operationId": method + "_" + route.replace("/", "_").replace(".", "_"),
                 "tags": ["Legacy API"],
-                "security": [{"bearerAuth": []}],
+                "security": [{"bearerAuth": []}, {"apiKeyAuth": []}],
                 "responses": {"200": {"description": "Result", "content": {
                     "application/json": {"schema": {"type": "object"}}}}},
             }
@@ -284,11 +284,25 @@ def specification():
             if route == "billing/stripe-webhook":
                 operation["security"] = [{"stripeSignature": []}]
             describe(method, route, operation)
+            errors = [(400, "Invalid input or unsupported direct operation"),
+                      (401, "Authentication required"), (403, "Tenant or scope denied"),
+                      (429, "Rate or daily quota limit exceeded"),
+                      (500, "Internal server error"), (503, "Required dependency unavailable")]
+            if method == "post":
+                errors += [(408, "Request body idle timeout"), (413, "Request body too large")]
+            for code, description in errors:
+                error = operation["responses"].setdefault(str(code), {"description": description})
+                error["content"] = {"application/json": {"schema": {
+                    "type": "object", "required": ["error"], "properties": {
+                        "error": {"type": "string"}, "category": {"type": "string"},
+                        "quota_exceeded": {"type": "boolean"},
+                        "retry_after_seconds": {"type": "integer", "minimum": 1},
+                    }}}}
+                if code == 429:
+                    error["headers"] = {"Retry-After": {"schema": {"type": "integer", "minimum": 1}}}
             if method == "get" and route == "auth/keys":
                 operation["description"] = "List tenant API keys. Requires an authorized engine or admin token, or a tenant API key with keys:manage."
                 operation["security"] = [{"bearerAuth": []}, {"apiKeyAuth": []}]
-                operation["responses"]["401"] = {"description": "Authentication required"}
-                operation["responses"]["403"] = {"description": "Tenant or scope denied"}
             paths.setdefault("/v1/" + route, {})[method] = operation
     return {
         "openapi": "3.0.3",
