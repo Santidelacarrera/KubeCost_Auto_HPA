@@ -12,8 +12,13 @@ import time
 import uuid
 
 from . import finops, optimization
+from .alerts import AlertPayload, get_alert_manager
 from .security import AuthorizationError, validate_identifier
+from .runtime_ha import create_ha_state_manager
 
+
+# Secret for signing consolidation snapshots (shared with operator)
+CONSOLIDATION_SIGNING_SECRET = os.environ.get("CONSOLIDATION_SIGNING_SECRET", "").strip()
 
 PLANS = {
     "Starter": {
@@ -167,6 +172,21 @@ class EnterpriseService:
                 if ack and ack["observation"] == alert["last_observed_at"]:
                     alert["status"] = "acknowledged"
                     alert["acknowledged_by"] = ack["principal"]
+                # Queue for external webhook delivery
+                mgr = get_alert_manager()
+                if mgr:
+                    mgr.queue_alert(tenant, AlertPayload(
+                        id=alert["id"],
+                        tenant=tenant,
+                        cluster_id=alert["cluster_id"],
+                        workload=alert.get("workload"),
+                        severity=alert["severity"],
+                        status=alert["status"],
+                        reason=alert["reason"],
+                        last_observed_at=alert["last_observed_at"],
+                        ack_version=alert["ack_version"],
+                        acknowledged_by=alert.get("acknowledged_by"),
+                    ))
             return {**self._page(alerts, query), "evaluated_at": now, "source": "heartbeat_and_recent_recommendations"}
         if route == "usage":
             return self.usage(tenant)
@@ -467,6 +487,13 @@ class EnterpriseService:
                 if state != "claimed" or plan["executor"] != principal or plan["execution_node"] != node:
                     raise AuthorizationError("only the claiming executor can report this node")
                 plan["execution_status"] = action
+            elif action == "execute":
+                if state != "claimed" or plan["executor"] != principal or plan["execution_node"] != node:
+                    raise AuthorizationError("only the claiming executor can execute")
+                # Sign snapshot for operator executor
+                snap_json = self._sign_consolidation_snapshot(node, plan)
+                plan["execution_snapshot"] = snap_json
+                plan["execution_status"] = "cordoned"
             else:
                 raise ValueError("invalid execution action")
             plan["history"].append({"execution": action, "node": node, "principal": principal, "timestamp": time.time()})
@@ -480,3 +507,22 @@ class EnterpriseService:
         if not matches:
             raise ValueError("object not found in organization")
         return matches[0]
+
+    def _sign_consolidation_snapshot(self, node: str, plan: dict) -> str:
+        """Sign snapshot with HMAC for operator verification."""
+        snap = {
+            "node_name": node,
+            "cluster_id": plan.get("cluster_id"),
+            "created_at": int(time.time()),
+            "node_uid": plan.get("node_uid"),
+        }
+        data = json.dumps({
+            "created_at": snap["created_at"],
+            "node_uid": snap["node_uid"],
+            "node_name": snap["node_name"],
+            "cluster_id": snap["cluster_id"],
+        }, separators=(",", ":")).encode()
+        h = hmac.new(CONSOLIDATION_SIGNING_SECRET.encode(), data, hashlib.sha256)
+        checksum = h.hexdigest()
+        snap["checksum"] = checksum
+        return json.dumps(snap, separators=(",", ":"))

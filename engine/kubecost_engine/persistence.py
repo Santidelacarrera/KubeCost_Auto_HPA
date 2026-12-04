@@ -376,11 +376,19 @@ class SQLiteSaaSStore:
             raise ValueError("telemetry history exceeds limit; narrow the window")
         return [json.loads(row["payload_json"]) for row in reversed(rows)]
 
-    def telemetry_inventory(self, tenant):
+    def telemetry_inventory(self, tenant, max_age_seconds=None):
+        # Quota counting over retained telemetry. max_age_seconds retires
+        # inventory that has not reported within the window, so decommissioned
+        # nodes and workloads stop consuming licensed quota before retention prunes.
         fields = ("cluster_id", "node_name", "namespace", "workload_name")
         expressions = [f"payload_json::json->>'{field}' AS {field}" if self.backend == "postgresql" else f"json_extract(payload_json, '$.{field}') AS {field}" for field in fields]
+        query = "SELECT DISTINCT " + ",".join(expressions) + " FROM telemetry_events WHERE client_id=?"
+        params: List[Any] = [tenant]
+        if max_age_seconds is not None:
+            query += " AND timestamp>=?"
+            params.append(int(time.time() - max_age_seconds))
         with self._lock:
-            rows = self._conn.execute("SELECT DISTINCT " + ",".join(expressions) + " FROM telemetry_events WHERE client_id=?", (tenant,)).fetchall()
+            rows = self._conn.execute(query, params).fetchall()
         return [{field: row[field] for field in fields} for row in rows]
 
     def telemetry_tenants(self):

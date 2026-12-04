@@ -25,6 +25,7 @@ import uuid
 
 from .postgres import create_store
 from .security import AuthorizationError, InputValidationError, validate_identifier
+from .runtime_ha import create_ha_state_manager
 
 _SHARED_DEFAULT_CLUSTER_NAMES = frozenset(
     {
@@ -127,12 +128,18 @@ class SaaSControlPlane:
         self._command_owners: Dict[str, str] = {}
         self._event_owners: Dict[str, str] = {}
         self._decision_owners: Dict[str, str] = {}
+        # HA state manager for multi-replica coordination
+        redis_url = os.environ.get("REDIS_URL")
+        self._ha_manager = create_ha_state_manager(self, redis_url)
+        self._ha_manager.start()
         try:
             if hasattr(self._store, "acquire_control_plane"):
                 self._store.acquire_control_plane(wait=os.environ.get("POSTGRES_STANDBY") == "true")
             self._restore_runtime()
         except Exception:
             self._store.close()
+            if hasattr(self, "_ha_manager"):
+                self._ha_manager.stop()
             raise
 
     def _restore_runtime(self):
@@ -822,6 +829,13 @@ class SaaSControlPlane:
         with self._lock:
             self._bind_or_verify_cluster_owner(clean_client, clean_cluster, register=False)
         raise InputValidationError("Direct UI execution is unavailable: no verified Kubernetes executor is connected to this recommendation. Use the operator workflow; no action or savings recorded.")
+
+
+    def close(self) -> None:
+        """Clean shutdown of HA manager and store."""
+        if hasattr(self, "_ha_manager"):
+            self._ha_manager.stop()
+        self._store.close()
 
 
 _GLOBAL_CONTROL_PLANE = SaaSControlPlane()

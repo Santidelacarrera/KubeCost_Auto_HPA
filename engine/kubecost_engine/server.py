@@ -48,6 +48,7 @@ from .predictive import PredictiveAutoscaler
 from .pricing import lookup_instance_pricing
 from .saas import get_control_plane
 from .scaling import recommend_memory, recommend_replicas, recommend_resize
+from .alerts import create_alert_manager, AlertPayload
 from .security import (
     AuthContext,
     AuthenticationError,
@@ -1573,6 +1574,11 @@ def make_server(
     srv.retention_worker = worker
     if worker is not None:
         worker.start()
+    # External alert webhook delivery
+    srv.alert_manager = create_alert_manager(get_control_plane()._store)
+    srv.alert_manager.ensure_started()
+    from .alerts import set_alert_manager
+    set_alert_manager(srv.alert_manager)
     return srv
 
 
@@ -1599,8 +1605,10 @@ def main() -> None:
         if local_probe is not None:
             local_probe.shutdown()
             local_probe.server_close()
+        if hasattr(srv, "alert_manager") and srv.alert_manager:
+            srv.alert_manager.shutdown()
         srv.server_close(wait_for_requests=True)
-        get_control_plane()._store.close()
+        get_control_plane().close()
         signal.signal(signal.SIGTERM, previous_handler)
 
 
