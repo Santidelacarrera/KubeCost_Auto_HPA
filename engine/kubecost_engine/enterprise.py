@@ -18,7 +18,14 @@ from .runtime_ha import create_ha_state_manager
 
 
 # Secret for signing consolidation snapshots (shared with operator)
-CONSOLIDATION_SIGNING_SECRET = os.environ.get("CONSOLIDATION_SIGNING_SECRET", "").strip()
+# Must be set via environment variable or generates a secure random default in dev
+import secrets
+_raw = os.environ.get("CONSOLIDATION_SIGNING_SECRET")
+if not _raw or not _raw.strip():
+    if os.environ.get("PRODUCTION_MODE") == "true":
+        raise RuntimeError("CONSOLIDATION_SIGNING_SECRET environment variable must be set in production")
+    _raw = secrets.token_hex(32)  # Dev fallback: secure random 256-bit
+CONSOLIDATION_SIGNING_SECRET = _raw.strip()
 
 PLANS = {
     "Starter": {
