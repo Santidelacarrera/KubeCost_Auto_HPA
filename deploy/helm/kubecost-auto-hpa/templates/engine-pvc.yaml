@@ -1,4 +1,4 @@
-{{- if .Values.engine.persistence.enabled }}
+{{- if and .Values.engine.persistence.enabled (not .Values.engine.postgres.secretName) }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

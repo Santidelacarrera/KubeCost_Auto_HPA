@@ -39,6 +39,15 @@ CANONICAL_NEXUS_TENANT_ID = "6f1c2a7e-0b3d-4c8e-9a51-2d7f0e4b9c10"
 
 _STRIPE_LOCK = threading.Lock()
 _PROCESSED_STRIPE_EVENTS: Dict[str, Dict[str, Any]] = {}
+_STRIPE_EVENT_CACHE_LIMIT = 4096
+
+
+def _remember_stripe_event(event_id, result):
+    # Called with _STRIPE_LOCK held. Durable deduplication remains in the store;
+    # this process-local shortcut must not grow with the lifetime event count.
+    _PROCESSED_STRIPE_EVENTS[event_id] = result
+    while len(_PROCESSED_STRIPE_EVENTS) > _STRIPE_EVENT_CACHE_LIMIT:
+        _PROCESSED_STRIPE_EVENTS.pop(next(iter(_PROCESSED_STRIPE_EVENTS)))
 
 
 def reset_stripe_webhook_idempotency_cache() -> None:
@@ -114,7 +123,8 @@ def process_stripe_webhook_event(
     - Verifies HMAC-SHA256 signature and timestamp tolerance on the raw bytes before JSON parsing.
       Invalid signature raises `AuthenticationError` (subclass of `PermissionError` -> HTTP 401).
     - Enforces idempotency by `event_id` so legitimate Stripe retries are safely acknowledged without
-      duplicate billing processing.
+      duplicate billing processing. The bounded in-memory cache is only a shortcut;
+      deduplication across eviction or restart requires the durable store.
     """
     secret = (webhook_secret if webhook_secret is not None else os.environ.get("STRIPE_WEBHOOK_SECRET", "")).strip()
     if not secret:
@@ -158,6 +168,7 @@ def process_stripe_webhook_event(
     data_obj = (data_field or {}).get("object", {})
     if data_obj is not None and not isinstance(data_obj, dict):
         raise InputValidationError("webhook 'data.object' field must be an object")
+    data_obj = data_obj or {}
 
     raw_tenant = (data_obj or {}).get("client_reference_id") or CANONICAL_NEXUS_TENANT_ID
     tenant_id = validate_identifier(str(raw_tenant).strip(), "tenant_id")
@@ -170,6 +181,8 @@ def process_stripe_webhook_event(
             prev["idempotent_replay"] = True
             return prev
 
+        from .stripe_checkout import reconcile_checkout_event
+        tenant_id = reconcile_checkout_event(store, event, data_obj) or tenant_id
         if store is not None and hasattr(store, "record_stripe_event_if_new"):
             is_new = store.record_stripe_event_if_new(event_id, tenant_id, event_type, processed_at)
             if not is_new:
@@ -182,7 +195,7 @@ def process_stripe_webhook_event(
                     "idempotent_replay": True,
                     "processed_at": processed_at,
                 }
-                _PROCESSED_STRIPE_EVENTS[event_id] = dup_res
+                _remember_stripe_event(event_id, dup_res)
                 return dup_res
 
         result = {
@@ -194,7 +207,7 @@ def process_stripe_webhook_event(
             "idempotent_replay": False,
             "processed_at": processed_at,
         }
-        _PROCESSED_STRIPE_EVENTS[event_id] = result
+        _remember_stripe_event(event_id, result)
         return dict(result)
 
 
@@ -318,7 +331,9 @@ def get_production_readiness_report(auth_manager: MultiTenantAuthManager | None 
         "certified_subsystems": 0,
         "self_checks_passed": ready_count,
         "external_validation": "not_performed",
-        "limitations": ["PostgreSQL persistence implemented; runtime requires one active control plane", "No verified Kubernetes consolidation executor", "No cloud or invoice savings validation"],
+        "limitations": ["PostgreSQL persistence implemented; runtime requires one active control plane",
+                        "Assisted consolidation has local Kind coverage; managed-cluster acceptance pending",
+                        "No production cloud, provider payment sandbox or invoice savings validation"],
         "total_subsystems": len(subsystems),
         "canonical_tenant_id": CANONICAL_NEXUS_TENANT_ID,
         "subsystems": subsystems,

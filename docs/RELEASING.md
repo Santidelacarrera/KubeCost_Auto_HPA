@@ -1,27 +1,69 @@
 # Releasing
 
-What the pipeline does and what a person still has to do. Nothing here has been run for a tagged
-release yet: images are already published from `main`, the Helm chart is published only on tags.
+The release workflow calls CI on the triggering commit before publishing images. For a version tag, each build records its verified index, platform manifests and configuration digests. Before signing, native AMD64 and ARM64 runners scan those manifests for fixable HIGH and CRITICAL vulnerabilities, check the image identity and package inventory in each report, and start all three images. They check the operator version and commit, perform an authenticated write and read against the engine, and exercise Redis with synchronous AOF. The signing job checks that the version tag still resolves to the recorded index.
+
+The release chart embeds the signed index references. With its production values, Helm renders all three workloads as `repository@sha256:…`, including when a fork publishes under its own namespace. The mapping applies to the packaged version of each release image. A different repository or tag supplied in values takes precedence. Development values continue to select the configured upstream Redis image. The chart job verifies its own signature against the release workflow identity after pushing it.
+
+Before chart publication, the `chart-acceptance` job installs the packaged archive and its bundled production values in a fresh Kind cluster. The nodes pull the signed images from GHCR. For every operator, engine and Redis pod, the test compares the image configuration reported by containerd with the configuration verified for that node architecture. It exercises mTLS, tenant isolation, Redis recovery and engine persistence. A Helm upgrade changes the operator replica count, then a rollback restores the original revision's configuration. Both transitions check the running images, the bound volumes, the saved engine record and the Redis quota. The publisher checks the SHA-256 of the accepted archive before uploading it.
 
 ## What `release.yml` publishes
 
 | Trigger | Result |
 |---|---|
-| push to `main` | multi-arch (amd64/arm64) images `ghcr.io/<owner>/kubecost-auto-hpa-{operator,engine}` tagged `sha-<short>` and `latest` |
+| push to `main` | multi-arch (amd64/arm64) images `ghcr.io/<owner>/kubecost-auto-hpa-{operator,engine,redis}` tagged `sha-<short>` and `latest` |
 | push of a `v*` tag | the same images tagged with the version, plus the Helm chart as an OCI artifact at `oci://ghcr.io/<owner>/charts/kubecost-auto-hpa` |
 
-## Before the first tag: rehearsals (nothing is published)
+## Release rehearsals
+
+For local image SBOMs, immutable image IDs, artifact hashes and the fixable
+HIGH/CRITICAL vulnerability gate, build the operator and engine local `:dev` images,
+then `docker build -t kubecost-auto-hpa-redis:dev deploy/redis` and run
+`python hack/verify_release_artifacts.py --redis-image kubecost-auto-hpa-redis:dev --output .local-validation/release-artifacts-NEW`.
+Use a new output directory. The verifier checks the immutable image ID and
+component inventory inside each CycloneDX SBOM. It also checks the image ID,
+scanned packages and filtered findings in each Trivy vulnerability report.
+A missing or inconsistent report fails the check even if the scanner exits
+successfully. The scanner image is pinned by digest.
 
 | Step | Command | Needs | Status |
 |---|---|---|---|
-| Tag/version propagation, chart package, image references, OCI reference syntax, binary `--version` | `hack/release-dry-run.sh vX.Y.Z` | helm, go | **run and passing** (v0.2.0, 2026-11-12) |
+| Tag/version propagation, pinned production images, explicit overrides, invalid digest rejection and binary `--version` | `hack/release-dry-run.sh vX.Y.Z` | bash, helm, go, python | **passed** with v0.2.1-rc.local on 2026-11-30 |
 | Install, upgrade, rollback, uninstall of the chart on a throwaway kind cluster with locally built images | `hack/helm-rehearsal.sh` | docker, kind, kubectl, helm | **run and passing** 2026-11-12 (kind v0.29.0, node v1.33.4; install, upgrade, rollback, uninstall) |
 | SBOM and image vulnerability scan | run the `supply-chain` workflow by hand (Actions tab) | GitHub | **run and verified** |
 | Workflow syntax | `actionlint` | actionlint | clean |
 
-Run the two unrun rehearsals and fix what they find **before** creating the tag.
+The enterprise CI lab also installs the `v0.1.0` chart and runs upgrade and rollback against the working commit.
 
-## Cutting `v0.1.0` (requires your explicit go-ahead; it publishes)
+To repeat package acceptance, download the release build artifacts into a directory containing `release-digest-operator`, `release-digest-engine` and `release-digest-redis`. Each contains `image-digest` and `platforms.json`. Use a registry the Kind node can reach and trust. Set `KCA_PRODUCTION_PULL_CONFIG` to a Docker authentication JSON file if it requires credentials.
+
+For a registry with a private certificate authority, `KCA_PRODUCTION_KIND_CONFIG` accepts a Kind cluster configuration file. In the Kubernetes 1.33.4 lab the node mounted the registry's CA and `hosts.toml` under `/etc/containerd/certs.d/<registry>` and configured the containerd CRI registry `config_path` to read `/etc/containerd/certs.d`.
+
+```sh
+KCA_PRODUCTION_PROFILE=1 \
+KCA_PRODUCTION_RELEASE_PACKAGE="$PWD/kubecost-auto-hpa-$VERSION.tgz" \
+KCA_PRODUCTION_RELEASE_DIGESTS="$PWD/release-images" \
+KCA_PRODUCTION_RELEASE_NAMESPACE="ghcr.io/$OWNER" \
+KCA_PRODUCTION_EVIDENCE_DIR="$PWD/.local-validation/packaged-chart-$VERSION" \
+python -m pytest -q validation/test_production_profile.py
+```
+
+For tagged images the build job fetches the OCI index by the digest returned
+by Buildx. Before signing, it checks both Linux platform manifests and their
+image configs, the SHA-256 of the fetched metadata, an SPDX package inventory,
+and BuildKit provenance with input materials for each architecture. Each
+in-toto statement must name its own platform image digest as a subject.
+With ORAS installed, this command verifies the same registry metadata.
+
+```sh
+python hack/verify_release_attestations.py "ghcr.io/$OWNER/kubecost-auto-hpa-engine@$INDEX_DIGEST"
+```
+
+For an exported OCI archive use `--oci-layout "engine.tar@$INDEX_DIGEST"`.
+Give the image a name when exporting so BuildKit includes its subject in the
+statements. Signature verification against the expected GitHub identity is a
+separate step. [Docker attestation storage](https://docs.docker.com/build/metadata/attestations/attestation-storage/)
+
+## Publishing a new version
 
 1. `main` is green on `ci` and the latest `release` run on `main` succeeded; the rehearsals above passed.
 2. Move the `Unreleased` entries of `CHANGELOG.md` under the new version and date; keep `Chart.yaml`
@@ -29,16 +71,16 @@ Run the two unrun rehearsals and fix what they find **before** creating the tag.
 3. Tag and push (this is the step that publishes and signs):
 
    ```sh
-   git tag -a v0.1.0 -m "v0.1.0"
-   git push origin v0.1.0
+   git tag -a "$VERSION" -m "$VERSION"
+   git push origin "$VERSION"
    ```
 
-4. Watch the `release` run: both `images` jobs, then `sign` and `chart`. Version, commit, SBOM, provenance and signatures
-   are described in `docs/SUPPLY_CHAIN.md`; none of that path has run yet, so expect to iterate.
+4. Follow the `release` run through `validated`, `security-validated`, all three `images` jobs, both `platform-smoke` runners, `sign`, `chart-acceptance` and `chart`. Version, commit, SBOM,
+   provenance and signatures are described in `docs/SUPPLY_CHAIN.md`.
 5. **Make the packages public** (first publication only): GHCR packages are created private. In the GitHub
-   profile/organisation → Packages, open each of `kubecost-auto-hpa-operator`, `kubecost-auto-hpa-engine` and
+   profile/organisation → Packages, open each of `kubecost-auto-hpa-operator`, `kubecost-auto-hpa-engine`, `kubecost-auto-hpa-redis` and
    `charts/kubecost-auto-hpa` → Package settings → Change visibility → Public. Until then clusters
-   need an image pull secret.
+   need a registry Secret in the release namespace. Set `imagePullSecrets[0].name` to that Secret when installing or upgrading.
 6. Verify from a clean machine, including the signature (`docs/SUPPLY_CHAIN.md`):
 
    ```sh

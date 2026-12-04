@@ -28,6 +28,7 @@ operator:
       memory: 512Mi
 
 engine:
+  environment: production
   podDisruptionBudget:
     enabled: true
     minAvailable: 1
@@ -61,8 +62,18 @@ redis:
     passwordSecret:
       name: ""
       key: password
-  image: redis:7.4-alpine
+  # Empty selects the release's patched Redis image using Chart.AppVersion.
+  image: ""
   maxmemory: 128mb
+  maxmemoryPolicy: noeviction
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+    appendFsync: always
+  resources:
+    requests: {cpu: 25m, memory: 192Mi}
+    limits: {memory: 512Mi}
 
 serviceMonitor:
   enabled: true
@@ -71,6 +82,7 @@ auth:
   engine:
     secretName: kubecost-engine-auth
     key: token
+    tenantId: default-tenant   # set to your organization; the operator uses the token's bound tenant
   prometheus:
     secretName: ""
     key: token
@@ -84,10 +96,9 @@ tls:
     clientSecretName: kubecost-operator-client-tls
 
 telemetry:
-  enabled: true
-  redisUrl: "redis://kubecost-auto-hpa-redis:6379/0"
+  enabled: false
   stream: "nexus:telemetry"
-  tenantId: "6f1c2a7e-0b3d-4c8e-9a51-2d7f0e4b9c10"
+  tenantId: ""
 
 networkPolicy:
   enabled: true

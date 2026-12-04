@@ -16,9 +16,12 @@ Alcance de esta fase: **Kubernetes estándar, GKE y AKS**. AWS queda fuera de al
 > ([`docs/LAB.md`](docs/LAB.md)). **No está validado para producción desatendida**: faltan semanas de tráfico real, corridas de
 > varios días y un ahorro conciliado con una factura. Estado por funcionalidad: [`docs/STATUS.md`](docs/STATUS.md).
 
+Revisión actual: [compatibilidad y contrato API del 2026-11-28](docs/reports/2026-11-28_COMPATIBILIDAD_Y_API.md).
+Incluye pruebas de contrato HTTP, correcciones del webhook y rechazos de
+autenticación, e imágenes verificadas; la madurez general continúa en Beta.
+
 Documentación: [`docs/README.md`](docs/README.md) · Instalación: [`docs/INSTALL.md`](docs/INSTALL.md) · Limitaciones:
-[`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) · Consola de demostración (datos de ejemplo, salvo el panel de estado
-verificado): <https://santidelacarrera.github.io/KubeCost_Auto_HPA/app.html>
+[`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) · Consola conectada a la API (requiere conexión y credencial): <https://santidelacarrera.github.io/KubeCost_Auto_HPA/app.html>
 
 ```
  Prometheus (cAdvisor, kube-state-metrics) / metrics-server / OpenCost
@@ -82,7 +85,7 @@ Reglas y tratamiento de moneda, periodo, impuestos, descuentos, créditos y comp
 | `deploy/helm/kubecost-auto-hpa/` | Chart de Helm equivalente. |
 | `operator/cmd/recommend`, `operator/internal/recommend/` | Recomendador de solo lectura (historial de Prometheus): [`docs/RECOMMENDER.md`](docs/RECOMMENDER.md). |
 | `operator/internal/{safety,execute,cost,capacity}`, `operator/cmd/rightsize` | Política fail-closed, aplicación con rollback y auditoría, asignación de costos, análisis de capacidad (ver más abajo). |
-| `web/` | Página y consola de demostración (`index.html`, `app.html`) publicadas en GitHub Pages. Datos de ejemplo, salvo el panel de estado (`status.json`). |
+| `web/` | Página y consola conectada a la API (`index.html`, `app.html`). La simulación está en `upstream-demo.html`. |
 | `benchmarks/` | Arnés de benchmarking reproducible (escenarios, trazas, recolector). Sin resultados frente a competidores: ver `docs/BENCHMARKING.md`. |
 | `docker-compose.yml` | Stack local: Redis, motor, Prometheus, Grafana (+ operador con `--profile operator`). |
 
@@ -274,7 +277,20 @@ helm install kch deploy/helm/kubecost-auto-hpa -n kubecost-auto-hpa-system --cre
   --set prometheus.url=http://prometheus-server.monitoring:80
 ```
 
+La consola local queda en <http://127.0.0.1:8000/app.html>. Compose conecta el motor
+a Redis y conserva su estado en el volumen `engine-data` al recrear contenedores.
+`docker compose down` conserva ese volumen; `docker compose down --volumes` lo borra.
+Los puertos se publican solo en loopback. Configura `ENGINE_TOKEN` y
+`ENGINE_TOKEN_TENANT_ID` en `.env` para usar una credencial ligada a tu organización;
+sin credenciales, el modo de desarrollo local permite acceso sin autenticación.
+La consola usa la API real; los escenarios históricos siguen rotulados como ejemplos.
+
 ## Desarrollo y pruebas
+
+Verificación integrada: `python hack/verify_enterprise.py --browser --integration`.
+Con PostgreSQL/Redis de prueba y Docker/Kind disponibles, añade `--services --operational`
+para incluir recuperación, restauración PostgreSQL y recreación de Compose.
+Las variables requeridas se describen en [INSTALL.md](docs/INSTALL.md).
 
 ```
 cd engine && pip install -e '.[dev]' && pytest
@@ -372,4 +388,4 @@ controller-runtime y OpenCost, de modo que el código es compatible con las depe
 
 ## Enterprise control-plane preview
 
-`web/app.html` is the API-connected console. The upstream sample console is preserved at `web/upstream-demo.html`. PostgreSQL persistence, API users, licenses and retention are described in [docs/FOLLOWUP_IMPLEMENTATION.md](docs/FOLLOWUP_IMPLEMENTATION.md) and [docs/MAINTENANCE_IMPLEMENTATION.md](docs/MAINTENANCE_IMPLEMENTATION.md). This API runtime requires one active process. Consolidation approval does not execute a node drain.
+`web/app.html` is the API-connected console. The upstream sample console is preserved at `web/upstream-demo.html`. PostgreSQL persistence, API users, licenses and retention are described in [docs/FOLLOWUP_IMPLEMENTATION.md](docs/FOLLOWUP_IMPLEMENTATION.md) and [docs/MAINTENANCE_IMPLEMENTATION.md](docs/MAINTENANCE_IMPLEMENTATION.md). PostgreSQL supports one active engine with standby replicas. A separate assisted executor can cordon an approved candidate and evict opted-in stateless pods under a PDB.

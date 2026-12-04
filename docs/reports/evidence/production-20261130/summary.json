@@ -1,0 +1,479 @@
+{
+  "date": "2026-11-30",
+  "timezone": "America/Santiago",
+  "environment": "Single Windows host, Docker Desktop Linux/amd64; ARM64 startup emulated",
+  "base_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "working_tree_changes": true,
+  "maturity": "Beta",
+  "unattended_production_accepted": false,
+  "published_externally": false,
+  "images": {
+    "operator": {
+      "index": "sha256:fd3c8db81fba092819a5e47a8fb1d4f9a46e65ecb0cae15731acfa13f784e7be",
+      "platforms": {
+        "linux/amd64": {
+          "manifest": "sha256:409c14c2ac4998045855a5b9fe1c7bd73b5e908255cab54abbebe990290f3449",
+          "config": "sha256:50a1d9f86afb060df9ef051cce0a60f4e2e8f6c655170d59a06d529fb9823ad7",
+          "sbom": {
+            "digest": "sha256:bdb719e9324b25fea47e212454f0ec0283a8cf89c714198c4e1c6049a8bfb76e",
+            "packages": 72
+          },
+          "provenance": {
+            "digest": "sha256:573edd3a2beb8736304ee9bd862ea1291c2be1e398a5bb16f08d5f976cf277bd",
+            "predicate": "https://slsa.dev/provenance/v1",
+            "inputs": 3
+          },
+          "scan": {
+            "inventoried_packages": 71,
+            "fixable_high_or_critical": 0,
+            "raw_sha256": "b2d2596841ae4f7f31730ae224aebaaf846ba702233759947317d790a126fc0f"
+          },
+          "startup": {
+            "status": "passed",
+            "exit_code": 0
+          }
+        },
+        "linux/arm64": {
+          "manifest": "sha256:3c0e1ea3cc93fa6f29f89a6e725e61a924d31651a342a827a8a826ba9bc7f6d6",
+          "config": "sha256:f59269a4f6295a078b8a5eda501907dd57e37e665a2a793b2098f1f4f7b69eb9",
+          "sbom": {
+            "digest": "sha256:8040ab84b52800fd53afb93ae7e8812263f25cf5a73384b121aadd9e4b2b1478",
+            "packages": 72
+          },
+          "provenance": {
+            "digest": "sha256:46be937a2219aa621957538cd0e0f7bbf0f47156de6a7c4c44b4beb74110ebcf",
+            "predicate": "https://slsa.dev/provenance/v1",
+            "inputs": 3
+          },
+          "scan": {
+            "inventoried_packages": 71,
+            "fixable_high_or_critical": 0,
+            "raw_sha256": "7587164498c6f64e2983f5cea5b2e8fcd4ec84b34d9e26f731bc2ca25e8495ee"
+          },
+          "startup": {
+            "status": "passed",
+            "exit_code": 0
+          }
+        }
+      },
+      "oci_archive_sha256": "3ad91aa35012d4b93c6701cad7c6d41884e000075b9ce04570e58e6b7282648c"
+    },
+    "engine": {
+      "index": "sha256:da5e57814af6e795843d5c8344eba56262d4db3f94382284a1f48345dd2b56a4",
+      "platforms": {
+        "linux/amd64": {
+          "manifest": "sha256:31cab81288aaad6ccc5b0eb9eb2b4afe996d60a91bab5b743b7882bb158a5ba7",
+          "config": "sha256:58d6af7bcebcf0b6b89a3c45ff4c7681ca37a346e6dcfdaf2a4f98625ccdfc73",
+          "sbom": {
+            "digest": "sha256:9de65971fca48f34cc2ce9aba57a788bbef6cbe1601bbcce4f152f54464e1f5b",
+            "packages": 99
+          },
+          "provenance": {
+            "digest": "sha256:2e75e5db0920c5a160b22d80d22b23dbad9a23fc9ce0571684dd1dc350dd1984",
+            "predicate": "https://slsa.dev/provenance/v1",
+            "inputs": 2
+          },
+          "scan": {
+            "inventoried_packages": 93,
+            "fixable_high_or_critical": 0,
+            "raw_sha256": "467ce403ded3d553e29a4d174cb121229a51da51ee5f5717d9d2220e9a902789"
+          },
+          "startup": {
+            "status": "passed",
+            "exit_code": 0
+          }
+        },
+        "linux/arm64": {
+          "manifest": "sha256:6368282ffe40f823e02cbbe417c1308b1674292c2a3d564bd8d99420b05ba073",
+          "config": "sha256:71d0c89acc5c9f5fc68abaea012c5a2e6fb891d98561400391d43ec87ed982ea",
+          "sbom": {
+            "digest": "sha256:c24a07758de8c0483eadfb28e06523fb8d63aa356e6b055ef38d585a0d2d3c9e",
+            "packages": 100
+          },
+          "provenance": {
+            "digest": "sha256:da4f3fda73a4065bc276409a998e39830d41bb8db5b92dbdc057742fd936cd83",
+            "predicate": "https://slsa.dev/provenance/v1",
+            "inputs": 2
+          },
+          "scan": {
+            "inventoried_packages": 93,
+            "fixable_high_or_critical": 0,
+            "raw_sha256": "b4f2dd6856a1c3e4ac6d84928b081899e0a0af496753f7aa678eba1bfde9e67c"
+          },
+          "startup": {
+            "status": "passed",
+            "exit_code": 0
+          }
+        }
+      },
+      "oci_archive_sha256": "6003605d080ccb14b1c993fdc5f20dde618ba9a0c28fe79ee559ab16e47f2363"
+    },
+    "redis": {
+      "index": "sha256:e7d45a1bd9c45aa661c9655e19a1c628a6a6feec9454b4f40a0d150dea14f3e7",
+      "platforms": {
+        "linux/amd64": {
+          "manifest": "sha256:c12edeca6676fa8bd526c9e487a2567d1e0e214697a8279f40f21a63d66e5f22",
+          "config": "sha256:85a5e4047a9d8733dbcc46103173d1eb35a1c358085b42986a780a4880c36eb9",
+          "sbom": {
+            "digest": "sha256:690c74dd7d6658236090b997d507d64723429ca635c03656b905dd22308a0d8a",
+            "packages": 22
+          },
+          "provenance": {
+            "digest": "sha256:a70cac0924c78b9f60b125fd4425cb14ddf05d65e6b102851c44f4f4826b7d11",
+            "predicate": "https://slsa.dev/provenance/v1",
+            "inputs": 2
+          },
+          "scan": {
+            "inventoried_packages": 20,
+            "fixable_high_or_critical": 0,
+            "raw_sha256": "c4aa4a252c73803f23533d4010b46b834b762472e016e12efb6a2e13e5c43cae"
+          },
+          "startup": {
+            "status": "passed",
+            "exit_code": 0
+          }
+        },
+        "linux/arm64": {
+          "manifest": "sha256:cb2e18e4732e17e4a247f6f69345a3be50b74256164ff4c4b979b91790218563",
+          "config": "sha256:79e1e48ff90248564d98cc607b2e4142a28b228b4a2a3f0bddba2923ef2e738d",
+          "sbom": {
+            "digest": "sha256:2d4e7f105e9956804e9a8b222a7d4b3ec64d8b5f738110d5c23fe2d9e00018b1",
+            "packages": 22
+          },
+          "provenance": {
+            "digest": "sha256:65b59e43dcfab83e44ee0056ac889639417fa6246fa70d1c8362d401e6ffd050",
+            "predicate": "https://slsa.dev/provenance/v1",
+            "inputs": 2
+          },
+          "scan": {
+            "inventoried_packages": 20,
+            "fixable_high_or_critical": 0,
+            "raw_sha256": "aa034360c0b3475967a91f9e4be398b78cc0eced6e47a570daa6b86aaa102f36"
+          },
+          "startup": {
+            "status": "blocked_in_emulation",
+            "exit_code": 1,
+            "reason": "ARM64-COW-BUG Redis kernel self-check refused startup"
+          }
+        }
+      },
+      "oci_archive_sha256": "e981aee1f50f32fb247447cfba1856baa0fb4c7f1b706b1af68d8e45cf123f4b"
+    }
+  },
+  "trivy": {
+    "scanner": "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+    "database": {
+      "Version": 2,
+      "NextUpdate": "2026-11-30T19:07:16.8329783Z",
+      "UpdatedAt": "2026-11-29T19:07:16.832978601Z",
+      "DownloadedAt": "2026-11-30T00:16:38.512886515Z"
+    }
+  },
+  "chart_and_images": {
+    "registry_scope": "disposable loopback OCI registry",
+    "cosign": "v2.4.1, ephemeral key pair, offline verification, no transparency log",
+    "operator_embedded_version": "local-rehearsal",
+    "engine": {
+      "repository": "kca/kubecost-auto-hpa-engine",
+      "digest": "sha256:da5e57814af6e795843d5c8344eba56262d4db3f94382284a1f48345dd2b56a4",
+      "signature_verified": true,
+      "unrelated_key_rejected": true
+    },
+    "operator": {
+      "repository": "kca/kubecost-auto-hpa-operator",
+      "digest": "sha256:fd3c8db81fba092819a5e47a8fb1d4f9a46e65ecb0cae15731acfa13f784e7be",
+      "signature_verified": true,
+      "unrelated_key_rejected": true
+    },
+    "redis": {
+      "repository": "kca/kubecost-auto-hpa-redis",
+      "digest": "sha256:e7d45a1bd9c45aa661c9655e19a1c628a6a6feec9454b4f40a0d150dea14f3e7",
+      "signature_verified": true,
+      "unrelated_key_rejected": true
+    },
+    "chart": {
+      "repository": "charts/kubecost-auto-hpa",
+      "digest": "sha256:c733c1c9e3035a449a0ea9e1847fb8233b84bf10e9916d526a4c3c2efd23cf26",
+      "signature_verified": true,
+      "unrelated_key_rejected": true
+    },
+    "chart_version": "0.0.1-rehearsal",
+    "archive_sha256": "3716389b446e1fc8304caf1b7bbaac4331ad2e02eb80820cae0dcad32b47e417",
+    "production_images": [
+      "127.0.0.1:56884/kca/kubecost-auto-hpa-engine@sha256:da5e57814af6e795843d5c8344eba56262d4db3f94382284a1f48345dd2b56a4",
+      "127.0.0.1:56884/kca/kubecost-auto-hpa-operator@sha256:fd3c8db81fba092819a5e47a8fb1d4f9a46e65ecb0cae15731acfa13f784e7be",
+      "127.0.0.1:56884/kca/kubecost-auto-hpa-redis@sha256:e7d45a1bd9c45aa661c9655e19a1c628a6a6feec9454b4f40a0d150dea14f3e7"
+    ],
+    "pull_matches_original": true,
+    "engine_tag_moved_and_pinned_digest_still_resolves": true,
+    "ephemeral_public_key_sha256": "f9ecaa62c7367afddc02da9f2a994fbccb2e8de20f0d1aa6e390d2e1b7810f2f",
+    "disposable_registry_removed": true,
+    "anonymous_volumes_removed": 1,
+    "disposable_image_tags_removed": 3
+  },
+  "two_tenant_postgres_promotion": {
+    "client_policy": "One request per tenant per 0.5 seconds plus request time; two-second client timeout. Before retry, check every acknowledged ID and tenant. Compare all payloads after replay and check replacement standby.",
+    "latency_definition": "Nearest-rank milliseconds for successful initial writes only; excludes timeouts and client retries.",
+    "earlier_failure": {
+      "tests": 6,
+      "errors": 0,
+      "failures": 1,
+      "skipped": 0,
+      "file": "live-writes-full-final.xml",
+      "raw_sha256": "fb58563011fe05a019ed49fd0ff1cdbffdb10066b47462c6824988e234bb723b",
+      "duration_seconds": 113.436,
+      "pg_promotion_engine_image_id": "sha256:231d3cd387cb3347d2b1d952a5f95b1f12d9d6450409d7e3d47a56ffdb8d8d6b",
+      "pg_promotion_database_image_id": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+      "pg_promotion_database_version": "17.11 (Debian 17.11-1.pgdg13+2)",
+      "failed_cases": {
+        "test_engine_signals_release_postgres_and_preserve_state[database-replica-promotion]": "TimeoutError: timed out"
+      }
+    },
+    "earlier_failure_context": "Client timed out before the primary was stopped; cause was not isolated.",
+    "local_image_repeat": {
+      "tests": 6,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "file": "continuous-writes-20261130.xml",
+      "raw_sha256": "6b37879af310041b288d3171cbfa38bc44a2ef4cfaf5b9cca95a49a7afd6d54c",
+      "duration_seconds": 145.723,
+      "pg_promotion_engine_image_id": "sha256:231d3cd387cb3347d2b1d952a5f95b1f12d9d6450409d7e3d47a56ffdb8d8d6b",
+      "pg_promotion_database_image_id": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+      "pg_promotion_database_version": "17.11 (Debian 17.11-1.pgdg13+2)",
+      "pg_promotion_seconds_from_kill_to_verified_service": "4.44",
+      "pg_promotion_seconds_from_kill_to_verified_redundancy": "7.44",
+      "pg_traffic_lab": {
+        "submitted": 120,
+        "acknowledged": 117,
+        "without_ack": 3,
+        "originally_persisted": 117,
+        "reconciled": 120,
+        "acknowledged_by_phase": {
+          "before": 112,
+          "transition": 0,
+          "recovered": 5
+        },
+        "ack_latency_ms": {
+          "p50": 31.0,
+          "p95": 63.0,
+          "p99": 79.0,
+          "p100": 94.0
+        }
+      },
+      "pg_traffic_other": {
+        "submitted": 120,
+        "acknowledged": 117,
+        "without_ack": 3,
+        "originally_persisted": 117,
+        "reconciled": 120,
+        "acknowledged_by_phase": {
+          "before": 112,
+          "transition": 0,
+          "recovered": 5
+        },
+        "ack_latency_ms": {
+          "p50": 31.0,
+          "p95": 78.0,
+          "p99": 79.0,
+          "p100": 94.0
+        }
+      }
+    },
+    "rehearsed_release_image": {
+      "tests": 6,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "file": "pinned-failover-20261130.xml",
+      "raw_sha256": "a26b23085d2661e66fdca8846cd8b6bd7f9af09633638532dc1f21796cd84af7",
+      "duration_seconds": 146.932,
+      "pg_promotion_engine_image_id": "sha256:da5e57814af6e795843d5c8344eba56262d4db3f94382284a1f48345dd2b56a4",
+      "pg_promotion_database_image_id": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+      "pg_promotion_database_version": "17.11 (Debian 17.11-1.pgdg13+2)",
+      "pg_promotion_seconds_from_kill_to_verified_service": "4.53",
+      "pg_promotion_seconds_from_kill_to_verified_redundancy": "8.11",
+      "pg_traffic_lab": {
+        "submitted": 123,
+        "acknowledged": 118,
+        "without_ack": 5,
+        "originally_persisted": 118,
+        "reconciled": 123,
+        "acknowledged_by_phase": {
+          "before": 112,
+          "transition": 0,
+          "recovered": 6
+        },
+        "ack_latency_ms": {
+          "p50": 31.0,
+          "p95": 62.0,
+          "p99": 78.0,
+          "p100": 94.0
+        }
+      },
+      "pg_traffic_other": {
+        "submitted": 123,
+        "acknowledged": 118,
+        "without_ack": 5,
+        "originally_persisted": 118,
+        "reconciled": 123,
+        "acknowledged_by_phase": {
+          "before": 112,
+          "transition": 0,
+          "recovered": 6
+        },
+        "ack_latency_ms": {
+          "p50": 31.0,
+          "p95": 63.0,
+          "p99": 78.0,
+          "p100": 94.0
+        }
+      }
+    }
+  },
+  "console_and_verifiers": {
+    "tests": 25,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "file": "console-session-20261130.xml",
+    "raw_sha256": "0419dfd36d1074c701c50f5bc911fa3f87dd3a9d6ed1be1d97656945dd0980a0",
+    "duration_seconds": 7.88
+  },
+  "local_acceptance": {
+    "scope": {
+      "browser": true,
+      "services": true,
+      "operational": false,
+      "integration": true
+    },
+    "status": "passed",
+    "raw_sha256": "41d73b20a2d42c9859a0d269ab9e457d7685ec32dc3f01b0e9354c64cdb9f20c",
+    "checks": [
+      {
+        "name": "python",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 251,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "lint",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "go",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "go-vet",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector-vet",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "benchmarks",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 52,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "helm",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "helm-production",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "javascript",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "go-integration",
+        "exit_code": 0,
+        "test_counts": {}
+      },
+      {
+        "name": "browser",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "redis",
+        "exit_code": 0,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ],
+    "engine_line_coverage_percent": 87.15
+  },
+  "release_checks": {
+    "helm_lint_production_strict": "passed",
+    "actionlint_release_workflow": "passed",
+    "node_syntax": "passed",
+    "ruff_changed_python": "passed",
+    "release_dry_run": {
+      "version": "v0.2.1-rc.local",
+      "owners_tested": [
+        "Santidelacarrera",
+        "TestOwner"
+      ],
+      "status": "passed"
+    }
+  },
+  "source_sha256": {
+    ".github/workflows/release.yml": "7634d351d14a6f0745b45c4ca67f772e6ce32af7996d0098069739770786cbfd",
+    "operator/Dockerfile": "3289ed32735a0841196e10a22b746717018ec3dadbda1219df161ebcb709c8dc",
+    "hack/package_release_chart.py": "b6f693c977210d2c9260188a1ff37a1e7d69aa6be38fde0898f64e9f6fd8610b",
+    "hack/smoke_release_platform.py": "6b72d628c217a557e38b33cc644ecebaedaf817eec001c1d81a7c34ac0f97b1e",
+    "hack/verify_release_attestations.py": "487460d35767f5b71f79281c92f7570b66e8378d42c1a22603ee9a19676544e4",
+    "hack/release-dry-run.sh": "d96e5e0bb42cd856231dfeaa23392a6040e32b6d9baa081187fa1399df74bcd2",
+    "validation/test_failover_runtime.py": "d3905e05677eb937d4f9eb26ab7261c255085d211244c9931cf63bba9ff664d2",
+    "validation/test_console.py": "cf8c8190fac565aef5527886b1cf8b1f9337a019f656a623c0d33ae4fe31b6a2",
+    "validation/test_verification_runner.py": "02b708dc6329e30491b245375576873e10b10cdc4f6b785432497abfee8f244d",
+    "web/app.html": "53b70dbb8085574f68ab3e82e9d68d35aeca2c866f0b5c6a603dc05cf84ee3f2",
+    "web/console.js": "51a7483a2c050eaf4a02a1eb755c57b8b87fdbcac7c1d7d238a14b53bd625f3f",
+    "deploy/helm/kubecost-auto-hpa/values-production.yaml": "5ed6fa438127dba9dc5d183a5d07926a869571c8d08f51bc7fb5400979ae2a07",
+    "deploy/helm/kubecost-auto-hpa/templates/_helpers.tpl": "703cc97e9fd43328994497b61d0a4eea5955a954df6744d9012f06f64a2134cc",
+    "deploy/helm/kubecost-auto-hpa/templates/operator.yaml": "65bbf6dbd686a355fe758beac506c711ddb95e8694a728d6fc83cd2f7dd8d09b",
+    "deploy/helm/kubecost-auto-hpa/templates/engine.yaml": "e8eadbc68c643511e9d77f26e3cb0710b7f19f95ccf8fe04ed9431e931350360",
+    "deploy/helm/kubecost-auto-hpa/templates/redis.yaml": "1f5c8c187513df7fe2c7056702e9b80b24ee5b3121712d7362d4e4bbf0204cef"
+  },
+  "outstanding": [
+    "Native ARM64 runtime check, including Redis kernel protection",
+    "Remote release CI, version signatures with GitHub OIDC and an independent pull from GHCR",
+    "Full managed-cluster acceptance and prolonged representative load with agreed RPO/RTO",
+    "Other release and pilot criteria in docs/RELEASE_CHECKLIST.md"
+  ]
+}

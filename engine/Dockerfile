@@ -3,7 +3,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 WORKDIR /app
 COPY pyproject.toml ./
 COPY kubecost_engine ./kubecost_engine
-RUN pip install --no-cache-dir ".[runtime]" && rm -rf /usr/local/lib/python3.15/site-packages/pip* && useradd -u 65532 -r engine
+RUN pip install --no-cache-dir ".[runtime]" && rm -rf /usr/local/lib/python3.15/site-packages/pip* && useradd -u 65532 -r engine && mkdir /data && chown engine /data
 USER 65532
 ENV PORT=8000
 EXPOSE 8000

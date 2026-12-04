@@ -1,5 +1,19 @@
 # Software supply chain: what exists and what has been verified
 
+### Working tree verification on 2026-11-30
+
+A loopback OCI registry served the operator, engine and Redis indices. All six platform manifests had an SPDX inventory and BuildKit provenance bound to their image digest. The six Trivy reports identified the expected image configurations and contained zero fixable HIGH or CRITICAL findings. The pinned chart survived a push and pull byte for byte. Cosign verified all four digests with an ephemeral key and rejected an unrelated key. Redis startup on emulated ARM64 stopped at its kernel self-check. Native ARM64, GitHub OIDC signatures and the external release remain pending. [Local checks, digests and results](reports/evidence/production-20261130/summary.json)
+
+### Working tree verification on 2026-11-28
+
+The local Trivy run checked the SBOM, scanned packages and immutable image ID
+for the operator, engine and Redis. The release workflow now signs the index
+digest returned by each tagged build and verifies the chart signature against
+the same workflow identity. Keyless signing in GitHub and acceptance of
+published artifacts remain open. [Local results](reports/evidence/recovery-release-20261128/summary.json)
+
+### Earlier sandbox audit
+
 Status words: **VERIFIED** = executed here and the result checked; **PREPARED** = written and statically
 checked but not executed (it needs Docker, a registry or GitHub); **BLOCKED** = cannot run in the authoring environment.
 Nothing in this file has been published, signed in a real registry, or run on a tagged release.

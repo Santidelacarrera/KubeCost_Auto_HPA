@@ -1,0 +1,149 @@
+{
+  "local_date": "2026-11-29",
+  "timezone": "America/Santiago",
+  "maturity": "Beta",
+  "production_ready": false,
+  "scope": "Docker on a single host. PostgreSQL 17 physical streaming, two engine containers, application traffic via loopback HTTP. Manual fencing and promotion with synthetic data.",
+  "source_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "working_tree_sha256": {
+    "validation/test_failover_runtime.py": "f2e96ed63a95ad121a8940fddcd7f9fced21fffd981d96bf844de7d3f69a3931",
+    "validation/test_verification_runner.py": "46b1e4977cabaebd07a504b141f21446b26f094100546e21a492fe800c4c3f4e",
+    "hack/verify_enterprise.py": "50dd1e6d974301d1f4687d46064ec3c5bd307041e6bc077d7c9df3ea20ddeedc",
+    "docs/OPERATIONS.md": "af5a6a0d7d9cbdc3a6b9e4c1e3eed7841294e372e00d4e6111a9df9959916a17"
+  },
+  "scenarios": [
+    "sigterm",
+    "sigkill",
+    "database-session-loss",
+    "network-disconnect",
+    "database-server-restart",
+    "database-replica-promotion"
+  ],
+  "exact_engine_artifact_suite": {
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "properties": {
+      "pg_promotion_engine_image_id": "sha256:231d3cd387cb3347d2b1d952a5f95b1f12d9d6450409d7e3d47a56ffdb8d8d6b",
+      "pg_promotion_database_image_id": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+      "pg_promotion_database_version": "17.11 (Debian 17.11-1.pgdg13+2)",
+      "pg_promotion_seconds_from_kill_to_verified_service": "3.7",
+      "pg_promotion_seconds_from_kill_to_verified_redundancy": "7.09"
+    },
+    "junit_sha256": "9fbf786867155e0273fc16cf442b85c8b2046170ffc650f54f1ef0a16070cef7"
+  },
+  "dockerfile_build_promotion_repeat": {
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "properties": {
+      "pg_promotion_engine_image_id": "sha256:6a92d66832a3a4989eea3f41b2eee40ba2cf32ce8990ce12ad9780c26c024171",
+      "pg_promotion_database_image_id": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+      "pg_promotion_database_version": "17.11 (Debian 17.11-1.pgdg13+2)",
+      "pg_promotion_seconds_from_kill_to_verified_service": "3.77",
+      "pg_promotion_seconds_from_kill_to_verified_redundancy": "7.3"
+    },
+    "junit_sha256": "f69e7366321fedc52aa98b947e1d78b97e36ce7962727facc7d5dfa166a01a01"
+  },
+  "verification_runner": {
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "properties": {},
+    "junit_sha256": "62760a2c7d25118ad7983ee01f0aef8e3c340c78ef112f8ebdc447aa339b1cbe"
+  },
+  "invariants": [
+    "separate primary and standby data volumes",
+    "synchronous streaming confirmed before acknowledged writes",
+    "original primary and volume removed before promotion",
+    "exact tenant-filtered registrations and valid/revoked credential checks",
+    "one granted control-plane advisory lock and post-promotion HTTP write",
+    "fresh synchronous standby replayed an additional credential revocation"
+  ],
+  "earlier_runs": {
+    "initial_bootstrap_failure": {
+      "junit_sha256": "4a649fd18da42fbcce3751ce37d9d7f5f8082aa174b44b1ec670fd131d4d8f25",
+      "reason": "Standby container exited during base-copy bootstrap. Explicit mode 0700 on the disposable PGDATA volume was added before pg_basebackup."
+    },
+    "promotion_before_rebuild_added": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "properties": {
+        "pg_promotion_seconds_from_kill_to_verified_service": "4.7"
+      },
+      "junit_sha256": "7ccbf3f0ad336edab176ab0dc5813c69a46624fbce32923caaf3cf0f4185c0ab"
+    },
+    "full_suite_with_rebuild": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "properties": {
+        "pg_promotion_seconds_from_kill_to_verified_service": "4.09",
+        "pg_promotion_seconds_from_kill_to_verified_redundancy": "7.66"
+      },
+      "junit_sha256": "f20196d684717d9f30d2c4c25557d2eddf47dff4ddc4ff1ab046b0a275f4f3f3"
+    },
+    "full_suite_before_image_selection_option": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "properties": {
+        "pg_promotion_engine_image_id": "sha256:83a4f5833e71f042f710066ac6acac215910e67b2dd9fd990fccc4493a277196",
+        "pg_promotion_database_image_id": "sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f",
+        "pg_promotion_database_version": "17.11 (Debian 17.11-1.pgdg13+2)",
+        "pg_promotion_seconds_from_kill_to_verified_service": "4.19",
+        "pg_promotion_seconds_from_kill_to_verified_redundancy": "8.27"
+      },
+      "junit_sha256": "a53ba4f41316de0e60799923f187f3f60959917fa831937f974652dece623509"
+    }
+  },
+  "trivy_db_updated_at": "2026-11-29T19:07:16.832978601Z",
+  "local_images": [
+    {
+      "component": "operator",
+      "image_id": "sha256:2291e2ee8fc006895d0d19cab54357b8c33ccf3c5bdc74426af536f8dc52bef3",
+      "sbom_components": 73,
+      "targets": 2,
+      "packages": 71,
+      "fixable_high_or_critical": 0,
+      "sbom_sha256": "6376b109aab91d23863d18055a51ececdd95dca1609561df8851c9195231b532",
+      "scan_sha256": "58d83e85c2820fbf91ac3718548ec65c04b4382b8736f662e0f5bd10468ffddd"
+    },
+    {
+      "component": "engine",
+      "image_id": "sha256:231d3cd387cb3347d2b1d952a5f95b1f12d9d6450409d7e3d47a56ffdb8d8d6b",
+      "sbom_components": 94,
+      "targets": 2,
+      "packages": 93,
+      "fixable_high_or_critical": 0,
+      "sbom_sha256": "0c65d90d3cd841abfeb358bbb5119041876acca2de687d5a9f79acef12155810",
+      "scan_sha256": "a12749e5f0105deee8d03ce149b58698d458b216c6e76270351a2e6e48c15565"
+    },
+    {
+      "component": "redis",
+      "image_id": "sha256:38f66c706fbf2f8b08aa0b2282eb5f7c52c94c0af30a3e7d590775c228232768",
+      "sbom_components": 21,
+      "targets": 1,
+      "packages": 20,
+      "fixable_high_or_critical": 0,
+      "sbom_sha256": "572ec5e088c5edc3403e043a0a49c2d21f3d1f89bcf3afe1bee2df4515a6fac0",
+      "scan_sha256": "2f77c0d0c095e2f3ad696d59e7d48581403b0d8e6ce09e8f7b6c9ef32a452630"
+    }
+  ],
+  "cleanup": {
+    "test_containers_remaining": 0,
+    "test_networks_remaining": 0
+  },
+  "pending": [
+    "managed-cluster acceptance with production-like traffic, automatic fencing and promotion",
+    "target RPO/RTO and prolonged load tests",
+    "authenticated CI, registry signatures and provenance on distributed artifacts"
+  ]
+}

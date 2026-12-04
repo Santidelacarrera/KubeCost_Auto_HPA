@@ -1,0 +1,386 @@
+{
+  "date": "2026-11-26",
+  "base_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "working_tree_changes": true,
+  "status": "passed_local_and_isolated_gke_engine_acceptance",
+  "production_ready": false,
+  "maturity": "Beta",
+  "local": {
+    "status": "passed",
+    "scope": {
+      "browser": true,
+      "services": true,
+      "operational": true,
+      "integration": true
+    },
+    "started_at_utc": "2026-11-26T16:40:50.477049+00:00",
+    "finished_at_utc": "2026-11-26T16:59:39.807433+00:00",
+    "python_tests": 253,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "engine_tests": 210,
+    "engine_coverage_percent": 85.67,
+    "checks": [
+      {
+        "name": "python",
+        "exit_code": 0,
+        "duration_seconds": 66.27,
+        "test_counts": {
+          "tests": 210,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "lint",
+        "exit_code": 0,
+        "duration_seconds": 0.3,
+        "test_counts": {}
+      },
+      {
+        "name": "go",
+        "exit_code": 0,
+        "duration_seconds": 281.83,
+        "test_counts": {}
+      },
+      {
+        "name": "go-vet",
+        "exit_code": 0,
+        "duration_seconds": 73.5,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector",
+        "exit_code": 0,
+        "duration_seconds": 13.28,
+        "test_counts": {}
+      },
+      {
+        "name": "audit-collector-vet",
+        "exit_code": 0,
+        "duration_seconds": 1.72,
+        "test_counts": {}
+      },
+      {
+        "name": "benchmarks",
+        "exit_code": 0,
+        "duration_seconds": 10.06,
+        "test_counts": {
+          "tests": 32,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "helm",
+        "exit_code": 0,
+        "duration_seconds": 0.75,
+        "test_counts": {}
+      },
+      {
+        "name": "helm-production",
+        "exit_code": 0,
+        "duration_seconds": 0.17,
+        "test_counts": {}
+      },
+      {
+        "name": "javascript",
+        "exit_code": 0,
+        "duration_seconds": 0.06,
+        "test_counts": {}
+      },
+      {
+        "name": "go-integration",
+        "exit_code": 0,
+        "duration_seconds": 246.56,
+        "test_counts": {}
+      },
+      {
+        "name": "browser",
+        "exit_code": 0,
+        "duration_seconds": 11.23,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "redis",
+        "exit_code": 0,
+        "duration_seconds": 2.22,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "operational",
+        "exit_code": 0,
+        "duration_seconds": 249.75,
+        "test_counts": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "postgres-restore",
+        "exit_code": 0,
+        "duration_seconds": 15.78,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "compose",
+        "exit_code": 0,
+        "duration_seconds": 32.77,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      {
+        "name": "production-profile",
+        "exit_code": 0,
+        "duration_seconds": 122.75,
+        "test_counts": {
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      }
+    ]
+  },
+  "gke": {
+    "status": "passed",
+    "kubernetes_version": "1.36.4-gke.2377000",
+    "tests": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "checks": [
+      "mTLS client required",
+      "bearer required",
+      "tenant isolation",
+      "real evaluate",
+      "Redis outage fails closed",
+      "SQLite survives engine restart"
+    ],
+    "scope": "Current engine/Redis chart templates in an isolated namespace; operator disabled; no CRD changes",
+    "namespace_removed": true,
+    "persistent_volume_reclaimed": true,
+    "private_registry_removed": true,
+    "temporary_registry_credentials_cleared": true,
+    "artifact_registry_api_enabled": true,
+    "limits": [
+      "NetworkPolicy enforcement is not exercised through port-forward",
+      "No operator cloud acceptance or multi-day soak"
+    ]
+  },
+  "azure": {
+    "subscription_state": "Enabled",
+    "aks_clusters_available": 0,
+    "resources_created": false
+  },
+  "github": {
+    "cli_authenticated": false,
+    "plugin_discovered": true,
+    "plugin_installed": false,
+    "remote_ci_verified": false
+  },
+  "terraform": {
+    "terraform_version": "1.14.0",
+    "helm_provider": "2.17.0",
+    "kubernetes_provider": "2.38.0",
+    "official_archive_checksum_verified": true,
+    "provider_signatures_verified_by_init": true,
+    "validation": "passed",
+    "mock_plan_tests": {
+      "passed": 2,
+      "failed": 0,
+      "cases": [
+        "safe_defaults",
+        "explicit_writes_and_postgres_standby"
+      ]
+    },
+    "cloud_resources_applied": false,
+    "scope": "Terraform validate and mock provider plans, executed in an isolated copy of the module",
+    "default_values_rendered_with_real_helm": true,
+    "rendered_values": {
+      "engine.replicas": "1",
+      "operator.observeOnly": "true",
+      "operator.replicas": "2",
+      "redis.enabled": "true",
+      "serviceMonitor.enabled": "false"
+    }
+  },
+  "workflow_lint": {
+    "tool": "actionlint 1.7.7",
+    "exit_code": 0
+  },
+  "images": [
+    {
+      "name": "operator",
+      "reference": "kca-production-8e425739-operator:test",
+      "id": "sha256:aa608808212b5932a4aa840ef9b08ddd8cc5e9de54e35784beb45cbc73b81fb6"
+    },
+    {
+      "name": "engine",
+      "reference": "kca-production-8e425739-engine:test",
+      "id": "sha256:0f13fd203df83266aa5251e93511a20fe1c251e2daec2a42e7b7900186dfe758"
+    }
+  ],
+  "image_checks": [
+    {
+      "name": "operator-sbom",
+      "exit_code": 0,
+      "sha256": "3ac72c4a941974fc9e148ca315f6227ed7c704d3f90effddf636dfe5585dcfbf"
+    },
+    {
+      "name": "operator-vulnerabilities",
+      "exit_code": 0,
+      "sha256": "35d444bd01cbe162b866e80307c1fdb28059a8922e025496f74c6205452e0832"
+    },
+    {
+      "name": "engine-sbom",
+      "exit_code": 0,
+      "sha256": "eaffe0f6facf13689a76a720550f24dfe067dec350b2d46df15a2e0cd5f7dddc"
+    },
+    {
+      "name": "engine-vulnerabilities",
+      "exit_code": 0,
+      "sha256": "dead89cb7d5c63388010bf0c25cc375e6f69cb5a294ce7ff3c13d95e05119ead"
+    }
+  ],
+  "engine_source_modules_verified_inside_image": 33,
+  "scanner": "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb",
+  "vulnerability_database": {
+    "Version": 2,
+    "NextUpdate": "2026-11-27T13:14:47.38824689Z",
+    "UpdatedAt": "2026-11-26T13:14:47.38824716Z",
+    "DownloadedAt": "2026-11-26T14:34:47.725162701Z"
+  },
+  "preserved_attempts": [
+    {
+      "path": ".local-validation/production-audit-20261126",
+      "status": "failed",
+      "reason": "TLS tunnel/fixture handling; corrected negative-client isolation, TCP-only probe and explicit certificate extensions."
+    },
+    {
+      "path": ".local-validation/production-gke-20261126",
+      "status": "failed",
+      "reason": "Cloud harness requested zero operator replicas; schema correctly rejected it. Informational SDK stderr interrupted first cleanup; final run reused and removed the registry."
+    }
+  ],
+  "remaining_acceptance": [
+    "Authenticated GitHub CI, branch protection and signed/published final artifacts",
+    "AKS, current operator and assisted evacuation on managed clusters, full compatibility matrix",
+    "Multi-day control-plane soak, production traffic/SLO evidence and PostgreSQL server HA/recovery",
+    "Real provider payment sandbox, attributable invoice savings and independent security/legal acceptance",
+    "Full enterprise roadmap/form/schema coverage; runtime still has one active writer and bundled Redis is volatile"
+  ],
+  "source_sha256": {
+    ".env.example": "6b480f0f1a5ad75b98d556e83b2ae2d9ffe9ac566aa1c1323f4c21f067bec018",
+    ".github/workflows/ci.yml": "9382181fa194273e80d8bd270456c79b6ddd7d32b670ca1376d38edeee3aa069",
+    ".github/workflows/release.yml": "0f83ce80c91c544f875afb70f40a784fb59ea5f36656c02ad99013ba90574075",
+    ".github/workflows/supply-chain.yml": "b3820df0ddd6b98ca60094c16a9bf42c1d43c2a96fde335f2456be503eb0831a",
+    ".gitignore": "a9b36542dfdb3859db68b9e79384d85f9c80cab59976e1d1edfdef782f231bf8",
+    ".gitleaksignore": "b822c706f26b2cf602ddda89070eb5bc9180e293d772e5e120a07f08e18a4506",
+    "README.md": "59e141638a280e72982b396cd73f1bd7aa0379ef9a6cb15f18b5e2b94543c4d1",
+    "deploy/helm/kubecost-auto-hpa/templates/engine.yaml": "781856406b6df46ecb35e8decdd43abe147c81b272de82b20a2648f7a2122e17",
+    "deploy/helm/kubecost-auto-hpa/templates/operator.yaml": "8ce01e49f515376b8d3101be59a8584baab019b38ac3ddf4334e340ba27a873b",
+    "deploy/helm/kubecost-auto-hpa/templates/redis.yaml": "5478a05c527b431f3f345dba9a6a354633c53856a20aa6fb9e5ada057a1645d7",
+    "deploy/helm/kubecost-auto-hpa/values-production.yaml": "b900eab901c064f751ba086f7a05f836f0d62b0043cf6b7c1202caca0ee2b4f8",
+    "deploy/helm/kubecost-auto-hpa/values.schema.json": "6a9e9851b9a98a193ee7fc0f6d8ceeeeada1a805cd278c985fed12630b525507",
+    "deploy/helm/kubecost-auto-hpa/values.yaml": "1d3ae7114ee89a2ad56f032fba050ee2411a5332fff8cbb564c0fd05f4d0a0a0",
+    "deploy/terraform/README.md": "d712f8efa130363da53dd271b2432076ccfc570c4359452bca1dc0498a5d2bf2",
+    "deploy/terraform/main.tf": "e3f2ed6117d16b07e7fcbcb1022c00ff797cd237a2f1b4d2e5fbe46330cd50a6",
+    "deploy/terraform/tests/safe_defaults.tftest.hcl": "cfa40f3e97e1e34661fff6f98e4838c28a0cadeafbc3a0d4b8a93ccd2e492429",
+    "deploy/terraform/variables.tf": "a6e943880e48828e7a2460095467fa82dbbddfe68096b9015080143f0013e035",
+    "docker-compose.yml": "43246ce0922899e57d2925e2b05e0741afbc1b0b35da60bc97488e51056df958",
+    "engine/Dockerfile": "ac55d74a50bc6691515d83b6c3d9e233d32099362c49e7c0d4005b193874fd57",
+    "engine/kubecost_engine/bootstrap.py": "4491faa8799e5a4c2d4272c6383bd1e5d896415e33f8f9b4605e8c4fdcdede9a",
+    "engine/kubecost_engine/handoff_proxy.py": "7eba010f840d1b8f68e170028aee35fc5aedb0611f897125f0324ab844fb9f18",
+    "engine/kubecost_engine/server.py": "c0347f590b54104fb1807b7f69c86f74d856017fc8e75b2a21cf8dc84c774197",
+    "engine/tests/test_enterprise_api.py": "0fe75c6261cb1fea1e5dc708bc28beb3349f0dc9d6cb65a2f7173a25e74af862",
+    "engine/tests/test_handoff_proxy.py": "4054407d62556cdb46e51670681a2db162811118ff40a2408fd342c03c000355",
+    "engine/tests/test_http_boundaries.py": "fe484091a048b594b827feb0bc5c388806d36926b7a2a5e77a0eedf7888c2b4b",
+    "engine/tests/test_stripe_checkout.py": "d0ef004a0c48334112eef0388f7adccebc623fffe6af1976f124258b995194ad",
+    "hack/consolidate_node.py": "4fadf29ef1ca9c891a2913fcc940f7aca73aad53f69644628fbcf8dcbe8c34c4",
+    "hack/verify_enterprise.py": "d1890dc404fda6f3fa769fe539ea79bb460117f121d88719c4266b3c26383ffb",
+    "hack/verify_release_artifacts.py": "477624d63d7169134984d3f6d9e148b2a5974dda096db6dad770b63efd3c31d1",
+    "operator/internal/controller/integration_test.go": "b34f5b203f712ff993f24ce4fa1a64dfe32dd8864855d6455c3b7d279e8b5c98",
+    "operator/internal/rbaccheck/production_test.go": "1d9a68dddb863afaa3c4f8e0ab87728c0cf355de76371b65467df42f1f76f867",
+    "validation/test_compose_runtime.py": "f47d79ab3035ea17b793027c03d61438bdf9ee97c1bff03069786fbb8dd1c12a",
+    "validation/test_consolidation_node.py": "a148c2fe418e675b0538eaa19da94d4565aa6661f063a683c197831ff74c4ff5",
+    "validation/test_production_profile.py": "eeec656cb0b8a9e28a74920e9e00d30267ec8f3c3422434068739813513d00ad",
+    "validation/test_verification_runner.py": "22dd0c55e0e44a4417f913815b68c23bfaeb049ac28c4581cc5be8b9fd2671bf"
+  },
+  "evidence_sha256": {
+    ".local-validation/production-final-20261126/benchmarks.xml": "c57975772a5b04d40807b76b6662b4f4fe5202885e49d7e14f6a34c6f5539a6b",
+    ".local-validation/production-final-20261126/browser.xml": "1988435c7603c35e138bcb5e3d95cd97368d7f04af319c88a5088ab0b6ba6be0",
+    ".local-validation/production-final-20261126/compose.xml": "eda5a7811e3aef07596dfdcc774c7e9ae3e165a53a6200e8cd7e8efe5972b77a",
+    ".local-validation/production-final-20261126/operational.xml": "ac7f0807386d23d342a05cb910a38539fc01f53e6f2b1b88e7d17b0d9f35c68c",
+    ".local-validation/production-final-20261126/postgres-restore.xml": "337caf0b5edcd62b59182667cabbf2ee1e4c5874b081ff177d6cb3af11fc72ce",
+    ".local-validation/production-final-20261126/production-profile.xml": "015f77447283b022073637918085fabadbe52544a939977e54f4d11512b83d35",
+    ".local-validation/production-final-20261126/python.xml": "c7e7096b116952f01ab85cad601b8dba25c408e52e4540e1b26325ceacf4ae73",
+    ".local-validation/production-final-20261126/redis.xml": "af3a194e9166698dd632c93f930c96a8f39e0beab0c0ec5f6e2abc68763d3d9a",
+    ".local-validation/production-final-20261126/audit-collector-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-final-20261126/audit-collector.log": "9e34f9f13a5ec06b36a485d59b9402702b32953f8e1e8eeb604d280177a8a55f",
+    ".local-validation/production-final-20261126/benchmarks.log": "50dd9fea255de115743d9f3ce119d39b631e8b31875c609ada24fce9710de67e",
+    ".local-validation/production-final-20261126/browser.log": "1265aea377a16f27bfb7c363caff60ebbb2ca2124cc5bb31b8f6b889ec605d39",
+    ".local-validation/production-final-20261126/compose.log": "3dc2a50f7841d6953503e85355a4d43a4466c4f6c386723fc0801e71f035d753",
+    ".local-validation/production-final-20261126/go-integration.log": "92a12434879d28303f8d64923a0e81958972bef7fcea2c0ae37c333b0d68687f",
+    ".local-validation/production-final-20261126/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-final-20261126/go.log": "731b65f7e45ffb92c308b567f2f89c04fbdc690b2ee56043bd01d8db84ba6de2",
+    ".local-validation/production-final-20261126/helm-production.log": "3b88d886e6145d1435907f3072ae0c72d5c4d23ee1689781f223a85d9cc3116a",
+    ".local-validation/production-final-20261126/helm.log": "285533d171e2e30ebd1bb4f324271f24f56e13fe070a935ac381a9edf76eb063",
+    ".local-validation/production-final-20261126/javascript.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-final-20261126/lint.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    ".local-validation/production-final-20261126/operational.log": "e7a973840e930f22cd66c1fd1f11b45790694e6d41a76fafc352b18dc38e56f0",
+    ".local-validation/production-final-20261126/postgres-restore.log": "e87570df689fc0f7a7152b643106fae6a54e6a773c9cedbb267b9465570bc2fd",
+    ".local-validation/production-final-20261126/production-profile.log": "9920be379e1b3e11ae2cf62a2337c223b518e80fc55beeaaffcfac04258958dd",
+    ".local-validation/production-final-20261126/python.log": "4b01b8c9beae4f8ca545f804d91820190d4f526f57b7df32a20e3a2c981372bc",
+    ".local-validation/production-final-20261126/redis.log": "3179b10e42c92842ce1180245acecd2650c80a85eca5fa328b8fc51c9360247e",
+    ".local-validation/production-final-20261126/results.json": "9a2dd4dedf3962bf3587494634c9802a141c683f656b32449fa2702e7b2233e1",
+    ".local-validation/production-final-20261126/coverage.json": "334d170a36a7e2ec9d003b2b71bd5e106b34a37b9d57a3327c0e31e25736f422",
+    ".local-validation/production-final-20261126/production-profile/result.json": "c4586e2f077c9a2a6632cc70fc0d70fbef98cc776d41153134ea39b0fd5a01f5",
+    ".local-validation/production-images-20261126/engine.cdx.json": "eaffe0f6facf13689a76a720550f24dfe067dec350b2d46df15a2e0cd5f7dddc",
+    ".local-validation/production-images-20261126/engine.vulnerabilities.json": "dead89cb7d5c63388010bf0c25cc375e6f69cb5a294ce7ff3c13d95e05119ead",
+    ".local-validation/production-images-20261126/operator.cdx.json": "3ac72c4a941974fc9e148ca315f6227ed7c704d3f90effddf636dfe5585dcfbf",
+    ".local-validation/production-images-20261126/operator.vulnerabilities.json": "35d444bd01cbe162b866e80307c1fdb28059a8922e025496f74c6205452e0832",
+    ".local-validation/production-images-20261126/results.json": "1ae975b8985ddc209698c296e8d1cee99b2d2532accf4a6a2c7b61e11ec8f348",
+    ".local-validation/production-image-source-20261126.json": "412eeb35b2034ee25c8d195a7739aed4a7d20692cb28440796dd4f2a2b241808",
+    ".local-validation/production-terraform-20261126.json": "4ce603a6e58b0d85604003df647a506c8f242b5cb8b637bd36a127412ad14b96",
+    ".local-validation/terraform-audit-20261126/.terraform.lock.hcl": "b6f1a8b4859fcb809a30b52b25873ad3cda6edddcefcf0abc936fdd06c36974d",
+    ".local-validation/terraform-defaults-rendered-20261126.yaml": "1b1fcc66bceeace8bb4886af270def863f0fc9fb15034c29c265a6dd12b535ff",
+    ".local-validation/tools/terraform-1.14.0/verified-sha256.txt": "a412a4f899b806a791912d33b87cc64533f5e68d7b7a02135df0946deb72e463",
+    ".local-validation/production-actionlint-20261126.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".local-validation/production-gke-preflight-20261126.json": "d3a5386fb8f537838ff5703cb46c1f8c7608eec79c6f9cb696dc8868fa4348fe",
+    ".local-validation/production-gke-final-20261126/orchestration.json": "5dbb272b0e5d0a9afff9d45320cec71cef4287267c0dcc3df6df19e7d04f2416",
+    ".local-validation/production-gke-final-20261126/evidence/result.json": "94ae01a274f6598903464c184dd9e529e3cc3fd3a3e053c0ac0fc203cb5bfaa5",
+    ".local-validation/production-gke-final-20261126/evidence/rendered-engine.yaml": "1c18494e06f867334a8c083390b8446dfbc55693f2b6c544fed143fedd84f0e3",
+    ".local-validation/production-gke-final-20261126/gke.xml": "23b5ffe09b1e0ccc9bb71357c0f8e45dc938a2a68c7dafaa03c2690d4c8b085c",
+    ".local-validation/production-gke-20261126/orchestration.json": "5bfee2bd2fddfb56ed1e52fe8db2be8065e279a6c91dd4d27de85b0e23bfc6fa",
+    ".local-validation/production-gke-20261126/gke.xml": "19c4e1d2f5285cf2cdce2c856832064472c4873c6c81578df2bd94bda7277f91",
+    ".local-validation/production-audit-20261126/result.json": "1af21e41ca28be95eec3c6eb0d1908a8ceb6d76c0f56a0029a47388f19159a4b",
+    ".local-validation/production-audit-20261126.xml": "7c52218749839f8b89bbf91b322530a6aa67db047382836b1075e770ee01a7a2"
+  }
+}

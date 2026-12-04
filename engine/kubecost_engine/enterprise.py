@@ -12,8 +12,20 @@ import time
 import uuid
 
 from . import finops, optimization
+from .alerts import AlertPayload, get_alert_manager
 from .security import AuthorizationError, validate_identifier
+from .runtime_ha import create_ha_state_manager
 
+
+# Secret for signing consolidation snapshots (shared with operator)
+# Must be set via environment variable or generates a secure random default in dev
+import secrets
+_raw = os.environ.get("CONSOLIDATION_SIGNING_SECRET")
+if not _raw or not _raw.strip():
+    if os.environ.get("PRODUCTION_MODE") == "true":
+        raise RuntimeError("CONSOLIDATION_SIGNING_SECRET environment variable must be set in production")
+    _raw = secrets.token_hex(32)  # Dev fallback: secure random 256-bit
+CONSOLIDATION_SIGNING_SECRET = _raw.strip()
 
 PLANS = {
     "Starter": {
@@ -167,6 +179,21 @@ class EnterpriseService:
                 if ack and ack["observation"] == alert["last_observed_at"]:
                     alert["status"] = "acknowledged"
                     alert["acknowledged_by"] = ack["principal"]
+                # Queue for external webhook delivery
+                mgr = get_alert_manager()
+                if mgr:
+                    mgr.queue_alert(tenant, AlertPayload(
+                        id=alert["id"],
+                        tenant=tenant,
+                        cluster_id=alert["cluster_id"],
+                        workload=alert.get("workload"),
+                        severity=alert["severity"],
+                        status=alert["status"],
+                        reason=alert["reason"],
+                        last_observed_at=alert["last_observed_at"],
+                        ack_version=alert["ack_version"],
+                        acknowledged_by=alert.get("acknowledged_by"),
+                    ))
             return {**self._page(alerts, query), "evaluated_at": now, "source": "heartbeat_and_recent_recommendations"}
         if route == "usage":
             return self.usage(tenant)
@@ -208,6 +235,9 @@ class EnterpriseService:
         }.get(route)
         if kind:
             items = self.store.list_objects(tenant, kind)
+            if route == "consolidation/plans" and "id" in query:
+                object_id = validate_identifier(query["id"][0], "plan id")
+                items = [item for item in items if item["id"] == object_id]
             if kind in ("subscription", "license"):
                 for item in items:
                     if item.get("status") != "revoked" and item.get("claims", item).get("expires_at", 0) <= time.time():
@@ -256,6 +286,7 @@ class EnterpriseService:
             feature = (
                 payload.get("mode", "observe-only")
                 if route == "consolidation/plans"
+                else "assisted" if route == "consolidation/execution"
                 else "observe"
             )
             self.enforce_license(
@@ -388,6 +419,11 @@ class EnterpriseService:
 
             cluster = self._cluster(tenant, payload)
             mode = payload.get("mode", "observe-only")
+            strategy = payload.get("execution_strategy", "empty-only")
+            if strategy not in ("empty-only", "stateless-eviction"):
+                raise ValueError("invalid consolidation execution strategy")
+            if strategy == "stateless-eviction" and mode != "assisted":
+                raise ValueError("stateless eviction requires an assisted plan")
             if mode not in ("observe-only", "assisted", "automated"):
                 raise ValueError("invalid consolidation mode")
             if (
@@ -405,12 +441,13 @@ class EnterpriseService:
                     **result,
                     "cluster_id": cluster,
                     "mode": mode,
+                    "execution_strategy": strategy,
                     "status": "observed"
                     if mode == "observe-only"
                     else "pending_approval",
                     "requested_by": principal,
                     "expires_at": time.time() + 300,
-                    "savings_kind": "projected",
+                    "savings_kind": "estimated",
                     "execution_status": "not_dispatched",
                     "history": [],
                 },
@@ -432,10 +469,42 @@ class EnterpriseService:
             plan["history"].append(
                 {"decision": decision, "principal": principal, "timestamp": time.time()}
             )
-            # Approval is not execution. A live scheduling preflight and executor ACK are mandatory.
+            # A separate executor claims the approved candidate after its live preflight.
             return self.store.put_object(
                 tenant, "consolidation", plan["id"], plan, int(payload["version"])
             )
+        if route == "consolidation/execution":
+            plan = self._find(tenant, "consolidation", payload["id"])
+            node = validate_identifier(payload["node"], "node")
+            if plan["status"] != "approved" or plan["mode"] != "assisted" or node not in plan["nodes_can_drain"]:
+                raise ValueError("execution requires an approved assisted plan and a candidate node")
+            action = payload["action"]
+            state = plan["execution_status"]
+            if action == "claim":
+                if state != "not_dispatched" or plan["expires_at"] <= time.time():
+                    raise ValueError("plan cannot be claimed")
+                plan.update(execution_status="claimed", execution_node=node, executor=principal)
+            elif action in ("recovering", "recovered"):
+                allowed = ("claimed", "recovering") if action == "recovering" else ("recovering",)
+                if (state not in allowed or plan.get("execution_strategy") != "stateless-eviction"
+                        or plan.get("executor") != principal or plan.get("execution_node") != node):
+                    raise AuthorizationError("only the claiming executor can recover this eviction")
+                plan["execution_status"] = action
+            elif action in ("cordoned", "failed"):
+                if state != "claimed" or plan["executor"] != principal or plan["execution_node"] != node:
+                    raise AuthorizationError("only the claiming executor can report this node")
+                plan["execution_status"] = action
+            elif action == "execute":
+                if state != "claimed" or plan["executor"] != principal or plan["execution_node"] != node:
+                    raise AuthorizationError("only the claiming executor can execute")
+                # Sign snapshot for operator executor
+                snap_json = self._sign_consolidation_snapshot(node, plan)
+                plan["execution_snapshot"] = snap_json
+                plan["execution_status"] = "cordoned"
+            else:
+                raise ValueError("invalid execution action")
+            plan["history"].append({"execution": action, "node": node, "principal": principal, "timestamp": time.time()})
+            return self.store.put_object(tenant, "consolidation", plan["id"], plan, int(payload["version"]))
         raise KeyError(route)
 
     def _find(self, tenant, kind, object_id):
@@ -445,3 +514,22 @@ class EnterpriseService:
         if not matches:
             raise ValueError("object not found in organization")
         return matches[0]
+
+    def _sign_consolidation_snapshot(self, node: str, plan: dict) -> str:
+        """Sign snapshot with HMAC for operator verification."""
+        snap = {
+            "node_name": node,
+            "cluster_id": plan.get("cluster_id"),
+            "created_at": int(time.time()),
+            "node_uid": plan.get("node_uid"),
+        }
+        data = json.dumps({
+            "created_at": snap["created_at"],
+            "node_uid": snap["node_uid"],
+            "node_name": snap["node_name"],
+            "cluster_id": snap["cluster_id"],
+        }, separators=(",", ":")).encode()
+        h = hmac.new(CONSOLIDATION_SIGNING_SECRET.encode(), data, hashlib.sha256)
+        checksum = h.hexdigest()
+        snap["checksum"] = checksum
+        return json.dumps(snap, separators=(",", ":"))

@@ -18,6 +18,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	policyv1 "k8s.io/api/policy/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -111,6 +112,27 @@ func restrictedOperator(env *envtest.Environment, admin *rest.Config) (*envtest.
 func mkPod(t *testing.T, c client.Client, name, node string) {
 	t.Helper()
 	ctx := context.Background()
+	// Kubernetes 1.36 validates resize against the assigned Node at admission.
+	// envtest has no kubelet to register it or publish allocatable resources.
+	var assigned corev1.Node
+	if err := c.Get(ctx, client.ObjectKey{Name: node}, &assigned); apierrors.IsNotFound(err) {
+		assigned = corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: node, Labels: map[string]string{corev1.LabelOSStable: "linux"}}}
+		if err := c.Create(ctx, &assigned); err != nil {
+			t.Fatal(err)
+		}
+		assigned.Status.Capacity = corev1.ResourceList{
+			corev1.ResourceCPU: resource.MustParse("8"), corev1.ResourceMemory: resource.MustParse("32Gi"),
+			corev1.ResourcePods: resource.MustParse("110"),
+		}
+		assigned.Status.Allocatable = assigned.Status.Capacity.DeepCopy()
+		assigned.Status.NodeInfo.OperatingSystem = "linux"
+		assigned.Status.Conditions = []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}
+		if err := c.Status().Update(ctx, &assigned); err != nil {
+			t.Fatal(err)
+		}
+	} else if err != nil {
+		t.Fatal(err)
+	}
 	trueV := true
 	p := &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "shop", Labels: map[string]string{"app": "api"},
@@ -274,6 +296,19 @@ func TestRealAPIServer_MemoryGrowAndReplicaScale(t *testing.T) {
 	rs := p.Spec.Containers[0].Resources
 	if rs.Requests.Memory().Value() != 192<<20 || rs.Limits.Memory().Value() != 384<<20 || rs.Requests.Cpu().MilliValue() != 1000 {
 		t.Fatalf("requests=%v limits=%v", rs.Requests, rs.Limits)
+	}
+	version, err := cs.Discovery().ServerVersion()
+	must(err)
+	if actuator.DetectResizeCapability(version.Major, version.Minor, true).Minor >= 36 {
+		// Keep the new admission control active: an oversized request must fail
+		// and leave the previously accepted resources unchanged.
+		if _, err := r.Resize(ctx, &p, "app", actuator.Target{MemoryBytes: 64 << 30}); !apierrors.IsForbidden(err) {
+			t.Fatalf("resize beyond node allocatable must be forbidden: %v", err)
+		}
+		must(c.Get(ctx, client.ObjectKey{Namespace: "shop", Name: "api-1"}, &p))
+		if got := p.Spec.Containers[0].Resources.Requests.Memory().Value(); got != 192<<20 {
+			t.Fatalf("rejected resize changed memory requests to %d", got)
+		}
 	}
 
 	must(r.SetReplicas(ctx, "shop", "api", 5))

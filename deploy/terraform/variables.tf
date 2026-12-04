@@ -22,22 +22,36 @@ variable "chart_version" {
   description = "Version of the KubeCost Auto-HPA Helm OCI chart."
 }
 
+variable "chart_path" {
+  type        = string
+  default     = ""
+  description = "Optional local chart path; empty uses the published OCI chart and chart_version."
+}
+
 variable "dry_run" {
   type        = bool
-  default     = false
-  description = "Enable dry-run mode for zero-risk financial baseline evaluation."
+  default     = true
+  description = "Keep the operator in observe-only mode; false explicitly enables policy-gated workload changes."
 }
 
 variable "operator_replicas" {
   type        = number
   default     = 2
   description = "Number of operator controller replicas for high availability."
+  validation {
+    condition     = var.operator_replicas >= 1 && floor(var.operator_replicas) == var.operator_replicas
+    error_message = "operator_replicas must be a positive integer."
+  }
 }
 
 variable "engine_replicas" {
   type        = number
-  default     = 2
-  description = "Number of FastAPI cost engine replicas."
+  default     = 1
+  description = "Engine replicas; more than one requires a shared PostgreSQL Secret in Helm values."
+  validation {
+    condition     = var.engine_replicas >= 1 && floor(var.engine_replicas) == var.engine_replicas
+    error_message = "engine_replicas must be a positive integer."
+  }
 }
 
 variable "redis_enabled" {
@@ -48,7 +62,7 @@ variable "redis_enabled" {
 
 variable "service_monitor_enabled" {
   type        = bool
-  default     = true
+  default     = false
   description = "Enable Prometheus Operator ServiceMonitor for automatic metrics scraping."
 }
 

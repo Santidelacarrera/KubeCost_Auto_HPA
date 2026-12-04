@@ -1,0 +1,141 @@
+{
+  "scope": "Local validation of the working tree on 2026-11-28",
+  "production_ready": false,
+  "base_commit": "8283386dc6d9bced15c3cbeace53b1df67c4e7cd",
+  "source_sha256": {
+    "hack/control_plane_backup.py": "a6107ba34bc49790c6fd3ea9a0cbf905cc4db3bcac2be1fe39fc8f25095982e2",
+    "hack/redis_aof_copy.sh": "bfa7c686338dceb39fbf7d0559c280cc94fd9120b1f4044af84529192bf7d8c0",
+    "hack/release-dry-run.sh": "923501366427d065ea5b7c654d124d0336d07ccd0b993f8d19c3519e88a637af",
+    "hack/verify_release_artifacts.py": "23f020a3e855bd809745a88cf409225d8070fe82b8e2d9a8510679a965f12747",
+    "validation/test_backup.py": "323341b08bfe6d0415ca92de70f78d37f1de7a2af86d9a59bfa6e5e91e98b60b",
+    "validation/test_redis_durability.py": "7bf781b932b63b549690536285b1563bea4a34d536c876ec1a42bbd7c33e5695",
+    "validation/test_verification_runner.py": "faaadba5231cac454461845ee728c03abc0ea6372c77e0b0c7f273329ebb7971",
+    ".github/workflows/ci.yml": "c45a0e049983a66201eba2eef603e70fddb6445b475025d316c9a21077aefd26",
+    ".github/workflows/release.yml": "e6d96ce8f3412dc7c4ae17a1a7e2a9336bbbe5dd3893f557a6c789ea482b3702"
+  },
+  "pytest": {
+    "engine_browser_and_regressions": {
+      "tests": 297,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "junit_sha256": "7e38932284b666cad125b992dfa03ae558cea80aaad67f08b4e9881c0e923c49"
+    },
+    "sqlite_and_postgres": {
+      "tests": 11,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "junit_sha256": "72fadbdb6edc08ee64a9e6f22ed0abc440350c699b9e84dc02a5e16df54b0d43"
+    },
+    "redis_durability": {
+      "tests": 4,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "junit_sha256": "436ff29fd74df4ab981b8892190b0d53c50f022d12c959f182a7b81096b7d165"
+    },
+    "evidence_guards": {
+      "tests": 17,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "junit_sha256": "c27bd535ba023267178a422769ddae40e47f187aa353fd2de6992d3295de4139"
+    }
+  },
+  "distinct_pytest_cases": 303,
+  "images": [
+    {
+      "name": "operator",
+      "id": "sha256:2291e2ee8fc006895d0d19cab54357b8c33ccf3c5bdc74426af536f8dc52bef3",
+      "sbom_sha256": "1b755f1cd0abf2cd722797dc003808ce3e5d79d9a6b7c30506dd6c726f9da6b1",
+      "sbom_components": 73,
+      "scan_sha256": "f1eeb310d7df25c74e1ff8367a379d95f3f8e545fbf5703e2962ae1da5c9d776",
+      "targets": 2,
+      "packages": 71,
+      "fixable_high_or_critical": 0
+    },
+    {
+      "name": "engine",
+      "id": "sha256:231d3cd387cb3347d2b1d952a5f95b1f12d9d6450409d7e3d47a56ffdb8d8d6b",
+      "sbom_sha256": "d9fe323ae2c45dced71154a3e285938de7f00a252ee38c91d5fc69bbd5a589b3",
+      "sbom_components": 94,
+      "scan_sha256": "e3d4a94f32ea586a6388e3928e27fca73af6f6b09bd8997e7c82ecbf0e4b624c",
+      "targets": 2,
+      "packages": 93,
+      "fixable_high_or_critical": 0
+    },
+    {
+      "name": "redis",
+      "id": "sha256:38f66c706fbf2f8b08aa0b2282eb5f7c52c94c0af30a3e7d590775c228232768",
+      "sbom_sha256": "17da8696f3165c594f3213c9a92a4714cfa9b381ab0d751d720ef198e3d6b9dc",
+      "sbom_components": 21,
+      "scan_sha256": "b5ae2508861561fa03269b2d2601cab64c9713b858f4d2a4d7c97fb7474a56eb",
+      "targets": 1,
+      "packages": 20,
+      "fixable_high_or_critical": 0
+    }
+  ],
+  "trivy_db_updated_at": "2026-11-28T13:03:49.996234356Z",
+  "release_rehearsal": {
+    "tag_simulated": "v0.2.1-rc.local",
+    "packaged_chart_profile_images": [
+      "operator",
+      "engine",
+      "redis"
+    ],
+    "actionlint": "passed",
+    "shell_controls_with_simulated_registry_and_signer": [
+      {
+        "target": "image",
+        "scenario": "match",
+        "exit_code": 0,
+        "sign_or_verify_calls": 2
+      },
+      {
+        "target": "image",
+        "scenario": "tag changed",
+        "exit_code": 1,
+        "sign_or_verify_calls": 0
+      },
+      {
+        "target": "image",
+        "scenario": "bad digest",
+        "exit_code": 1,
+        "sign_or_verify_calls": 0
+      },
+      {
+        "target": "image",
+        "scenario": "verify failure",
+        "exit_code": 1,
+        "sign_or_verify_calls": 2
+      },
+      {
+        "target": "chart",
+        "scenario": "match",
+        "exit_code": 0,
+        "sign_or_verify_calls": 2
+      },
+      {
+        "target": "chart",
+        "scenario": "missing push digest",
+        "exit_code": 1,
+        "sign_or_verify_calls": 0
+      },
+      {
+        "target": "chart",
+        "scenario": "verify failure",
+        "exit_code": 1,
+        "sign_or_verify_calls": 2
+      }
+    ],
+    "published": false,
+    "keyless_signature_verified_in_github": false
+  },
+  "recovery": {
+    "redis": "Stopped source, independent AOF backup, original volume removed, exact absolute expiry and tenant quota verified on fresh volume. Post-snapshot writes absent.",
+    "sqlite": "Verified snapshot before replay of later revocations, refused a changed but structurally valid database, empty files and stale sidecars. Concurrent restores published one database.",
+    "linux": "SQLite file and directory fsync, revocation export, exclusive publication and symlink refusal verified in the local engine image."
+  },
+  "engine_coverage_percent": 87.37
+}

@@ -1,3 +1,4 @@
+{{- $serverCA := and .Values.tls.engine.secretName (not .Values.tls.engine.clientSecretName) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -12,10 +13,13 @@ spec:
       labels: {{- include "kch.selector" (dict "ctx" . "component" "operator") | nindent 8 }}
     spec:
       serviceAccountName: {{ include "kch.name" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
       - name: manager
-        image: "{{ .Values.operator.image.repository }}:{{ .Values.operator.image.tag | default .Chart.AppVersion }}"
+        image: {{ include "kch.releaseImage" (dict "ctx" . "ref" (printf "%s:%s" .Values.operator.image.repository (.Values.operator.image.tag | default .Chart.AppVersion))) | quote }}
         imagePullPolicy: {{ .Values.operator.image.pullPolicy }}
         args:
         {{- if .Values.operator.leaderElect }}
@@ -85,7 +89,7 @@ spec:
         securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
         {{- $auditTok := and .Values.operator.recommendationApplier.enabled .Values.operator.recommendationApplier.auditTokenSecret.name }}
         {{- $auditCA := and .Values.operator.recommendationApplier.enabled .Values.operator.recommendationApplier.auditCASecret.name }}
-        {{- if or .Values.tls.engine.secretName .Values.operator.extraVolumeMounts $auditTok $auditCA }}
+        {{- if or $serverCA .Values.tls.engine.clientSecretName .Values.operator.extraVolumeMounts $auditTok $auditCA }}
         volumeMounts:
         {{- if $auditTok }}
         - {name: audit-token, mountPath: /var/run/kubecost-audit, readOnly: true}
@@ -93,7 +97,7 @@ spec:
         {{- if $auditCA }}
         - {name: audit-ca, mountPath: /var/run/kubecost-audit-ca, readOnly: true}
         {{- end }}
-        {{- if .Values.tls.engine.secretName }}
+        {{- if $serverCA }}
         - {name: engine-server-tls, mountPath: /tls/engine-server, readOnly: true}
         {{- end }}
         {{- if .Values.tls.engine.clientSecretName }}
@@ -103,7 +107,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- end }}
-      {{- if or .Values.tls.engine.secretName .Values.operator.extraVolumes $auditTok $auditCA }}
+      {{- if or $serverCA .Values.tls.engine.clientSecretName .Values.operator.extraVolumes $auditTok $auditCA }}
       volumes:
       {{- if $auditTok }}
       - name: audit-token
@@ -117,8 +121,11 @@ spec:
           secretName: {{ .Values.operator.recommendationApplier.auditCASecret.name }}
           items: [{key: {{ .Values.operator.recommendationApplier.auditCASecret.key | default "ca.crt" }}, path: ca.crt}]
       {{- end }}
-      {{- if .Values.tls.engine.secretName }}
-      - {name: engine-server-tls, secret: {secretName: {{ .Values.tls.engine.secretName }}}}
+      {{- if $serverCA }}
+      - name: engine-server-tls
+        secret:
+          secretName: {{ .Values.tls.engine.secretName }}
+          items: [{key: ca.crt, path: ca.crt}]
       {{- end }}
       {{- if .Values.tls.engine.clientSecretName }}
       - {name: engine-client-tls, secret: {secretName: {{ .Values.tls.engine.clientSecretName }}}}

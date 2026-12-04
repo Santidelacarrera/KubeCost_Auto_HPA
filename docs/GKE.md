@@ -2,6 +2,20 @@
 
 **Status: validated partially. Pending validation for production.**
 
+The [2026-11-27 continuation](reports/2026-11-27_CONTINUIDAD_PRODUCCION.md)
+records the current three-image acceptance, including patched Redis, persistent
+quota/TTL recovery and a deliberately empty service credential. See its evidence
+summary for results, retries and temporary resource cleanup. This remains an
+isolated engine test and does not certify the current operator or sustained load.
+
+The [2026-11-26 production review](reports/2026-11-26_REVISION_PRODUCCION.md)
+also exercised the current Python engine in an isolated namespace on GKE 1.36.4:
+mTLS, bearer authentication, tenant isolation, Redis outage rejection and SQLite
+persistence after restart. It rendered only engine/Redis resources, started no
+additional operator and changed no existing CRDs or workloads. Temporary storage,
+namespace and the private test registry were removed. This does not validate the
+current operator, assisted evacuation, HA or a multi-day run on GKE.
+
 ## What was run on a real GKE cluster
 
 | What | Result | When / where |

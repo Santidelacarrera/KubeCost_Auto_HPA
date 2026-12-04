@@ -6,20 +6,49 @@ metadata:
   labels: {{- include "kch.labels" . | nindent 4 }}
 spec:
   replicas: 1
+  {{- if .Values.redis.persistence.enabled }}
+  strategy: {type: Recreate}
+  {{- end }}
   selector:
     matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "redis") | nindent 6 }}
   template:
     metadata:
       labels: {{- include "kch.selector" (dict "ctx" . "component" "redis") | nindent 8 }}
     spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
       containers:
       - name: redis
-        image: {{ .Values.redis.image }}
-        args: ["--save", "", "--appendonly", "no", "--maxmemory", {{ .Values.redis.maxmemory | quote }}, "--maxmemory-policy", "allkeys-lru"]
+        image: {{ include "kch.releaseImage" (dict "ctx" . "ref" (.Values.redis.image | default (printf "ghcr.io/santidelacarrera/kubecost-auto-hpa-redis:%s" .Chart.AppVersion))) | quote }}
+        args:
+        - --save
+        - ""
+        - --appendonly
+        - {{ ternary "yes" "no" .Values.redis.persistence.enabled | quote }}
+        {{- if .Values.redis.persistence.enabled }}
+        - --appendfsync
+        - {{ .Values.redis.persistence.appendFsync | quote }}
+        - --dir
+        - /data
+        {{- end }}
+        - --maxmemory
+        - {{ .Values.redis.maxmemory | quote }}
+        - --maxmemory-policy
+        - {{ .Values.redis.maxmemoryPolicy | quote }}
         ports: [{name: redis, containerPort: 6379}]
-        readinessProbe: {exec: {command: [redis-cli, ping]}}
-        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        startupProbe: {exec: {command: [redis-cli, ping]}, failureThreshold: 60, periodSeconds: 2, timeoutSeconds: 2}
+        readinessProbe: {exec: {command: [redis-cli, ping]}, periodSeconds: 5, timeoutSeconds: 2}
+        livenessProbe: {exec: {command: [redis-cli, ping]}, periodSeconds: 10, timeoutSeconds: 2}
+        resources: {{- toYaml .Values.redis.resources | nindent 10 }}
+        securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+        {{- if .Values.redis.persistence.enabled }}
+        volumeMounts: [{name: redis-data, mountPath: /data}]
+      volumes:
+      - name: redis-data
+        persistentVolumeClaim: {claimName: {{ include "kch.name" . }}-redis}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

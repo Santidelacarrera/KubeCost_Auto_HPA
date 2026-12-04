@@ -11,6 +11,19 @@ BASE = dict(cpu_millicores=1000, p99_ms=50, slo_p99_ms=200, rps=100,
             cpu_price_per_core_hour=0.04, mem_price_per_gib_hour=0.005, memory_gib=1)
 
 
+def test_production_readiness_detects_empty_bound_service_secret(monkeypatch):
+    from kubecost_engine import server
+
+    monkeypatch.setenv("KUBECOST_ENV", "production")
+    monkeypatch.setenv("ENGINE_TOKEN_TENANT_ID", "readiness-org")
+    monkeypatch.setenv("ENGINE_TOKEN", "   ")
+    monkeypatch.setenv("ENGINE_ADMIN_TOKEN", "separate-admin-does-not-replace-service-identity")
+    monkeypatch.setattr(server._rate_limiter, "check_redis", lambda: True)
+    assert server.readiness() == (503, {"status": "unavailable", "dependency": "engine_credential"})
+    monkeypatch.setenv("ENGINE_TOKEN", "configured-service-identity")
+    assert server.readiness() == (200, {"status": "ok"})
+
+
 def test_evaluate_shrink_and_cost():
     r = evaluate(BASE)
     assert r["action"] == "shrink" and r["cpu_millicores"] == 800
@@ -38,6 +51,12 @@ def test_budget_frozen_blocks_growth_only():
 def test_spot_flag():
     r = evaluate({**BASE, "spot": {"fault_tolerant": True, "replicas": 3, "has_pdb": True}})
     assert r["spot_eligible"] is True
+
+
+@pytest.mark.parametrize("spot", ["false", [], {"has_pdb": "false"}, {"stateful": 0}])
+def test_spot_requires_structured_safety_inputs(spot):
+    with pytest.raises(ValueError):
+        evaluate({**BASE, "spot": spot})
 
 
 def test_missing_field():
@@ -83,6 +102,26 @@ def _serve(monkeypatch=None):
     return srv, f"http://127.0.0.1:{srv.server_address[1]}"
 
 
+def test_readiness_fails_when_persistent_store_closes(monkeypatch, tmp_path):
+    from kubecost_engine import server
+    from kubecost_engine.saas import SaaSControlPlane
+
+    cp = SaaSControlPlane(str(tmp_path / "readiness.db"))
+    monkeypatch.setattr(server, "get_control_plane", lambda: cp)
+    srv, url = _serve()
+    try:
+        assert urllib.request.urlopen(url + "/readyz", timeout=5).status == 200
+        cp._store.close()
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(url + "/readyz", timeout=5)
+        assert error.value.code == 503
+        assert json.load(error.value)["dependency"] == "database"
+        assert urllib.request.urlopen(url + "/healthz", timeout=5).status == 200
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
 def test_bearer_token(monkeypatch):
     monkeypatch.setenv("ENGINE_TOKEN", "s3cret")
     srv, url = _serve()
@@ -90,11 +129,12 @@ def test_bearer_token(monkeypatch):
         def post(h):
             return urllib.request.Request(url + "/v1/evaluate", json.dumps(BASE).encode(),
                                           {"Content-Type": "application/json", **h})
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(post({}))
-        assert e.value.code == 401
-        with pytest.raises(urllib.error.HTTPError):
-            urllib.request.urlopen(post({"Authorization": "Bearer nope"}))
+        for _ in range(10):
+            for headers in ({}, {"Authorization": "Bearer nope"}):
+                with pytest.raises(urllib.error.HTTPError) as e:
+                    urllib.request.urlopen(post(headers), timeout=3)
+                assert e.value.code == 401
+                e.value.close()
         assert json.load(urllib.request.urlopen(post({"Authorization": "Bearer s3cret"})))["action"] == "shrink"
         assert urllib.request.urlopen(url + "/healthz").status == 200  # probes stay open
     finally:
@@ -124,7 +164,11 @@ def test_tls_and_mtls(monkeypatch, tmp_path):
     try:
         good = ssl.create_default_context(cafile=str(tmp_path / "ca.crt"))
         good.load_cert_chain(str(tmp_path / "client.crt"), str(tmp_path / "client.key"))
-        assert urllib.request.urlopen(url, context=good).status == 200
+        # A client that never completes its TLS handshake must not block accept.
+        import socket
+        with socket.create_connection(srv.server_address, timeout=3) as incomplete_tls:
+            incomplete_tls.sendall(b"\x16")
+            assert urllib.request.urlopen(url, context=good, timeout=3).status == 200
         no_cert = ssl.create_default_context(cafile=str(tmp_path / "ca.crt"))
         with pytest.raises(Exception):
             urllib.request.urlopen(url, context=no_cert).read()

@@ -33,27 +33,45 @@ func startEngine(t *testing.T) string {
 	t.Helper()
 	py, err := exec.LookPath("python3")
 	if err != nil {
-		t.Skip("python3 not available")
+		py, err = exec.LookPath("python")
+		if err != nil {
+			t.Fatal("integration tests require Python 3 on PATH (python3 or python)")
+		}
 	}
-	l, _ := net.Listen("tcp", "127.0.0.1:0")
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
 	port := l.Addr().(*net.TCPAddr).Port
 	l.Close()
 	abs, _ := filepath.Abs("../../../engine")
 	cmd := exec.Command(py, "-m", "kubecost_engine.server")
 	cmd.Env = append(os.Environ(), fmt.Sprintf("PORT=%d", port), "PYTHONPATH="+abs)
+	logPath := filepath.Join(t.TempDir(), "engine.log")
+	log, err := os.Create(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = log.Close() })
+	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
 	url := fmt.Sprintf("http://127.0.0.1:%d", port)
-	for i := 0; i < 100; i++ {
-		if r, err := http.Get(url + "/healthz"); err == nil {
+	client := &http.Client{Timeout: time.Second}
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		if r, err := client.Get(url + "/healthz"); err == nil {
 			r.Body.Close()
-			return url
+			if r.StatusCode == http.StatusOK {
+				return url
+			}
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	t.Fatal("engine did not start")
+	output, _ := os.ReadFile(logPath)
+	t.Fatalf("engine did not become healthy in 30 seconds:\n%s", output)
 	return ""
 }
 
