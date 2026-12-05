@@ -261,6 +261,10 @@ func (r *ConsolidationExecutorReconciler) executeEvacuation(ctx context.Context,
 	if timeout <= 0 {
 		timeout = 5 * time.Minute
 	}
+	poll := r.Drainer.PollInterval
+	if poll <= 0 {
+		poll = 2 * time.Second
+	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -292,7 +296,7 @@ func (r *ConsolidationExecutorReconciler) executeEvacuation(ctx context.Context,
 		select {
 		case <-ctx.Done():
 			return r.patchStatus(ctx, node, "failed", fmt.Sprintf("eviction timed out with %d pods blocked by PDB", len(pending)))
-		case <-time.After(2 * time.Second):
+		case <-time.After(poll):
 		}
 	}
 

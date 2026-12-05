@@ -175,12 +175,19 @@ func TestConsolidationExecutorCordonsNode(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Verify cordon through the Drainer's clientset (the Drainer writes there),
+	// and the status annotation through the controller-runtime fake client.
+	csNode, err := r.Clientset.CoreV1().Nodes().Get(context.Background(), "node-1", metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !csNode.Spec.Unschedulable {
+		t.Fatal("node not cordoned")
+	}
+
 	var got corev1.Node
 	if err := r.Get(context.Background(), types.NamespacedName{Name: "node-1"}, &got); err != nil {
 		t.Fatal(err)
-	}
-	if !got.Spec.Unschedulable {
-		t.Fatal("node not cordoned")
 	}
 	if got.Annotations[ConsolidationStatusAnnotation] != "cordoned" {
 		t.Fatalf("status not updated: %s", got.Annotations[ConsolidationStatusAnnotation])
@@ -356,11 +363,12 @@ func TestConsolidationExecutorRollsBackOnFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var got corev1.Node
-	if err := r.Get(context.Background(), types.NamespacedName{Name: "node-1"}, &got); err != nil {
+	// Uncordon goes through the Drainer's clientset.
+	csNode, err := r.Clientset.CoreV1().Nodes().Get(context.Background(), "node-1", metav1.GetOptions{})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Spec.Unschedulable {
+	if csNode.Spec.Unschedulable {
 		t.Fatal("node must be uncordoned on failure handling")
 	}
 }
@@ -389,4 +397,12 @@ func TestConsolidationExecutorVerifiesHMAC(t *testing.T) {
 	if r.verifySignature(plan) {
 		t.Fatal("invalid signature accepted")
 	}
+}
+
+// matchesFieldSelector checks if a field selector matches a value
+func matchesFieldSelector(selector string, key, value string) bool {
+	if selector == "" {
+		return true
+	}
+	return selector == fmt.Sprintf("%s=%s", key, value)
 }

@@ -1,0 +1,27 @@
+name: MVP Improvement Loop
+
+on:
+  schedule:
+    - cron: '0 */4 * * *'  # Every 4 hours
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - uses: actions/setup-go@v6
+        with: {go-version-file: operator/go.mod}
+      - run: pip install -e 'engine[dev,runtime]'
+      - name: Run MVP loop
+        run: python cron/mvp_loop.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mvp-loop-results
+          path: .local-validation/mvp-loop/*.json
