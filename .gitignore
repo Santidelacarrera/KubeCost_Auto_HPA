@@ -17,6 +17,10 @@ dist/
 engine/kubecost_engine/handoff_proxy.py
 engine/tests/test_handoff_proxy.py
 
+# Go build artifacts - large binaries not needed in repo
+operator/cmd.exe
+*.exe
+
 # Secrets and local access material: never commit (see docs/PILOT.md section 11)
 *token*.txt
 *.token
