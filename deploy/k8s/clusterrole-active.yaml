@@ -1,0 +1,37 @@
+# ClusterRole for ACTIVE mode (DRY_RUN=false) — opt-in only.
+#
+# Default pilot profile is deploy/k8s/clusterrole.yaml: read-only
+# (get, list, watch). Apply THIS file only after the customer explicitly
+# enables DRY_RUN=false with a valid license, and scope the binding to the
+# namespaces you authorize.
+#
+# Mutating verbs below are limited to exactly what the scaler needs:
+# - deployments/scale: replica changes (patch on the scale subresource)
+# - horizontalpodautoscalers: update the HPA the engine manages
+# Nothing else is mutated. Never bind this ClusterRole for a shadow pilot.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubecost-auto-hpa-engine-active
+  labels:
+    app.kubernetes.io/name: kubecost-auto-hpa
+    app.kubernetes.io/component: engine
+    app.kubernetes.io/policy: active-mode
+rules:
+# Scale subresource: the only way the engine changes replica counts.
+- apiGroups: ["apps"]
+  resources: ["deployments", "deployments/scale"]
+  verbs: ["get", "list", "watch", "patch", "update"]
+- apiGroups: ["autoscaling"]
+  resources: ["horizontalpodautoscalers"]
+  verbs: ["get", "list", "watch", "patch", "update"]
+# Read-only companions (same as pilot profile)
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods"]
+  verbs: ["list", "get"]
+- apiGroups: ["policy"]
+  resources: ["poddisruptionbudgets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["create", "patch"]

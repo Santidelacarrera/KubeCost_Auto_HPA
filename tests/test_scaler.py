@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import json
-import pytest
-from kubecost_auto_hpa.scaler import HPAHandler, ScaleResult, ScaleAction
+
+from kubecost_auto_hpa.scaler import HPAHandler, ScaleAction, ScaleResult
 
 
 class TestHPAHandler:

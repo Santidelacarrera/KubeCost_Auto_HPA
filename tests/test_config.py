@@ -1,8 +1,8 @@
 """Tests for the configuration module."""
 from __future__ import annotations
 
-import os
 import pytest
+
 from kubecost_auto_hpa.config import Config, load_config
 
 

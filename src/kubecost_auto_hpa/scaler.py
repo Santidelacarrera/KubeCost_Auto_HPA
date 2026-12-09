@@ -205,28 +205,32 @@ class HPAHandler:
         Returns:
             ScaleResult with updated status
         """
-        if result.action == ScaleAction.APPLY and result.dry_run and not self.dry_run:
-            # Only proceed in production mode
-            if result.old_replicas != result.new_replicas:
-                self._last_scale_time[self._get_key(result.namespace, result.deployment)] = time.time()
-                LOGGER.info(
-                    "scale_applied",
-                    extra={
-                        "namespace": result.namespace,
-                        "deployment": result.deployment,
-                        "replicas": result.new_replicas,
-                    },
-                )
-                return ScaleResult(
-                    namespace=result.namespace,
-                    deployment=result.deployment,
-                    action=ScaleAction.APPLY,
-                    old_replicas=result.old_replicas,
-                    new_replicas=result.new_replicas,
-                    dry_run=False,
-                    reason=f"Scaled {result.deployment} from {result.old_replicas} to {result.new_replicas}",
-                    timestamp=time.time(),
-                )
+        if (
+            result.action == ScaleAction.APPLY
+            and result.dry_run
+            and not self.dry_run
+            and result.old_replicas != result.new_replicas
+        ):
+            # Only reached in production mode for a real change
+            self._last_scale_time[self._get_key(result.namespace, result.deployment)] = time.time()
+            LOGGER.info(
+                "scale_applied",
+                extra={
+                    "namespace": result.namespace,
+                    "deployment": result.deployment,
+                    "replicas": result.new_replicas,
+                },
+            )
+            return ScaleResult(
+                namespace=result.namespace,
+                deployment=result.deployment,
+                action=ScaleAction.APPLY,
+                old_replicas=result.old_replicas,
+                new_replicas=result.new_replicas,
+                dry_run=False,
+                reason=f"Scaled {result.deployment} from {result.old_replicas} to {result.new_replicas}",
+                timestamp=time.time(),
+            )
 
         return result
 

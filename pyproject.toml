@@ -69,11 +69,25 @@ select = [
 ignore = [
     "E501",  # line too long (handled by formatter)
     "FBT001",  # boolean positional argument (acceptable in dev tools)
+    "FBT002",  # boolean default positional (dataclass-style init params)
     "S101",    # assert used in tests
+    "T201",    # print: intentional in CLI output
+    "PLR0913", # many params acceptable for config-style constructors
+    "PLR0917", # positional count, same as above
+    "PLR0912", # branch count acceptable in plan_scale dispatch
 ]
 
 [tool.ruff.lint.isort]
 known-first-party = ["kubecost_auto_hpa"]
+
+# Tests: magic numbers and fixture-heavy signatures are normal; keep the check
+# focused on real defects there. config/evaluators: PLR2004 flags the
+# validation bounds themselves (e.g. kp <= 10.0), which are the documented
+# contract, not magic values.
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR2004", "PLR0913", "PLR0915", "S105", "S106", "EM101", "EM102"]
+"src/kubecost_auto_hpa/config.py" = ["PLR2004", "EM102"]
+"src/kubecost_auto_hpa/evaluators.py" = ["PLR2004"]
 
 [tool.ruff.format]
 quote-style = "double"

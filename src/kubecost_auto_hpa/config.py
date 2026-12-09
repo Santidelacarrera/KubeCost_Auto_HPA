@@ -116,5 +116,6 @@ def load_config() -> Config:
     config = Config()
     issues = config.validate()
     if issues:
-        raise ValueError(f"Invalid configuration: {', '.join(issues)}")
+        detail = ", ".join(issues)
+        raise ValueError(f"Invalid configuration: {detail}")
     return config

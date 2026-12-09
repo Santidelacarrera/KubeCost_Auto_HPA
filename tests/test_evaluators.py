@@ -1,8 +1,7 @@
 """Tests for the evaluators module."""
 from __future__ import annotations
 
-import pytest
-from kubecost_auto_hpa.evaluators import CostEvaluator, CostEvaluation, EvaluationResult
+from kubecost_auto_hpa.evaluators import CostEvaluator, EvaluationResult
 
 
 class TestCostEvaluator:
