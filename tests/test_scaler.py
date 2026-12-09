@@ -32,7 +32,7 @@ class TestHPAHandler:
 
     def test_plan_scale_increase(self):
         """Test planning scale up."""
-        handler = HPAHandler(dry_run=True)
+        handler = HPAHandler(dry_run=True, max_scale_step=10)  # No step limiting
 
         result = handler.plan_scale(
             namespace="default",
@@ -57,12 +57,11 @@ class TestHPAHandler:
             current_replicas=5,
         )
 
-        # Should be clamped to min_replicas
         assert result.new_replicas == 3
 
     def test_plan_scale_respects_max_replicas(self):
         """Test that scale-up respects maximum replica bound."""
-        handler = HPAHandler(dry_run=True, max_replicas=10)
+        handler = HPAHandler(dry_run=True, max_replicas=10, max_scale_step=20)  # No step limiting
 
         result = handler.plan_scale(
             namespace="default",
@@ -71,7 +70,6 @@ class TestHPAHandler:
             current_replicas=5,
         )
 
-        # Should be clamped to max_replicas
         assert result.new_replicas == 10
 
     def test_format_output_json(self):
@@ -119,6 +117,7 @@ class TestScaleResult:
             new_replicas=10,
             dry_run=True,
             reason="Test reason",
+            timestamp=1234567890.0,
         )
 
         d = result.to_dict()
@@ -130,3 +129,4 @@ class TestScaleResult:
         assert d["new_replicas"] == 10
         assert d["dry_run"] is True
         assert d["reason"] == "Test reason"
+        assert "timestamp" in d

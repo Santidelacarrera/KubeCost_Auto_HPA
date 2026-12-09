@@ -1,6 +1,13 @@
 """KubeCost Auto-HPA - Cost-aware horizontal pod autoscaling for Kubernetes."""
 
-__version__ = "0.1.0"
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+
+__version__ = "0.1.1"
 __author__ = "Santidelacarrera"
 
 from kubecost_auto_hpa.config import Config, load_config
