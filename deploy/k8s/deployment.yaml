@@ -1,0 +1,73 @@
+# Deployment for kubecost-auto-hpa engine
+# Runs in observe-only mode by default (dry-run safety)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubecost-auto-hpa-engine
+  namespace: kubecost-system
+  labels:
+    app.kubernetes.io/name: kubecost-auto-hpa
+    app.kubernetes.io/component: engine
+    app.kubernetes.io/instance: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kubecost-auto-hpa
+      app.kubernetes.io/component: engine
+      app.kubernetes.io/instance: default
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kubecost-auto-hpa
+        app.kubernetes.io/component: engine
+        app.kubernetes.io/instance: default
+    spec:
+      serviceAccountName: kubecost-auto-hpa-engine
+      containers:
+      - name: engine
+        image: ghcr.io/santidelacarrera/kubecost-auto-hpa-engine:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        envFrom:
+        - configMapRef:
+            name: kubecost-auto-hpa-config
+        env:
+        # API endpoints (can be overridden via secrets/configmap)
+        - name: KUBECOST_URL
+          value: "http://kubecost.kubecost-system.svc:9003"
+        - name: PROMETHEUS_URL
+          value: "http://prometheus-monster:9090"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 2
+      # Security context for non-root execution
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+      # Termination grace period for graceful shutdown
+      terminationGracePeriodSeconds: 30

@@ -1,0 +1,36 @@
+# ClusterRole for kubecost-auto-hpa engine
+# Least-privilege read-only access for cost-aware HPA evaluation
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubecost-auto-hpa-engine-reader
+  labels:
+    app.kubernetes.io/name: kubecost-auto-hpa
+    app.kubernetes.io/component: engine
+rules:
+# Read metrics for utilization data
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods"]
+  verbs: ["list", "get"]
+# Read workload specs for replica counts
+- apiGroups: ["apps"]
+  resources: ["deployments", "statefulsets", "daemonsets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["autoscaling"]
+  resources: ["horizontalpodautoscalers"]
+  verbs: ["get", "list", "watch"]
+# Read HPA-related resources
+- apiGroups: ["autoscaling.k8s.io"]
+  resources: ["kubecostautoscalers", "kubecosthpas"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["autoscaling.k8s.io"]
+  resources: ["kubecosthpas/finalizers"]
+  verbs: ["update"]
+- apiGroups: ["policy"]
+  resources: ["poddisruptionbudgets"]
+  verbs: ["get", "list", "watch"]
+# Read events for observability
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["list", "get"]
+  scope: Namespaced

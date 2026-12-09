@@ -1,0 +1,22 @@
+# ConfigMap for kubecost-auto-hpa engine configuration
+# Set environment variables via ConfigMap and reference in Deployment
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubecost-auto-hpa-config
+  namespace: kubecost-system
+  labels:
+    app.kubernetes.io/name: kubecost-auto-hpa
+    app.kubernetes.io/component: engine
+data:
+  # Dry-run mode is enabled by default for safety
+  DRY_RUN: "true"
+  # Guardrails
+  MIN_REPLICAS: "1"
+  MAX_REPLICAS: "100"
+  COOLDOWN_SECONDS: "300"
+  MAX_SCALE_STEP: "4"
+  # Evaluation window in minutes
+  WINDOW_MINUTES: "60"
+  # Observe-only mode (default: true)
+  OBSERVE_ONLY: "true"

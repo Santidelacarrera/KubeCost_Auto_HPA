@@ -1,9 +1,12 @@
 __pycache__/
 *.egg-info/
 .pytest_cache/
-operator/bin/
+.mypy_cache/
+.ruff_cache/
+.venv/
 build/
 dist/
+.operator/bin/
 
 # Environment files and secrets: never commit
 .env
