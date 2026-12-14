@@ -9,8 +9,12 @@ Implements CAST AI parity for autonomous node consolidation:
 - Interruption recovery: restore from previous snapshot
 - Rollback: restore capacity, no "resurrect same Pod"
 
-This is a pure Python implementation that can be used by the Go operator
-via the REST API or as a standalone executor.
+This module is a pure, in-memory model of the executor's state machine: it
+builds, signs and verifies plans and simulates each step. It makes no
+Kubernetes API calls (it never cordons, evicts or deletes anything), and the
+engine server does not import it. The engine's /v1/consolidation/* routes only
+record plan approval and execution state; the actual cordon/evict code lives in
+the Go operator and is not enabled by any default install.
 """
 
 from __future__ import annotations
@@ -391,15 +395,12 @@ class ConsolidationExecutor:
         node_name: str,
         verify_snapshot: Optional[SnapshotSignature] = None,
     ) -> ConsolidationResult:
-        """Execute the consolidation plan for a specific node.
+        """Simulate the consolidation plan for a specific node.
 
-        This is the main entry point for execution. It performs:
-        1. Signature verification
-        2. Lease acquisition
-        3. Predrive safety checks
-        4. Cordon
-        5. Eviction
-        6. Completion recording
+        Verifies the snapshot signature, takes the in-process lease and checks
+        the eviction limit, then reports the step that would come next
+        (``action="cordon"``). No Kubernetes call is made: cordon and eviction
+        are not performed here.
         """
         # Verify snapshot integrity
         if verify_snapshot:
@@ -464,7 +465,7 @@ class ConsolidationExecutor:
         node_name: str,
         pods_to_evict: List[Dict[str, Any]],
     ) -> ConsolidationResult:
-        """Execute the actual pod eviction for a consolidated node."""
+        """Record the evacuation step for a node (simulation: evicts nothing)."""
         if not self.verify_lease(plan.lease_key):
             return ConsolidationResult(
                 success=False,
@@ -489,7 +490,7 @@ class ConsolidationExecutor:
         reason: str,
         snapshot: Optional[NodeSnapshot] = None,
     ) -> ConsolidationResult:
-        """Rollback a failed consolidation. Restores node capacity."""
+        """Record a rollback for a failed consolidation (simulation: changes no node)."""
         if snapshot is None:
             if node_name in plan.snapshot_signatures:
                 snapshot = plan.snapshot_signatures[node_name].snapshot
@@ -661,9 +662,10 @@ def execute_consolidation(
     hmac_secret: str,
     current_node_state: Optional[Dict[str, Any]] = None,
 ) -> ConsolidationResult:
-    """Execute consolidation for a specific node in the plan.
+    """Simulate consolidation for a specific node in the plan.
 
-    This is the main entry point called by the operator's execution layer.
+    Thin wrapper around ``ConsolidationExecutor.execute_drain``; it makes no
+    Kubernetes API calls and nothing in the engine server calls it.
     """
     executor = ConsolidationExecutor(hmac_secret=hmac_secret)
     verify_snapshot = plan.snapshot_signatures.get(node_name)
