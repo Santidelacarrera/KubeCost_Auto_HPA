@@ -19,11 +19,11 @@
         }
       },
       "features": [
-        "Autonomous Downscale Stabilization (Zero Outages)",
-        "Spot Instance Cost-Bidding Engine",
-        "Multi-Cluster Web Console (Neo Kinpaku UI)",
-        "Slack & PagerDuty Webhook Integrations",
-        "Standard SLA (Business Hours Email Support)"
+        "Observe-only rightsizing recommendations with the evidence behind each one (Beta)",
+        "Assisted apply with a human approval and automatic rollback (supervised pilot)",
+        "Opt-in Spot interruption drain (experimental; never deletes nodes)",
+        "Alert delivery to Slack, PagerDuty or a generic webhook from the engine API",
+        "Email support in business hours (no SLA)"
       ]
     },
     "enterprise": {
@@ -44,11 +44,10 @@
       },
       "features": [
         "Everything in Growth Tier",
-        "Air-Gapped & Sovereign Private Registry Deployment",
-        "SAML 2.0 / Okta / Azure AD Single Sign-On",
-        "Custom Downscale Anomaly Guards & Financial Budgets",
-        "Dedicated FinOps Solutions Architect & 24/7/365 Phone SLA",
-        "SOC 2 Type II Audit Packet & Signed GDPR/CCPA DPA"
+        "Self-hosted install from your own private registry",
+        "Budgets and cost-deviation alerts (experimental)",
+        "Multi-cluster read-only fleet report",
+        "Extended support hours and a hands-on rightsizing review, agreed per contract (no 24/7, no SLA)"
       ]
     }
   }

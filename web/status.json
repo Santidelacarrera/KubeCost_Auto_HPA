@@ -1,7 +1,7 @@
 {
   "_about": "Facts taken from the repository's recorded evidence (docs/LAB.md, docs/STATUS.md). This file is the only non-sample data source of the console when no engine is connected. Edit it only together with the evidence it cites.",
   "as_of": "2026-11-16",
-  "release": "v0.2.0",
+  "release": "chart 0.2.0 (no published release)",
   "maturity": "Beta",
   "maturity_note": "Observe-only use is supported. Applying changes is for a supervised pilot. Not validated for unattended production.",
   "modes": [

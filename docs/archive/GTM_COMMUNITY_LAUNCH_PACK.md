@@ -1,3 +1,5 @@
+> Archived draft: contains claims not backed by the code; see [docs/STATUS.md](../STATUS.md).
+
 # KubeCost Auto-HPA: Go-To-Market & Community Launch Pack
 
 <!-- status-notice -->
@@ -5,7 +7,7 @@
 > measured. Its percentages, savings, ROI, payback times, support levels and comparisons with other products are models,
 > targets or assumptions: none was measured on a customer cluster or confirmed against an invoice, and no benchmark against
 > any competitor has been run. AWS is out of scope and is not a supported integration. What is verified is in
-> [STATUS.md](STATUS.md); the commercial model is in [COMMERCIAL.md](COMMERCIAL.md). Do not send this to a prospect as it is.
+> [STATUS.md](../STATUS.md); the commercial model is in [COMMERCIAL.md](../COMMERCIAL.md). Do not send this to a prospect as it is.
 
 **Objective:** Maximum developer awareness, technical credibility, and pipeline generation across the global DevOps and FinOps community within 72 hours of launch.  
 **Target Audiences:** Platform Engineers, Site Reliability Engineers (SRE), Heads of DevOps, FinOps Practitioners, VPs of Infrastructure.
@@ -151,4 +153,4 @@ Would love to hear how your teams are integrating FinOps policies directly into 
 | **Day 1 (10:00 EST)** | Launch on Product Hunt; send notification to internal and partner networks. | Founder | Top 5 Product of the Day |
 | **Day 2 (09:00 EST)** | Post technical deep dive to `r/kubernetes` and `r/devops`. | SRE Lead | 150+ upvotes, 40+ comments |
 | **Day 3 (11:00 EST)** | Post announcement to FinOps Foundation and CNCF Slack channels. | FinOps Advocate | 25+ demo requests |
-| **Day 4-7** | Execute Outbound Sales Cadence (see `docs/SALES_OUTREACH_PLAYBOOK.md`) to inbound leads. | Head of Sales | 5 Design Partner POCs scheduled |
+| **Day 4-7** | Execute Outbound Sales Cadence (see `docs/archive/SALES_OUTREACH_PLAYBOOK.md`) to inbound leads. | Head of Sales | 5 Design Partner POCs scheduled |

@@ -1,16 +1,33 @@
 'use strict';
 const byId = id => document.getElementById(id);
 let credential = '', tenant = '', base = '', view = 'overview', offset = 0, nextOffset = null, rows = [], requestGeneration = 0, sessionGeneration = 0;
-byId('api').value = location.protocol.startsWith('http') ? location.origin : 'http://127.0.0.1:8000';
+// On the public static site (GitHub Pages) there is no engine at the page's origin: leave the field for the user.
+byId('api').value = location.protocol.startsWith('http') && !location.hostname.endsWith('github.io') ? location.origin : '';
+// Answers the engine computes from built-in example inputs (header X-KubeCost-Data-Source: sample, body data_source
+// starting with "sample", or evidence_kind model_or_simulation) are remembered here so the UI can label them.
+const sampleAnswers = new WeakSet();
+function isSample(data){ return typeof data === 'object' && data !== null && sampleAnswers.has(data); }
+function notice(message=''){byId('data-notice').textContent=message;byId('data-notice').hidden=!message;}
 const titles = {alerts:'Alertas observadas',users:'Usuarios de la organización','predictions/backtests':'Evaluación temporal',overview:'Clústeres',rightsizing:'Recomendaciones',predictions:'Predicciones','consolidation/plans':'Planes de consolidación','finops/costs':'Costos importados','finops/reconciliations':'Conciliaciones','audit/decisions':'Auditoría',licenses:'Historial de licencias',plans:'Planes propuestos'};
 function error(message=''){byId('error').textContent=message;byId('error').hidden=!message;}
 async function api(path, payload){
   if(!credential) throw new Error('Conecta la API con una credencial.');
   const url=new URL(base+'/v1/'+path);url.searchParams.set('client_id',tenant);
   if(payload===undefined){url.searchParams.set('offset',offset);url.searchParams.set('limit',50);}
-  const response=await fetch(url,{method:payload===undefined?'GET':'POST',headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},body:payload===undefined?undefined:JSON.stringify({...payload,client_id:tenant}),signal:AbortSignal.timeout(15000)});
-  const data=await response.json();
-  if(!response.ok) throw new Error(`${response.status}: ${data.error||'La operación falló'}`);
+  let response;
+  try{
+    response=await fetch(url,{method:payload===undefined?'GET':'POST',headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},body:payload===undefined?undefined:JSON.stringify({...payload,client_id:tenant}),signal:AbortSignal.timeout(15000)});
+  }catch(e){
+    if(e.name==='TimeoutError'||e.name==='AbortError') throw new Error('La API no respondió en 15 s.');
+    throw new Error('No se pudo contactar la API ('+base+'). Revisa la dirección, CORS y el certificado TLS.');
+  }
+  const text=await response.text();
+  let data;
+  try{ data=text?JSON.parse(text):{}; }
+  catch{ throw new Error(`${response.status}: la respuesta no es JSON. ¿La dirección apunta al motor de la API?`); }
+  if(!response.ok) throw new Error(`${response.status}: ${(data&&data.error)||'La operación falló'}`);
+  if(data && typeof data==='object' && (response.headers.get('X-KubeCost-Data-Source')==='sample'
+      || String(data.data_source||'').startsWith('sample') || data.evidence_kind==='model_or_simulation')) sampleAnswers.add(data);
   return data;
 }
 function rowAction(button, path, payload){
@@ -87,6 +104,12 @@ async function refresh(){
     if(generation!==requestGeneration)return;
     rows=data.items||data.groups||data.decisions||(data.plans?Object.entries(data.plans).map(([name,limits])=>({name,...limits})):[]);
     nextOffset=data.next_offset??null;
+    const notes=[];
+    if(isSample(data)) notes.push('DATOS DE EJEMPLO: esta respuesta se calcula con entradas de ejemplo integradas; no es una medición de tu clúster ni una factura.');
+    if(data.pricing_status==='proposal_no_live_charges') notes.push('Planes propuestos: precios indicativos, sin cobros reales.');
+    if(view==='finops/costs') notes.push('Costos importados de tus exportaciones. Ningún ahorro está conciliado con una factura.');
+    if(view==='alerts' && data.source) notes.push('Alertas calculadas a partir de latidos y recomendaciones recientes ('+data.source+').');
+    notice(notes.join(' '));
     byId('view-title').textContent=titles[view];
     byId('page-label').textContent=rows.length ? `${offset+1}–${offset+rows.length} · ${data.total??rows.length} registros` : 'Sin resultados';
     byId('previous').disabled=offset===0;byId('next').disabled=nextOffset===null;
@@ -101,7 +124,7 @@ async function refresh(){
 function resetSession(){
   sessionGeneration++;
   requestGeneration++;
-  credential='';tenant='';base='';rows=[];offset=0;nextOffset=null;view='overview';
+  credential='';tenant='';base='';rows=[];offset=0;nextOffset=null;view='overview';notice();
   for(const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-current',String(b.dataset.view===view));
   byId('filter').value='';
   byId('view-title').textContent=titles[view];
@@ -121,7 +144,9 @@ byId('connect-form').addEventListener('submit',async event=>{
   byId('credential').value='';
   resetSession();
   try{
-    const url=new URL(byId('api').value);
+    if(!byId('api').value.trim())throw new Error('Indica la dirección de tu motor de la API (por ejemplo http://127.0.0.1:8000).');
+    if(!byId('tenant').value.trim())throw new Error('Indica la organización.');
+    const url=new URL(byId('api').value.trim());
     if(url.protocol!=='https:' && !(url.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(url.hostname)))throw new Error('La API remota requiere HTTPS.');
     if(url.username||url.password||url.search||url.hash)throw new Error('Usa una URL de API sin credenciales ni parámetros.');
     base=url.href.replace(/\/$/,'');tenant=byId('tenant').value.trim();credential=suppliedCredential;
@@ -235,7 +260,7 @@ byId('operation-form').addEventListener('submit', async event => {
       }
       byId('operation-status').textContent = `Stripe · ${result.livemode ? 'Producción' : 'Prueba'} · ${result.status}`;
     }else{
-      byId('operation-status').textContent = JSON.stringify(result, null, 2);
+      byId('operation-status').textContent = (isSample(result) ? 'DATOS DE EJEMPLO (no es una medición ni una factura)\n' : '') + JSON.stringify(result, null, 2);
     }
     await refresh();
   }catch(e){
@@ -320,5 +345,5 @@ byId('admin-form').addEventListener('submit',async event=>{
   if(byId('admin-action').value==='users/update' && !['display_name','role','status'].some(name=>name in payload)){
     byId('admin-status').textContent='Selecciona al menos un cambio.';button.disabled=false;return;
   }
-  try{const result=await api(byId('admin-action').value,payload);if(generation!==sessionGeneration)return;byId('admin-status').textContent=result.api_key?'Guarda la credencial: se muestra una sola vez.':'Operación completada';byId('admin-result').textContent=JSON.stringify(result,null,2);await refresh();}catch(e){if(generation===sessionGeneration)byId('admin-status').textContent=e.message;}finally{if(generation===sessionGeneration)button.disabled=false;}
+  try{const result=await api(byId('admin-action').value,payload);if(generation!==sessionGeneration)return;byId('admin-status').textContent=result.api_key?'Guarda la credencial: se muestra una sola vez.':(isSample(result)?'Operación completada (datos de ejemplo)':'Operación completada');byId('admin-result').textContent=JSON.stringify(result,null,2);await refresh();}catch(e){if(generation===sessionGeneration)byId('admin-status').textContent=e.message;}finally{if(generation===sessionGeneration)button.disabled=false;}
 });

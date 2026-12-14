@@ -1,3 +1,5 @@
+> Archived draft: contains claims not backed by the code; see [docs/STATUS.md](../STATUS.md).
+
 # KubeCost Auto-HPA: Spin-Off Strategy & Business Plan
 
 <!-- status-notice -->
@@ -5,7 +7,7 @@
 > measured. Its percentages, savings, ROI, payback times, support levels and comparisons with other products are models,
 > targets or assumptions: none was measured on a customer cluster or confirmed against an invoice, and no benchmark against
 > any competitor has been run. AWS is out of scope and is not a supported integration. What is verified is in
-> [STATUS.md](STATUS.md); the commercial model is in [COMMERCIAL.md](COMMERCIAL.md). Do not send this to a prospect as it is.
+> [STATUS.md](../STATUS.md); the commercial model is in [COMMERCIAL.md](../COMMERCIAL.md). Do not send this to a prospect as it is.
 
 **Entity Name (Proposed):** AutoFinOps Technologies, Inc. (dba KubeCost Auto-HPA)  
 **Corporate Form:** Delaware C-Corporation  
@@ -192,7 +194,7 @@ flowchart TD
 2. **Banking & Treasury:** Setup Mercury / Brex bank account with Stripe direct deposits.
 3. **Domain & Brand Transition:** Register `autofinops.io` or `kubecost-autohpa.com`, pointed to the Impeccable front-end console.
 4. **Stripe Billing Automation:** Run `python scripts/setup_stripe_billing.py --env live` to generate customer portal and checkout links.
-5. **Security Attestation:** Generate SOC 2 Type I readiness roadmap using our existing `docs/ENTERPRISE_SECURITY_WHITE_PAPER.md` and `docs/DATA_PROTECTION_AND_PRIVACY_COMPLIANCE.md`.
+5. **Security Attestation:** Generate SOC 2 Type I readiness roadmap using our existing `docs/archive/ENTERPRISE_SECURITY_WHITE_PAPER.md` and `docs/DATA_PROTECTION_AND_PRIVACY_COMPLIANCE.md`.
 
 ---
 

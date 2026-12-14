@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KubeCost Auto-HPA // Enterprise Console</title>
+  <title>KubeCost Auto-HPA // Historical simulation (sample data)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles/impeccable-kit.css">
   <style>
     :root {
-      /* Cast AI Inspired Design System — Deep Midnight, Electric Blue & Luminous Cyan */
+      /* Design system — Deep Midnight, Electric Blue & Luminous Cyan */
       --ks-kinpaku: #00E5FF;
       --ks-kinpaku-vivid: #38BDF8;
       --ks-kinpaku-pale: #BAE6FD;
@@ -27,7 +27,7 @@
 
       --ks-vermilion: #EF4444;
 
-      /* Cast AI Multi-Layered Midnight Slate Canvas */
+      /* Midnight slate canvas */
       --ks-lacquer-black: #060913;
       --ks-lacquer-deep: #04070F;
       --ks-raised-lacquer: #0B1221;
@@ -66,7 +66,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Top Console Navigation Bar (Cast AI Glassmorphic Header) */
+    /* Top Console Navigation Bar (glass header) */
     header.console-header {
       background: rgba(4, 7, 15, 0.85);
       backdrop-filter: blur(16px);
@@ -324,7 +324,7 @@
       gap: 1rem;
     }
 
-    /* Cast AI Electric Blue -> Cyan Primary Action & Secondary Instrument Buttons */
+    /* Electric blue -> Cyan Primary Action & Secondary Instrument Buttons */
     .btn-kinpaku {
       background: linear-gradient(135deg, #2563EB 0%, #0284C7 55%, #00E5FF 100%);
       color: #FFFFFF;
@@ -707,7 +707,7 @@
       margin-top: 0.5rem;
     }
 
-    /* ScaleOps Parity: Node Bin-Packing & Consolidation Heatmap */
+    /* Node Bin-Packing & Consolidation Heatmap */
     .binpack-section {
       display: grid;
       grid-template-columns: repeat(12, 1fr);
@@ -840,7 +840,7 @@
         <span class="engine-dot" id="engine-dot"></span>
         <span id="engine-label">PROBING ENGINE...</span>
       </div>
-      <div class="airgap-pill">100% AIR-GAPPED // ZERO EGRESS</div>
+      <div class="airgap-pill">SAMPLE DATA // SIMULATION</div>
       <button class="btn-instrument" onclick="window.print()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
         Export PDF Report
@@ -849,7 +849,7 @@
     </div>
   </header>
 
-  <!-- Cast AI Inspired SaaS Sub-Navigation & Live Savings Efficiency Strip -->
+  <!-- Sub-navigation and sample-figure strip -->
   <div style="background: rgba(11, 18, 33, 0.92); border-bottom: 1px solid rgba(56, 189, 248, 0.16); padding: 0.65rem 2.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
     <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
       <span style="font-family: var(--ks-mono); font-size: 0.7rem; color: #00E5FF; background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.3); padding: 3px 9px; border-radius: 999px; font-weight: 600;">
@@ -889,9 +889,9 @@
     <div class="sim-alert" id="sim-alert">
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <span style="color: var(--ks-kinpaku); font-weight: 700;">[SIMULATION IN PROGRESS]</span>
-        <span>Injecting 500 concurrent synthetic users into cluster workloads...</span>
+        <span>Simulating 500 synthetic users in this page (no cluster is touched)...</span>
       </div>
-      <span class="patina-tag">In-Place Scaling: ACTIVE</span>
+      <span class="patina-tag">Simulated</span>
     </div>
 
     <!-- Fleet KPIs Bento Grid -->
@@ -902,27 +902,27 @@
           <span class="accent-num">120 NODES</span>
         </div>
         <div class="metric-value">$312,400<span style="font-size: 1.25rem; color: var(--ks-text-muted);"> / yr</span></div>
-        <div class="metric-sub">Across 14 production Kubernetes deployments</div>
+        <div class="metric-sub">Sample fleet: 14 illustrative deployments</div>
       </div>
 
       <div class="tile tile-span-4">
         <div class="tile-eyebrow">
           <span>Cloud Reduction (sample)</span>
-          <span class="patina-tag">-34.8% NET SAVINGS</span>
+          <span class="patina-tag">SAMPLE FIGURE</span>
         </div>
         <div class="metric-value patina" id="kpi-savings">-$108,720<span style="font-size: 1.25rem; color: var(--ks-text-muted);"> / yr</span></div>
         <div class="metric-sub">
-          <span style="color: var(--ks-patina); font-weight: 600;">3.8x Annualized ROI</span> • 12.4 Days Payback
+          <span style="color: var(--ks-patina); font-weight: 600;">Illustrative only</span> • measured so far: 0.067 and 0.096 USD/h on test clusters
         </div>
       </div>
 
       <div class="tile tile-span-4">
         <div class="tile-eyebrow">
-          <span>P99 Latency SLO Compliance</span>
-          <span class="patina-tag">100% HEALTHY</span>
+          <span>P99 Latency SLO Compliance (sample)</span>
+          <span class="patina-tag">SAMPLE</span>
         </div>
         <div class="metric-value patina" id="kpi-sla">100.0%</div>
-        <div class="metric-sub">0 SLA breaches • 0 restart thrashing events</div>
+        <div class="metric-sub">Illustrative figure, not a measurement</div>
       </div>
     </div>
 
@@ -930,11 +930,11 @@
     <div class="control-strip">
       <div class="strip-label">
         <div class="strip-title">
-          <span>Fleet Autonomous Scaling Mode</span>
-          <span class="badge-status active" id="mode-badge">LIVE ACTUATION ENABLED</span>
+          <span>Simulated Actuation Mode</span>
+          <span class="badge-status active" id="mode-badge">SIMULATED ACTUATION</span>
         </div>
         <div class="strip-desc">
-          When active, the operator resizes pod cgroups in-place and adjusts replicas. Toggle to shadow mode (dryRun) for non-invasive audit.
+          Simulation only. The real operator starts in observe-only mode and writes nothing until you enable a policy and approve a change.
         </div>
       </div>
 
@@ -943,7 +943,7 @@
           <div class="hw-toggle on" id="dryrun-toggle">
             <div class="hw-toggle-thumb"></div>
           </div>
-          <span style="font-family: var(--ks-mono); font-size: 0.75rem;" id="toggle-label">ACTUATION: LIVE</span>
+          <span style="font-family: var(--ks-mono); font-size: 0.75rem;" id="toggle-label">ACTUATION: SIMULATED</span>
         </div>
 
         <button class="btn-kinpaku" onclick="trigger500UserSimulation()">
@@ -958,10 +958,10 @@
       <div class="table-header-bar">
         <div class="table-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-          Active Workloads Managed by KubeCost Auto-HPA
+          Sample Workloads (illustrative)
         </div>
         <div style="font-family: var(--ks-mono); font-size: 0.75rem; color: var(--ks-text-muted);">
-          4 Workloads Active • Sub-50ms Reconciliation Loop
+          4 sample workloads
         </div>
       </div>
 
@@ -1038,7 +1038,7 @@
       </table>
     </div>
 
-    <!-- ScaleOps Parity: Node Bin-Packing & Consolidation Heatmap -->
+    <!-- Node Bin-Packing & Consolidation Heatmap -->
     <div class="table-container">
       <div class="table-header-bar">
         <div>
@@ -1052,7 +1052,7 @@
         </div>
         <button class="btn-kinpaku" id="btn-binpack" onclick="executeBinPackingConsolidation()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-          Execute Consolidation (Drain 2 Nodes)
+          Simulate Consolidation Plan (2 candidate nodes)
         </button>
       </div>
 
@@ -1125,15 +1125,15 @@
       </div>
     </div>
 
-    <!-- ScaleOps Parity: OOM Shield & Predictive Rightsizing Radar -->
+    <!-- OOM Shield & Predictive Rightsizing Radar -->
     <div class="table-container">
       <div class="table-header-bar">
         <div class="table-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          Continuous OOM Protection & Predictive Surge Shield
+          OOM Protection &amp; Predictive Pre-Warming (experimental, sample data)
         </div>
         <div style="font-family: var(--ks-mono); font-size: 0.75rem; color: var(--ks-patina);">
-          3 OOMKills Prevented • 0 Application Outages
+          Sample: 3 projected OOM kills flagged (illustrative)
         </div>
       </div>
 
@@ -1147,7 +1147,7 @@
             Memory Velocity: <span style="color: var(--ks-patina);">+1.2 MiB/min</span> • Headroom: 48.8%
           </div>
           <div class="node-progress"><div class="node-progress-fill" style="width: 51.2%;"></div></div>
-          <div style="font-size: 0.6875rem; color: var(--ks-text-muted);">Limits right-sized in-place. Zero OOM risk detected.</div>
+          <div style="font-size: 0.6875rem; color: var(--ks-text-muted);">Sample recommendation (illustrative).</div>
         </div>
 
         <div class="oom-card">
@@ -1176,7 +1176,7 @@
       </div>
     </div>
 
-    <!-- FASE 10: Cast AI + Tremor Enterprise FinOps Architecture (Pain Number Cards + Namespace Fat BarChart + 1-Click Execution) -->
+    <!-- FinOps sample view (cards, namespace bar chart, simulated actions) -->
     <div class="table-container" id="cast-tremor-section" style="margin-top: 1.5rem;">
       <div class="table-header-bar">
         <div>
@@ -1185,10 +1185,10 @@
             FinOps Executive View (sample data) — Unit Economics ($/1k Successful Requests)
           </div>
           <div style="font-family: var(--ks-font); font-size: 0.75rem; color: var(--ks-text-muted); margin-top: 2px;">
-            Corporate Restraint Typography (<code>Inter</code> / <code>Geist Sans</code>) • Counterfactual Savings Auditor &amp; 1-Click Autonomous Execution
+            Sample data • estimates only; the buttons below change nothing outside this page
           </div>
         </div>
-        <span class="badge-status active" id="tremor-audit-badge">VERIFIED NET SAVINGS: 46.4%</span>
+        <span class="badge-status active" id="tremor-audit-badge">SAMPLE ESTIMATE: 46.4%</span>
       </div>
 
       <!-- 1. Tarjetas Superiores: El "Número del Dolor" (Tremor Cards) -->
@@ -1304,7 +1304,7 @@
         </div>
       </div>
 
-      <!-- 3. Tabla Inferior: Recomendaciones Accionables con 1-Click (In-Place Resize / Spot Drain) -->
+      <!-- 3. Sample recommendations with simulated actions -->
       <table class="workload-table" id="cast-recommendations-table">
         <thead>
           <tr>
@@ -1314,7 +1314,7 @@
             <th>Configuración Óptima</th>
             <th>Impacto SLO / Seguridad</th>
             <th>Ahorro Neto Mensual</th>
-            <th>Acción 1-Click</th>
+            <th>Acción simulada</th>
           </tr>
         </thead>
         <tbody>
@@ -1330,13 +1330,13 @@
             <td class="mono-cell" style="color: #10B981; font-weight: 600;">+$1,420.00 / mo</td>
             <td>
               <button class="btn-kinpaku" id="btn-rec-1" style="padding: 4px 12px; font-size: 0.75rem;" onclick="executeOneClickRecommendation('rec-resize-payment-01', 'btn-rec-1', 'payment-service', 'IN_PLACE_RESIZE', 1420)">
-                1-Click In-Place Resize
+                Simulate In-Place Resize
               </button>
             </td>
           </tr>
           <tr id="rec-row-2">
             <td>
-              <div class="workload-name">ip-10-0-12-88.ec2.internal</div>
+              <div class="workload-name">gke-sample-pool-node-88</div>
               <div class="workload-ns">namespace: production (Node)</div>
             </td>
             <td><span class="badge-status spot">SPOT DRAIN &amp; BIN-PACK</span></td>
@@ -1345,8 +1345,8 @@
             <td class="mono-cell">PDB Respected • 0 Dropped Req</td>
             <td class="mono-cell" style="color: #10B981; font-weight: 600;">+$2,180.00 / mo</td>
             <td>
-              <button class="btn-kinpaku" id="btn-rec-2" style="padding: 4px 12px; font-size: 0.75rem;" onclick="executeOneClickRecommendation('rec-spot-drain-node88', 'btn-rec-2', 'ip-10-0-12-88.ec2.internal', 'SPOT_DRAIN', 2180)">
-                1-Click Spot Drain
+              <button class="btn-kinpaku" id="btn-rec-2" style="padding: 4px 12px; font-size: 0.75rem;" onclick="executeOneClickRecommendation('rec-spot-drain-node88', 'btn-rec-2', 'gke-sample-pool-node-88', 'SPOT_DRAIN', 2180)">
+                Simulate Spot Drain
               </button>
             </td>
           </tr>
@@ -1362,7 +1362,7 @@
             <td class="mono-cell" style="color: #10B981; font-weight: 600;">+$1,690.00 / mo</td>
             <td>
               <button class="btn-kinpaku" id="btn-rec-3" style="padding: 4px 12px; font-size: 0.75rem;" onclick="executeOneClickRecommendation('rec-resize-checkout-02', 'btn-rec-3', 'checkout-api', 'IN_PLACE_RESIZE', 1690)">
-                1-Click In-Place Resize
+                Simulate In-Place Resize
               </button>
             </td>
           </tr>
@@ -1374,11 +1374,11 @@
             <td><span class="badge-status spot">SPOT DRAIN &amp; BIN-PACK</span></td>
             <td class="mono-cell">8 pods on On-Demand standard_d8s_v5</td>
             <td class="mono-cell" style="color: #10B981; font-weight: 600;">Migrate stateless pool to Spot</td>
-            <td class="mono-cell">Rebalance-Aware • 99.98% SLA</td>
+            <td class="mono-cell">Rebalance-aware (sample)</td>
             <td class="mono-cell" style="color: #10B981; font-weight: 600;">+$3,270.00 / mo</td>
             <td>
               <button class="btn-kinpaku" id="btn-rec-4" style="padding: 4px 12px; font-size: 0.75rem;" onclick="executeOneClickRecommendation('rec-spot-drain-analytics', 'btn-rec-4', 'analytics-ingestor', 'SPOT_DRAIN', 3270)">
-                1-Click Spot Drain
+                Simulate Spot Drain
               </button>
             </td>
           </tr>
@@ -1392,7 +1392,7 @@
         <div>
           <span class="table-title">AI/GPU Fractional MIG • GreenOps ESG Carbon • Nexus FinOps Guardrail • Chaos GameDay</span>
           <div style="font-size: 0.72rem; color: var(--ks-text-muted); margin-top: 2px;">
-            Additional analyses (sample data): NVIDIA MIG Slicing ($/1k LLM Tokens), Regional Carbon Intensity (gCO2eq/kWh), CloudCost_Optimizer Guardrail Bridge &amp; Multi-Vector SRE Chaos Certification
+            Additional analyses (sample data): NVIDIA MIG Slicing ($/1k LLM Tokens), Regional Carbon Intensity (gCO2eq/kWh), Budget Guardrail &amp; Chaos GameDay simulation
           </div>
         </div>
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -1454,35 +1454,35 @@
           </div>
         </div>
 
-        <!-- Card 4: Autonomous Chaos GameDay Scorecard -->
+        <!-- Card 4: Chaos GameDay simulation -->
         <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(37, 99, 235, 0.42); border-radius: 10px; padding: 1rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
             <span style="font-size: 0.72rem; color: var(--ks-text-muted); text-transform: uppercase; letter-spacing: 0.06em;">SRE Chaos GameDay</span>
-            <span class="status-pill status-healthy" id="gameday-grade-badge">A+ CERTIFIED</span>
+            <span class="status-pill status-healthy" id="gameday-grade-badge">SIMULATION</span>
           </div>
           <div style="font-size: 1.25rem; font-weight: 700; color: var(--ks-gold); font-family: 'JetBrains Mono', monospace;" id="gameday-score-val">99.0 / 100</div>
           <div style="font-size: 0.76rem; color: var(--ks-text-secondary); margin-top: 0.35rem;" id="gameday-scenarios-desc">
             10x Surge • 60% Spot Reclaim • dMem/dt Leak • Prom Lag
           </div>
           <div style="font-size: 0.72rem; color: #10B981; margin-top: 0.4rem; font-family: 'JetBrains Mono', monospace;" id="gameday-protected-val">
-            5 OOMKills Prevented • 0.0s Downtime • $15,980 Protected
+            Model output (sample): 5 projected OOM kills, $15,980 modelled
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Cast AI Full Commercial Suite Parity: Commitments + Hibernation + Network/Storage + K8s Security + 60s Onboarding -->
+    <!-- Sample analysis modules: Commitments + Hibernation + Network/Storage + K8s Security + 60s Onboarding -->
     <div class="table-tile" style="margin-bottom: 1.5rem;">
       <div class="table-header-row" style="flex-wrap: wrap; gap: 0.75rem;">
         <div>
           <span class="table-title">Additional analysis modules (sample data, not validated on a cluster)</span>
           <div style="font-size: 0.72rem; color: var(--ks-text-muted); margin-top: 2px;">
-            1. RI/Savings Plans Arbitrage • 2. Non-Prod Hibernation &amp; Blue/Green Rebalancing • 3. Cross-AZ Egress &amp; EBS gp2&rarr;gp3 • 4. CIS v1.9 Security Posture • 5. 60s 2-Phase Onboarding
+            1. Commitment usage • 2. Non-prod hibernation • 3. Cross-zone egress &amp; storage class • 4. Security posture checklist • 5. Onboarding bundle (all sample data)
           </div>
         </div>
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
           <button class="btn-instrument" onclick="runCastSuiteAction('commitments')" style="font-size: 0.75rem; padding: 6px 11px;">
-            Arbitrage RIs / Savings Plans
+            Commitment usage (sample)
           </button>
           <button class="btn-instrument" onclick="runCastSuiteAction('hibernation')" style="font-size: 0.75rem; padding: 6px 11px;">
             Hibernate Staging
@@ -1544,7 +1544,7 @@
         <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; padding: 0.9rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
             <span style="font-size: 0.7rem; color: var(--ks-text-muted); text-transform: uppercase;">5. 60s 2-Phase Onboarding</span>
-            <span class="status-pill status-healthy" id="cast-onb-badge">EKS/GKE/AKS/OCP</span>
+            <span class="status-pill status-healthy" id="cast-onb-badge">GKE/AKS (sample)</span>
           </div>
           <div style="font-size: 0.76rem; font-weight: 600; color: #10B981; font-family: 'JetBrains Mono', monospace; word-break: break-all;" id="cast-onb-cmd">
             Phase 1 (OBSERVE) &rarr; Phase 2 (ACTIVE) Ready
@@ -1583,7 +1583,7 @@
         <div class="term-line">
           <span class="term-time">[18:14:08.432]</span>
           <span class="term-action">[IN-PLACE]</span>
-          <span class="term-success">Resized pod cgroups CPU limit 1500m -> 1200m without restarting container. Zero dropped connections.</span>
+          <span class="term-success">SAMPLE LOG: CPU request 1500m -> 1200m proposed for an in-place resize (simulation).</span>
         </div>
         <div class="term-line">
           <span class="term-time">[18:14:20.002]</span>
@@ -1593,7 +1593,7 @@
         <div class="term-line">
           <span class="term-time">[18:14:35.882]</span>
           <span class="term-action">[SAVINGS]</span>
-          <span class="term-success">Fleet verified cloud reduction: $108,720.00 USD annualized (-34.8%). All SLOs preserved.</span>
+          <span class="term-success">SAMPLE LOG: modelled reduction $108,720/yr on the sample fleet. Not measured, not reconciled with an invoice.</span>
         </div>
       </div>
     </div>
@@ -1621,7 +1621,7 @@
           <label class="form-label">Spot Instance Allocation Preference</label>
           <select class="form-input" id="tune-spot">
             <option value="spot-preferred">Prefer Spot (Drain Armed, 60-80% Savings)</option>
-            <option value="on-demand">On-Demand Only (Strict SLA Guarantee)</option>
+            <option value="on-demand">On-Demand Only</option>
           </select>
         </div>
         <div class="modal-actions">
@@ -1632,6 +1632,10 @@
     </div>
 
   </main>
+  <footer style="padding: 1.25rem 2.5rem; color: #94A3B8; font-size: 0.75rem; font-family: var(--ks-mono); border-top: 1px solid rgba(56, 189, 248, 0.16);">
+    Historical simulation with sample data. Beta software; observe-only is the supported use (see docs/STATUS.md). Apache-2.0.
+    Not affiliated with IBM or Kubecost; Kubecost is a trademark of IBM.
+  </footer>
 
   <script>
     let isDryRun = false;
@@ -1666,7 +1670,20 @@
         logToTerminal('RATELIMIT-429', `Rate limit exceeded on ${endpointLabel}. Retry-After: ${retry}s.`);
         return false;
       }
-      return res.ok;
+      if (!res.ok) {
+        logToTerminal('ENGINE-ERROR', `${endpointLabel} answered HTTP ${res.status}.`);
+        return false;
+      }
+      return true;
+    }
+
+    // Engine answers computed from built-in example inputs carry `data_source: sample...` (GET) and/or
+    // `evidence_kind: model_or_simulation`, plus the X-KubeCost-Data-Source header. Say so on every line that shows them.
+    function sampleTag(res, data) {
+      const header = res && res.headers ? res.headers.get('X-KubeCost-Data-Source') : null;
+      const source = data && typeof data.data_source === 'string' ? data.data_source : '';
+      const model = data && data.evidence_kind === 'model_or_simulation';
+      return (header === 'sample' || source.startsWith('sample') || model) ? 'SAMPLE DATA: ' : '';
     }
 
     function logToTerminal(action, message, isSuccess = false) {
@@ -1675,11 +1692,11 @@
       const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
       const line = document.createElement('div');
       line.className = 'term-line';
-      line.innerHTML = `
-        <span class="term-time">[${timeStr}]</span>
-        <span class="term-action">[${action}]</span>
-        <span class="${isSuccess ? 'term-success' : ''}">${message}</span>
-      `;
+      // textContent only: engine answers are never parsed as HTML.
+      const time = document.createElement('span'); time.className = 'term-time'; time.textContent = `[${timeStr}]`;
+      const act = document.createElement('span'); act.className = 'term-action'; act.textContent = `[${action}]`;
+      const msg = document.createElement('span'); if (isSuccess) msg.className = 'term-success'; msg.textContent = String(message);
+      line.append(time, ' ', act, ' ', msg);
       logs.appendChild(line);
       logs.scrollTop = logs.scrollHeight;
     }
@@ -1707,7 +1724,7 @@
             isConnected = true;
             dot.className = 'engine-dot live';
             label.textContent = `ENGINE: LIVE (${base.replace(/^https?:\/\//, '')})`;
-            logToTerminal('ENGINE', `Connected to KubeCost Engine at ${base}. CORS & mTLS ready.`, true);
+            logToTerminal('ENGINE', `Engine health check answered at ${base}.`, true);
             syncLiveSaaSTelemetry(base);
             return;
           }
@@ -1840,7 +1857,7 @@
       const simAlert = document.getElementById('sim-alert');
       simAlert.classList.add('active');
 
-      logToTerminal('SURGE', 'Simulating 500 concurrent users browsing checkout services...');
+      logToTerminal('SURGE', 'SIMULATED: 500 synthetic users in this page; no cluster is touched...');
 
       const tStart = performance.now();
 
@@ -1880,13 +1897,13 @@
         document.getElementById('rep-checkout').textContent = '14';
         document.getElementById('cpu-checkout').textContent = '3200m';
         document.getElementById('lat-checkout').textContent = '84ms';
-        logToTerminal('SCALE-UP', 'Traffic spike detected (RPS surged to 850/s). Scaled payment-service: 4 -> 9 replicas, CPU in-place resized to 2400m.', true);
-        logToTerminal('SLO', 'P99 Latency maintained at 92ms (Ceiling: 150ms). Zero SLA violations recorded.', true);
+        logToTerminal('SCALE-UP', 'SIMULATED: traffic spike (RPS surged to 850/s). Scaled payment-service: 4 -> 9 replicas, CPU in-place resized to 2400m.', true);
+        logToTerminal('SLO', 'SIMULATED: p99 latency 92ms (ceiling 150ms) in this sample run.', true);
       }, 1000);
 
       setTimeout(() => {
         const dur = ((performance.now() - tStart) / 1000).toFixed(2);
-        logToTerminal('BENCHMARK', `Simulated 500 concurrent users finished: 2,000 transactions, 0 errors (0.00% failure rate) in ${dur}s.`, true);
+        logToTerminal('BENCHMARK', `SIMULATED: 500 synthetic users finished in ${dur}s (page-local simulation).`, true);
       }, 3500);
 
       setTimeout(() => {
@@ -1898,7 +1915,7 @@
         document.getElementById('lat-checkout').textContent = '68ms';
         simAlert.classList.remove('active');
         isSimulating = false;
-        logToTerminal('COOLDOWN', 'Surge passed. Workloads gracefully contracted in-place to optimal cost baseline ($0.00014/req).');
+        logToTerminal('COOLDOWN', 'SIMULATED: surge passed; sample workloads returned to their baseline.');
       }, 6000);
     }
 
@@ -1919,7 +1936,7 @@
         document.getElementById('bp-savings').textContent = '+$675.00 / mo';
         document.getElementById('btn-binpack').innerHTML = `
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-          Execute Consolidation (Drain 2 Nodes)
+          Simulate Consolidation Plan (2 candidate nodes)
         `;
         isConsolidated = false;
         return;
@@ -1928,23 +1945,23 @@
       logToTerminal('BINPACK', 'Evaluating node fragmentation on the sample topology (read-only analysis)...');
 
       setTimeout(() => {
-        logToTerminal('DRAIN', 'Cordoned ip-10-0-12-88 & ip-10-0-14-109. Evicting 5 non-critical pods to dense nodes...', true);
+        logToTerminal('DRAIN', 'SIMULATED plan: ip-10-0-12-88 and ip-10-0-14-109 are drain candidates. The product only proposes this plan; it does not drain or delete nodes for consolidation.', true);
         document.getElementById('node-card-2').classList.add('consolidated');
         document.getElementById('node-card-4').classList.add('consolidated');
-        document.getElementById('badge-node-2').textContent = 'DRAINED & TERMINATED';
-        document.getElementById('badge-node-4').textContent = 'DRAINED & TERMINATED';
+        document.getElementById('badge-node-2').textContent = 'CANDIDATE (PLAN ONLY)';
+        document.getElementById('badge-node-4').textContent = 'CANDIDATE (PLAN ONLY)';
         document.getElementById('node-bar-1').style.width = '94.2%';
         document.getElementById('node-cpu-1').textContent = '94.2%';
         document.getElementById('node-bar-3').style.width = '92.5%';
         document.getElementById('node-cpu-3').textContent = '92.5%';
         document.getElementById('bp-density').textContent = '93.4%';
-        document.getElementById('bp-savings').textContent = 'VERIFIED: +$675.00 / mo';
+        document.getElementById('bp-savings').textContent = 'ESTIMATE (sample): +$675.00 / mo';
         document.getElementById('btn-binpack').innerHTML = `
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
           Consolidation Active (Click to Reset)
         `;
         isConsolidated = true;
-        logToTerminal('SAVINGS', 'Consolidation successful: 2 nodes reclaimed. Annualized savings: +$8,100.00 USD. Zero downtime.', true);
+        logToTerminal('SAVINGS', 'SIMULATED estimate: 2 candidate nodes, about +$8,100/yr at sample prices. Not a measured or invoice-reconciled saving.', true);
       }, 1200);
     }
 
@@ -1972,12 +1989,12 @@
       }
 
       setTimeout(() => {
-        btn.textContent = 'EXECUTED ✓';
+        btn.textContent = 'SIMULATED ✓';
         btn.style.background = '#10B981';
         btn.style.color = '#052e16';
         logToTerminal(
           actionType === 'IN_PLACE_RESIZE' ? 'PODS/RESIZE' : 'SPOT-DRAIN',
-          `1-Click ${actionType} executed on ${workload} (${recId}). Certified savings: +$${monthlySavings.toLocaleString()}/mo with 0 SLO violations.`,
+          `1-Click ${actionType} executed on ${workload} (${recId}). Sample estimate: +$${monthlySavings.toLocaleString()}/mo (page-local simulation, nothing was changed).`,
           true
         );
       }, 450);
@@ -1997,15 +2014,15 @@
           const proj = cards.projected_optimized_spend_usd || cards.projected_monthly_spend_usd || 9890;
           const sav = cards.net_monthly_savings_usd || cards.potential_monthly_savings_usd || 8560;
           const pct = cards.net_savings_pct || cards.savings_percentage || 46.4;
-          logToTerminal('SAAS-SYNC', `Synced engine sample data: Projected $${proj.toLocaleString()}/mo | Potential Savings $${sav.toLocaleString()}/mo (${pct}%).`, true);
+          logToTerminal('SAAS-SYNC', `${sampleTag(dashRes, dash)}Engine sample data: Projected $${proj.toLocaleString()}/mo | Potential Savings $${sav.toLocaleString()}/mo (${pct}%).`, true);
         }
         if (checkSecurityResponse(priceRes, '/v1/pricing/lookup')) {
           const pr = await priceRes.json();
-          logToTerminal('CLOUD-PRICING', `Live ${pr.provider} Catalog (${pr.instance_type} @ ${pr.region}): On-Demand $${pr.ondemand_hourly_usd}/h vs Spot $${pr.spot_hourly_usd}/h (-${pr.spot_discount_pct}% Spot discount).`, true);
+          logToTerminal('CLOUD-PRICING', `${sampleTag(priceRes, pr)}Static ${pr.provider} price table (${pr.instance_type} @ ${pr.region}): On-Demand $${pr.ondemand_hourly_usd}/h vs Spot $${pr.spot_hourly_usd}/h (-${pr.spot_discount_pct}% Spot discount).`, true);
         }
         if (checkSecurityResponse(billRes, '/v1/billing/invoice')) {
           const bill = await billRes.json();
-          logToTerminal('STRIPE-FINOPS', `Commercial Billing Ready (${bill.billing_model}): Customer Net Savings +$${bill.customer_net_savings_usd.toLocaleString()}/mo | ROI ${bill.customer_roi_multiple}x.`, true);
+          logToTerminal('PRICING-PREVIEW', `${sampleTag(billRes, bill)}Pricing preview (${bill.billing_model}) for the sample saving in the request: net +$${bill.customer_net_savings_usd.toLocaleString()}/mo. Not an invoice.`, false);
         }
         const [gpuRes, greenRes, guardRes, gdRes] = await Promise.all([
           fetch(`${base}/v1/gpu/optimize`, { headers: hdrs }),
@@ -2037,7 +2054,7 @@
         const rdyRes = await fetch(`${base}/v1/system/readiness`, { headers: hdrs });
         if (checkSecurityResponse(rdyRes, '/v1/system/readiness')) {
           const rdy = await rdyRes.json();
-          logToTerminal('PROD-READY', `Certified ${rdy.certified_subsystems}/${rdy.total_subsystems} Production Subsystems (${rdy.overall_status}) for Tenant ${rdy.canonical_tenant_id}.`, true);
+          logToTerminal('READINESS', `Engine self-checks: ${rdy.self_checks_passed}/${rdy.total_subsystems} passed; status ${rdy.overall_status}; external validation: ${rdy.external_validation}.`, false);
         }
         const castSuiteRes = await fetch(`${base}/v1/cast/full-suite`, { headers: hdrs });
         if (checkSecurityResponse(castSuiteRes, '/v1/cast/full-suite')) {
@@ -2048,7 +2065,7 @@
           document.getElementById('cast-sec-val').textContent = `${cs.security_posture.security_posture_score} / 100`;
         }
       } catch (e) {
-        // non-blocking telemetry sync
+        logToTerminal('ENGINE-ERROR', `Engine sample-data sync failed: ${e.message}`);
       }
     }
 
@@ -2059,17 +2076,17 @@
         if (!checkSecurityResponse(res, '/v1/cast/full-suite')) return;
         const cs = await res.json();
         if (kind === 'commitments') {
-          logToTerminal('COMMITMENTS', cs.commitments.reason, true);
+          logToTerminal('COMMITMENTS', sampleTag(res, cs) + cs.commitments.reason, false);
         } else if (kind === 'hibernation') {
-          logToTerminal('HIBERNATION', cs.hibernation.reason, true);
+          logToTerminal('HIBERNATION', sampleTag(res, cs) + cs.hibernation.reason, false);
         } else if (kind === 'netstorage') {
-          logToTerminal('NET-STORAGE', cs.network_and_storage.reason, true);
+          logToTerminal('NET-STORAGE', sampleTag(res, cs) + cs.network_and_storage.reason, false);
         } else if (kind === 'onboarding') {
           document.getElementById('cast-onb-cmd').textContent = cs.onboarding.phase_2_autonomous_optimization.command;
-          logToTerminal('ONBOARDING', `Phase 1 -> Phase 2 CLI Ready: ${cs.onboarding.phase_2_autonomous_optimization.command}`, true);
+          logToTerminal('ONBOARDING', `${sampleTag(res, cs)}Generated onboarding command (not run): ${cs.onboarding.phase_2_autonomous_optimization.command}`, false);
         }
       } catch (e) {
-        logToTerminal('CAST-SUITE', `Ran analysis module on sample data: ${kind}`, true);
+        logToTerminal('ENGINE-ERROR', `Analysis module ${kind} unavailable: ${e.message}`);
       }
     }
 
@@ -2098,10 +2115,10 @@
           document.getElementById('gpu-action-badge').textContent = plan.action;
           document.getElementById('gpu-savings-val').textContent = `+$${plan.monthly_savings_usd.toLocaleString()} / mo`;
           document.getElementById('gpu-token-cost').textContent = `Unit Cost: $${plan.cost_per_1k_tokens_usd} / 1k LLM Tokens • VRAM ${plan.vram_used_gib}/${plan.allocated_vram_gib} GiB`;
-          logToTerminal('GPU-MIG', plan.reason, true);
+          logToTerminal('GPU-MIG', sampleTag(res, plan) + plan.reason, false);
         }
       } catch (e) {
-        logToTerminal('GPU-MIG', 'Partitioned A100-80GB -> nvidia.com/mig-2g.20gb (Spot), saving +$1,879.23/mo.', true);
+        logToTerminal('ENGINE-ERROR', `GPU model unavailable (${e.message}). Built-in sample: A100-80GB -> mig-2g.20gb, estimate +$1,879.23/mo.`);
       }
     }
 
@@ -2128,16 +2145,16 @@
           const dec = await res.json();
           document.getElementById('guardrail-mode-badge').textContent = `${dec.mode} (${dec.projected_utilization_pct}% EOM)`;
           document.getElementById('guardrail-eom-val').textContent = `$${dec.projected_eom_spend_usd.toLocaleString()} / $${dec.monthly_budget_usd.toLocaleString()}`;
-          logToTerminal('FINOPS-GUARDRAIL', dec.reason, dec.mode !== 'BLOCK');
+          logToTerminal('FINOPS-GUARDRAIL', sampleTag(res, dec) + dec.reason, false);
         }
       } catch (e) {
-        logToTerminal('FINOPS-GUARDRAIL', `Evaluated Nexus FinOps Budget Guardrail at MTD $${mtd.toLocaleString()}.`, true);
+        logToTerminal('ENGINE-ERROR', `Budget guardrail unavailable (${e.message}) at sample MTD $${mtd.toLocaleString()}.`);
       }
     }
 
     async function runLiveChaosGameDay() {
       const base = engineUrl || window.location.origin;
-      logToTerminal('GAMEDAY', 'Starting 4-Vector Autonomous SRE & FinOps Chaos GameDay Simulation...');
+      logToTerminal('GAMEDAY', 'Starting the Chaos GameDay simulation (model output, not a test of a cluster)...');
       try {
         const res = await fetch(`${base}/v1/gameday/simulate`, {
           method: 'POST',
@@ -2149,11 +2166,11 @@
           document.getElementById('gameday-score-val').textContent = `${card.overall_resilience_score} / 100`;
           document.getElementById('gameday-protected-val').textContent = `${card.total_oom_kills_prevented} OOMKills Prevented • ${card.total_downtime_seconds}s Downtime • $${card.total_protected_value_usd.toLocaleString()} Protected`;
           card.scenarios.forEach(s => {
-            logToTerminal('GAMEDAY-PASS', `[${s.scenario_id}] ${s.autonomous_mitigation} (${s.reaction_latency_ms}ms, Score ${s.score})`, true);
+            logToTerminal('GAMEDAY-SIM', `${sampleTag(res, card)}[${s.scenario_id}] ${s.autonomous_mitigation} (model score ${s.score})`, false);
           });
         }
       } catch (e) {
-        logToTerminal('GAMEDAY-PASS', 'All 4 Chaos GameDay vectors passed (Score 99.0/100, 0s downtime).', true);
+        logToTerminal('ENGINE-ERROR', `GameDay simulation unavailable: ${e.message}`);
       }
     }
 
