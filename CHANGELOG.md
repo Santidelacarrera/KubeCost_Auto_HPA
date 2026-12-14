@@ -17,6 +17,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - `operator/internal/consolidation_executor.go` (package `internal`): an older copy of the consolidation executor that nothing imported. The executor in `operator/internal/controller` is unchanged (and, as before, not started by `cmd/main.go`).
 - Unused imports in the engine (`alerts`, `consolidation_executor`, `economics`, `enterprise`, `predictive`, `real_billing`, `security`, `server`, `spot`).
 
+### Changed
+- Documentation front door: `README.md` is now in English (value proposition, observe-only quickstart from the local chart, modes, maturity and evidence, neutral comparison with HPA, VPA, Goldilocks, KEDA and OpenCost); the previous Spanish README moved to `README.es.md`. Both carry a trademark notice (not affiliated with IBM or Kubecost; integrations with Kubecost are described as a cost data source). The engine API security detail moved to `docs/ENGINE_SECURITY.md`. `docs/README.md` is now an index grouped as Getting started, Operating, Reference, Security and Project, with the maintainer's commercial notes listed separately at the end. `examples/README.md` describes each example accurately (prerequisites, which ones write, how to read decisions).
+
 ### Security
 - Go 1.27.5 and `golang.org/x/net` v0.64.0 in the operator and the audit collector: GO-2026-7052 (excessive CPU in `net/http` HTTP/2 when forwarding many trailers), reported by govulncheck.
 
