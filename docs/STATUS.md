@@ -59,8 +59,9 @@ validation** (needs a run on real infrastructure or data before anyone relies on
 | `KubeCostAutoscaler`: cost-aware replica scaling, single-writer ownership, stabilisation windows, cooldown, failure policy, fallback HPA | Verified in kind + envtest (CI); cost source verified against OpenCost | Available in `dryRun`; writing **pending validation** on production traffic | CI jobs `envtest`, `e2e-kca`; LAB result 18 |
 | Conflict avoidance with HPA, other autoscalers and `KubeCostHPA` | Verified | Available | envtest with a real HPA object |
 | `KubeCostHPA`: SLO/cost-driven in-place resize of CPU and memory | Verified in kind (CI job `e2e-kind`) | Experimental | Never run on a managed cluster or real traffic |
-| `KubeCostHPA` predictive pre-warming (`spec.predictive`) | Implemented, unit-tested | Experimental | Python engine + Go tests. No accuracy measured on real traffic |
-| `KubeCostHPA` OOM protection (`spec.oomProtection`, raises the memory limit in place) | Implemented, unit-tested | Experimental | Never observed preventing a real OOM kill |
+| `KubeCostHPA` predictive pre-warming (`spec.predictive`) | Implemented, unit-tested | Experimental | Python engine + Go tests. No accuracy measured on real traffic. Since 2026-12-14 it writes replicas only when `spec.replicas` is set and no other replica writer exists (before, it could scale a Deployment owned by a native HPA) |
+| `KubeCostHPA` OOM protection (`spec.oomProtection`, raises the memory limit in place) | Implemented; unit-tested and run against the real Python engine (`go test -tags integration`) | Experimental | Before 2026-12-14 it never acted: the operator waited for an engine answer the engine never gives, and sent no memory limit. Needs a container memory limit and a memory usage series. Never observed preventing a real OOM kill |
+| `KubeCostHPA` refuses in-place resize below Kubernetes 1.33 (`InPlaceResize` condition) | Implemented, unit-tested | Available | Added 2026-12-14 |
 | PodDisruptionBudget respected on Spot drain (Eviction API) | Verified in envtest | Experimental | Never run against a real Spot interruption |
 
 ## Nodes
@@ -108,7 +109,7 @@ validation** (needs a run on real infrastructure or data before anyone relies on
 | Benchmark harness (`benchmarks/`) | Run once for real on the lab cluster against its own baseline (docs/LAB.md result 28) | Available | No competitor has been run |
 | Web console | API-connected | Preview | `app.html` uses the enterprise API. `upstream-demo.html` retains the historical simulation. |
 | Python engine endpoints `/v1/cast/*`, `/v1/gpu/*`, `/v1/greenops/*`, `/v1/gameday/*`, `/v1/cluster/topology`, `/v1/pricing/lookup`, `/v1/billing/invoice` | Partial: they compute from built-in example inputs | Demo | Since this pass every answer carries `data_source: sample` |
-| Licence files: Ed25519-signed, verified offline; opt-in enforcement maps the tier to the operating mode and fails safe to observe-only | Verified on a real cluster under four licences (docs/LAB.md result 31) | Experimental | Added 2026-11-16 (docs/LICENSE_KEYS.md). The forced approval of the professional tier is unit-tested only; no licence issued to anyone |
+| Licence files: Ed25519-signed, verified offline; opt-in enforcement maps the tier to the operating mode and fails safe to observe-only | Verified on a real cluster under four licences (docs/LAB.md result 31) | Experimental | Added 2026-11-16 (docs/LICENSE_KEYS.md). The forced approval of the professional tier is unit-tested only; no licence issued to anyone. Since 2026-12-14 the professional tier also holds back the writers without an approval step (autoscaling resources, Spot drain, admission webhook); unit-tested only |
 | Billing and payments | **Not implemented** | Not available | `scripts/setup_stripe_billing.py` only has a dry-run that was ever run; the invoice endpoint is a pricing preview (docs/COMMERCIAL.md) |
 
 ## AWS

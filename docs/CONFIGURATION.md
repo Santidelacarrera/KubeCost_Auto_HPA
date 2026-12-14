@@ -127,14 +127,24 @@ web directory and never serves hidden path components.
 
 | Flag | Default | Notes |
 |---|---|---|
-| `--observe-only` | `false` in the binary, **`true` in the chart and the Kustomize base** | Global dry-run |
-| `--enable-recommendation-applier` | `false` | Needs `--applier-policy-configmap` |
+| `--observe-only` | `false` in the binary, **`true` in the chart and the Kustomize base** | Global dry-run: `KubeCostAutoscaler`, `KubeCostHPA`, the applier and the admission webhook write nothing, and the Spot drain is not started |
+| `--enable-recommendation-applier` | `false` | Needs `--applier-policy-configmap` (`namespace/name`) |
+| `--applier-policy-configmap` | empty | The applier's policy ConfigMap; without it the operator refuses to start the applier |
 | `--applier-max-observe` | `15m` | Upper bound of the observation window after a change |
-| `--enable-spot-drain` | `true` | Honours `--observe-only` |
-| `--enable-cost-autoscaler` | `true` | Needs `--kubecost-url` |
-| `--prometheus-url`, `--kubecost-url`, `--engine-url`, `--redis-addr` | see `--help` | Backends |
-| `--<backend>-ca-file`, `--<backend>-client-cert`, `--<backend>-client-key`, `--<backend>-bearer-token-file` | empty | TLS, mTLS and tokens per backend |
-| `--audit-url`, `--audit-token-file`, `--audit-ca-file` | empty | Audit shipping |
+| `--enable-spot-drain` | `false` | Cordon and drain interrupted Spot nodes through the Eviction API. Forced off by `--observe-only` and, under `--enforce-license`, below the enterprise tier. Nodes are never deleted |
+| `--drain-timeout` | `2m` | How long one Spot drain may wait for evictions blocked by PodDisruptionBudgets |
+| `--enable-cost-autoscaler` | `true` | The `KubeCostAutoscaler` controller. Not registered without `--kubecost-url` |
+| `--kubecost-max-attempts` | `3` | Attempts per cost request (exponential backoff with jitter) |
+| `--cpu-price-per-core-hour`, `--mem-price-per-gib-hour` | `0.031`, `0.004` | Fallback unit prices for `KubeCostHPA` estimates |
+| `--license-file`, `--license-public-key-file` | empty | Signed licence, verified offline ([LICENSE_KEYS.md](LICENSE_KEYS.md)) |
+| `--enforce-license` | `false` | Apply the licence tier to the operating mode. Off: the licence is only reported |
+| `--prometheus-url`, `--kubecost-url`, `--engine-url`, `--redis-addr` | `http://prometheus:9090`, empty, `http://engine:8000`, empty | Backends (also `PROMETHEUS_URL`, `KUBECOST_URL`, `ENGINE_URL`, `REDIS_ADDR`). Empty `--kubecost-url` disables budgets and the `KubeCostAutoscaler` controller; empty `--redis-addr` uses an in-memory store |
+| `--redis-password`, `--redis-db`, `--redis-tls`, `--redis-ca-file`, `--redis-client-cert`, `--redis-client-key` | `$REDIS_PASSWORD`, `0`, `false`, empty | Redis authentication and TLS |
+| `--<backend>-ca-file`, `--<backend>-client-cert`, `--<backend>-client-key`, `--<backend>-bearer-token-file` | empty | TLS, mTLS and tokens per backend (`prometheus`, `kubecost`, `engine`) |
+| `--audit-url`, `--audit-token-file`, `--audit-ca-file` | empty | Audit shipping (https only) |
+| `--leader-elect` | `false` in the binary, `true` in the chart and the Kustomize base | Leader election |
+| `--metrics-bind-address`, `--health-probe-bind-address` | `:8080`, `:8081` | Metrics and probes |
+| `--webhook-bind-address` | empty (`WEBHOOK_BIND_ADDRESS`) | Serves a Pod admission handler (`/mutate-v1-pod`, AdmissionReview v1) over **plain HTTP**. No right-sizing target is configured, so it allows every Pod unchanged. The API server only calls HTTPS webhooks and neither the chart nor Kustomize registers it: not usable as an admission webhook today |
 
 ## Recommender settings
 

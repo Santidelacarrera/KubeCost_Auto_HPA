@@ -1,16 +1,23 @@
-// Package webhook implements the MutatingAdmissionWebhook for Pod resource
-// right-sizing at admission time. This enables automated vertical optimization on
-// Kubernetes clusters < 1.27 (where in-place pods/resize is unavailable) and
-// eliminates cold-start over/under-provisioning when new Pods are scheduled.
+// Package webhook implements a Pod MutatingAdmissionWebhook handler that can set
+// container resources at admission time.
+//
+// Scope today: the handler speaks admission.k8s.io/v1 AdmissionReview and always
+// allows the Pod. The operator serves it over plain HTTP (--webhook-bind-address)
+// and configures no right-sizing target, so it never mutates a Pod; the API server
+// only calls HTTPS webhooks, so registering it needs a TLS front end that is not
+// part of this repository. It is not installed by the Helm chart or Kustomize.
 package webhook
 
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 
+	admissionv1 "k8s.io/api/admission/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/execution"
 )
@@ -83,49 +90,35 @@ func MutatePodOnAdmission(
 	}
 
 	c := &pod.Spec.Containers[containerIdx]
-	if c.Resources.Requests == nil {
-		c.Resources.Requests = corev1.ResourceList{}
-	}
-	if c.Resources.Limits == nil {
-		c.Resources.Limits = corev1.ResourceList{}
-	}
+	base := fmt.Sprintf("/spec/containers/%d/resources", containerIdx)
 
+	// RFC 6902: "replace" fails on a member that does not exist, and "add" needs the parent to exist. Every leaf is
+	// therefore an "add" (which also replaces an existing member), after the missing parent objects are added.
+	// The "resources" object itself always exists: the API server serialises an empty one as {}.
 	var patches []JSONPatchOperation
+	ensure := func(list *corev1.ResourceList, name string) {
+		if *list != nil {
+			return
+		}
+		*list = corev1.ResourceList{}
+		patches = append(patches, JSONPatchOperation{Op: "add", Path: base + "/" + name, Value: map[string]string{}})
+	}
+	set := func(list *corev1.ResourceList, listName string, res corev1.ResourceName, q resource.Quantity) {
+		ensure(list, listName)
+		(*list)[res] = q
+		patches = append(patches, JSONPatchOperation{Op: "add", Path: base + "/" + listName + "/" + string(res), Value: q.String()})
+	}
 	if target.RequestCPUMillicores > 0 {
-		q := *resource.NewMilliQuantity(target.RequestCPUMillicores, resource.DecimalSI)
-		c.Resources.Requests[corev1.ResourceCPU] = q
-		patches = append(patches, JSONPatchOperation{
-			Op:    "replace",
-			Path:  fmt.Sprintf("/spec/containers/%d/resources/requests/cpu", containerIdx),
-			Value: q.String(),
-		})
+		set(&c.Resources.Requests, "requests", corev1.ResourceCPU, *resource.NewMilliQuantity(target.RequestCPUMillicores, resource.DecimalSI))
 	}
 	if target.LimitCPUMillicores > 0 {
-		q := *resource.NewMilliQuantity(target.LimitCPUMillicores, resource.DecimalSI)
-		c.Resources.Limits[corev1.ResourceCPU] = q
-		patches = append(patches, JSONPatchOperation{
-			Op:    "replace",
-			Path:  fmt.Sprintf("/spec/containers/%d/resources/limits/cpu", containerIdx),
-			Value: q.String(),
-		})
+		set(&c.Resources.Limits, "limits", corev1.ResourceCPU, *resource.NewMilliQuantity(target.LimitCPUMillicores, resource.DecimalSI))
 	}
 	if target.RequestMemoryMiB > 0 {
-		q := *resource.NewQuantity(target.RequestMemoryMiB*1024*1024, resource.BinarySI)
-		c.Resources.Requests[corev1.ResourceMemory] = q
-		patches = append(patches, JSONPatchOperation{
-			Op:    "replace",
-			Path:  fmt.Sprintf("/spec/containers/%d/resources/requests/memory", containerIdx),
-			Value: q.String(),
-		})
+		set(&c.Resources.Requests, "requests", corev1.ResourceMemory, *resource.NewQuantity(target.RequestMemoryMiB*1024*1024, resource.BinarySI))
 	}
 	if target.LimitMemoryMiB > 0 {
-		q := *resource.NewQuantity(target.LimitMemoryMiB*1024*1024, resource.BinarySI)
-		c.Resources.Limits[corev1.ResourceMemory] = q
-		patches = append(patches, JSONPatchOperation{
-			Op:    "replace",
-			Path:  fmt.Sprintf("/spec/containers/%d/resources/limits/memory", containerIdx),
-			Value: q.String(),
-		})
+		set(&c.Resources.Limits, "limits", corev1.ResourceMemory, *resource.NewQuantity(target.LimitMemoryMiB*1024*1024, resource.BinarySI))
 	}
 
 	return AdmissionMutationResult{
@@ -145,17 +138,35 @@ type PodMutator struct {
 	DefaultTarget        ContainerRightSizeTarget
 }
 
+// maxReview bounds the request body: an AdmissionReview of one Pod is far smaller.
+const maxReview = 3 << 20
+
+// ServeHTTP answers an admission.k8s.io/v1 AdmissionReview. It never denies a Pod: a body it cannot read is a 400
+// (the API server then applies the webhook's failurePolicy), anything else is allowed, with a JSON patch only when
+// the mode permits mutation and a target is configured.
 func (pm *PodMutator) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	var pod corev1.Pod
-	if err := json.NewDecoder(r.Body).Decode(&pod); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+	var review admissionv1.AdmissionReview
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxReview)).Decode(&review); err != nil || review.Request == nil {
+		http.Error(w, "expected an admission.k8s.io/v1 AdmissionReview", http.StatusBadRequest)
 		return
 	}
-	res := MutatePodOnAdmission(&pod, pm.DefaultTarget, pm.DefaultExecutionMode)
+	resp := &admissionv1.AdmissionResponse{UID: review.Request.UID, Allowed: true}
+	var pod corev1.Pod
+	if err := json.Unmarshal(review.Request.Object.Raw, &pod); err == nil {
+		res := MutatePodOnAdmission(&pod, pm.DefaultTarget, pm.DefaultExecutionMode)
+		if res.Mutated {
+			if patch, err := json.Marshal(res.Patches); err == nil {
+				pt := admissionv1.PatchTypeJSONPatch
+				resp.Patch, resp.PatchType = patch, &pt
+			}
+		}
+		resp.Result = &metav1.Status{Message: res.AuditReason}
+	}
+	out := admissionv1.AdmissionReview{TypeMeta: metav1.TypeMeta{APIVersion: "admission.k8s.io/v1", Kind: "AdmissionReview"}, Response: resp}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(res)
+	_ = json.NewEncoder(w).Encode(out)
 }

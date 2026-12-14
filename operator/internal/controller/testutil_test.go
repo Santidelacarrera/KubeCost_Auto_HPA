@@ -11,6 +11,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/version"
+	fakediscovery "k8s.io/client-go/discovery/fake"
 	"k8s.io/client-go/kubernetes/fake"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	clienttesting "k8s.io/client-go/testing"
@@ -110,6 +112,8 @@ func newEnv(hpa *v1alpha1.KubeCostHPA, objs ...runtime.Object) *env {
 		kobjs = append(kobjs, o.DeepCopyObject())
 	}
 	cs := fake.NewSimpleClientset(kobjs...)
+	// In-place resize needs Kubernetes 1.33+: the fake API server reports a supported version.
+	cs.Discovery().(*fakediscovery.FakeDiscovery).FakedServerVersion = &version.Info{Major: "1", Minor: "33", GitVersion: "v1.33.1"}
 	fakeScale(cs)
 	e := &env{cs: cs, c: c, t: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 		m: &fakeMetrics{snap: metrics.Snapshot{RPS: 200, P99Ms: 50}},

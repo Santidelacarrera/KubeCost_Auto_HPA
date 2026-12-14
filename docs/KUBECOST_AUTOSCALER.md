@@ -116,7 +116,7 @@ Package map (`operator/internal`):
 ## 4. Reconciliation lifecycle
 
 1. Read the CR; resolve defaults and validate (`InvalidSpec` → no I/O at all).
-2. Read the target Deployment (`TargetNotFound` → drop our fallback HPA, keep watching).
+2. Read the target Deployment (`TargetNotFound` → drop our fallback HPA unless dry-run, observe-only or paused; keep watching).
 3. Single-writer check (§2). Re-adopt a fallback HPA found in the cluster.
 4. `spec.replicas == 0` → paused (same convention as the native HPA).
 5. Observe: pods, nodes (cache), utilisation, KubeCost sample (cached 20 s per CR).
@@ -128,7 +128,7 @@ Package map (`operator/internal`):
 10. Conditions, events (only on a reason change), metrics, status write with conflict retry.
 11. Requeue after `evaluationInterval`, backed off exponentially (cap 5 min, +≤10 % jitter) while signals fail.
 
-Watches: the CR (generation changes only — status writes never retrigger it), the fallback HPA (`Owns`), and the
+Watches: the CR (generation or annotation changes, so `pause` acts at once — status writes never retrigger it), the fallback HPA (`Owns`), and the
 target Deployment through a field index (only replica/ready/generation changes).
 
 ---

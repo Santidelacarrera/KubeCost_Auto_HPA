@@ -13,8 +13,11 @@ has been issued to anyone and nothing is sold.
 |---|---|---|
 | none, invalid, expired, or over the node limit | Observe-only | Turns observe-only on, does not start the applier, and says why in the log |
 | `starter` | Observe-only | The same |
-| `professional` | Assisted | The applier may run. Every change needs a human approval, even if the policy says `requireApproval: false` |
+| `professional` | Assisted | The applier may run. Every change needs a human approval, even if the policy says `requireApproval: false`. Writers that have no approval step (`KubeCostAutoscaler`, `KubeCostHPA`, the Pod admission webhook) report what they would do and write nothing, and the Spot drain is not started |
 | `enterprise` | Automated allowed | Nothing is restricted. The policy still decides |
+
+Under `starter` (and no valid licence) observe-only already covers all of these. The operator logs one line for every
+writer that enforcement held back.
 
 Enforcement can only make the configuration more conservative. A licence never turns writing on: an operator configured as
 observe-only stays observe-only with any licence. It never stops measuring, never rolls back what runs, and never blocks a
