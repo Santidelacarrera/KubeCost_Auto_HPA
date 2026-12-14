@@ -86,27 +86,35 @@ The Python control-plane extension has its own status and evidence; its validati
 ## Commercial (maintainer notes)
 
 Not user documentation. These are the maintainer's business notes and sales drafts. Nothing is sold today: the project is
-open source under Apache-2.0. Most sales drafts were written before the product was measured; each opens with a notice saying
-so, and their figures are models or targets, not results. The legal templates were not reviewed by a lawyer.
+open source under Apache-2.0. The sales drafts were written before the product was measured and are archived below; their figures are models or
+targets, not results. The legal templates were not reviewed by a lawyer.
 
 | Document | What it is | Language |
 |---|---|---|
 | [COMMERCIAL.md](COMMERCIAL.md) | Design of possible editions and pricing models | EN |
 | [COMMERCIAL_READINESS.md](COMMERCIAL_READINESS.md) | Commercial and external readiness package | ES |
-| [EXECUTIVE_ONE_PAGER.md](EXECUTIVE_ONE_PAGER.md) | Executive one-pager (sales draft) | EN |
-| [PITCH_DECK.md](PITCH_DECK.md) | Pitch deck (sales draft) | EN |
-| [BUSINESS_CASE_AND_ROI.md](BUSINESS_CASE_AND_ROI.md) | Business case and ROI model (sales draft) | EN |
-| [STARTUP_SPINOFF_AND_BUSINESS_PLAN.md](STARTUP_SPINOFF_AND_BUSINESS_PLAN.md) | Startup spin-off and business plan | EN |
-| [GTM_COMMUNITY_LAUNCH_PACK.md](GTM_COMMUNITY_LAUNCH_PACK.md) | Go-to-market and community launch pack | EN |
-| [SALES_OUTREACH_PLAYBOOK.md](SALES_OUTREACH_PLAYBOOK.md) | Sales outreach playbook | ES |
-| [DISCOVERY_CALL_GUIDE.md](DISCOVERY_CALL_GUIDE.md) | Discovery call guide | ES |
-| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | Sales demo runbook | EN |
-| [POC_PLAYBOOK.md](POC_PLAYBOOK.md) | Proof-of-concept playbook (sales draft) | EN |
-| [COMPETITIVE_BATTLECARD.md](COMPETITIVE_BATTLECARD.md) | Competitive battlecard (sales draft) | EN |
-| [SCALEOPS_REVERSE_ENGINEERING_AND_FEATURE_PARITY.md](SCALEOPS_REVERSE_ENGINEERING_AND_FEATURE_PARITY.md) | Competitive reverse-engineering notes | EN |
-| [ENTERPRISE_SECURITY_WHITE_PAPER.md](ENTERPRISE_SECURITY_WHITE_PAPER.md) | Security white paper draft (not an attestation) | EN |
 | [DATA_PROTECTION_AND_PRIVACY_COMPLIANCE.md](DATA_PROTECTION_AND_PRIVACY_COMPLIANCE.md) | Data-protection guidance for deployments | ES |
 | [LOAD_TEST_AND_HIGH_CONCURRENCY_REPORT.md](LOAD_TEST_AND_HIGH_CONCURRENCY_REPORT.md) | Local load test of the engine API (not a certification) | ES |
 | [ENTERPRISE_ORDER_FORM_AND_MSA_TEMPLATE.md](ENTERPRISE_ORDER_FORM_AND_MSA_TEMPLATE.md) | Order form and MSA template (not reviewed by a lawyer) | EN |
 | [DATA_PROCESSING_ADDENDUM_TEMPLATE.md](DATA_PROCESSING_ADDENDUM_TEMPLATE.md) | DPA template (not reviewed by a lawyer) | ES |
 | [OSS_README.md](OSS_README.md) | Earlier draft of an "OSS edition" README | EN |
+
+### Archived sales drafts
+
+Moved to [archive/](archive/) on 2026-12-14. They contain claims the code does not back (savings percentages, zero-downtime
+and competitor-parity statements, certifications, SLAs). Kept only for history; [STATUS.md](STATUS.md) is the source of truth.
+
+| Document | What it is | Language |
+|---|---|---|
+| [archive/EXECUTIVE_ONE_PAGER.md](archive/EXECUTIVE_ONE_PAGER.md) | Executive one-pager (sales draft) | EN |
+| [archive/PITCH_DECK.md](archive/PITCH_DECK.md) | Pitch deck (sales draft) | EN |
+| [archive/BUSINESS_CASE_AND_ROI.md](archive/BUSINESS_CASE_AND_ROI.md) | Business case and ROI model (sales draft) | EN |
+| [archive/STARTUP_SPINOFF_AND_BUSINESS_PLAN.md](archive/STARTUP_SPINOFF_AND_BUSINESS_PLAN.md) | Startup spin-off and business plan | EN |
+| [archive/GTM_COMMUNITY_LAUNCH_PACK.md](archive/GTM_COMMUNITY_LAUNCH_PACK.md) | Go-to-market and community launch pack | EN |
+| [archive/SALES_OUTREACH_PLAYBOOK.md](archive/SALES_OUTREACH_PLAYBOOK.md) | Sales outreach playbook | ES |
+| [archive/DISCOVERY_CALL_GUIDE.md](archive/DISCOVERY_CALL_GUIDE.md) | Discovery call guide | ES |
+| [archive/DEMO_SCRIPT.md](archive/DEMO_SCRIPT.md) | Sales demo runbook | EN |
+| [archive/POC_PLAYBOOK.md](archive/POC_PLAYBOOK.md) | Proof-of-concept playbook (sales draft) | EN |
+| [archive/COMPETITIVE_BATTLECARD.md](archive/COMPETITIVE_BATTLECARD.md) | Competitive battlecard (sales draft) | EN |
+| [archive/SCALEOPS_REVERSE_ENGINEERING_AND_FEATURE_PARITY.md](archive/SCALEOPS_REVERSE_ENGINEERING_AND_FEATURE_PARITY.md) | Competitive reverse-engineering notes | EN |
+| [archive/ENTERPRISE_SECURITY_WHITE_PAPER.md](archive/ENTERPRISE_SECURITY_WHITE_PAPER.md) | Security white paper draft (not an attestation) | EN |

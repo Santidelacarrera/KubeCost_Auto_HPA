@@ -1,3 +1,5 @@
+> Archived draft: contains claims not backed by the code; see [docs/STATUS.md](../STATUS.md).
+
 # Enterprise Proof of Concept (POC) Playbook
 
 <!-- status-notice -->
@@ -5,7 +7,7 @@
 > measured. Its percentages, savings, ROI, payback times, support levels and comparisons with other products are models,
 > targets or assumptions: none was measured on a customer cluster or confirmed against an invoice, and no benchmark against
 > any competitor has been run. AWS is out of scope and is not a supported integration. What is verified is in
-> [STATUS.md](STATUS.md); the commercial model is in [COMMERCIAL.md](COMMERCIAL.md). Do not send this to a prospect as it is.
+> [STATUS.md](../STATUS.md); the commercial model is in [COMMERCIAL.md](../COMMERCIAL.md). Do not send this to a prospect as it is.
 
 A structured, 14-day evaluation program designed to prove financial savings and operational safety in your own Kubernetes clusters with **zero production risk**.
 

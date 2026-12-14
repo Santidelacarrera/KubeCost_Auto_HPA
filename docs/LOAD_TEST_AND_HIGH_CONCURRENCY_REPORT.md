@@ -1,21 +1,21 @@
-# Certificación de Alta Concurrencia y Resistencia a Carga (500 Usuarios Concurrentes)
+# Prueba local de carga de la API del motor (500 clientes sintéticos concurrentes)
 
 <!-- status-notice -->
 > **Local test of the engine's HTTP API, not a certification (notice added 2026-11-15).** The figures below come from
 > `scripts/simulate_500_concurrent_users.py`: a script on one machine sending generated requests to the Python engine's HTTP
 > endpoints. No Kubernetes cluster, no operator, no real users and no production workload were involved, and nobody
 > independent certified anything. It shows that the engine's HTTP server answered that burst on that machine. It says nothing
-> about the product's behaviour in a cluster. The word "certification" in this document is wrong and is kept only so the
+> about the product's behaviour in a cluster. The word "certification" that this document used to carry was wrong; the title was corrected on 2026-12-14 and any remaining use is kept only so the
 > history is readable. Real-cluster evidence is in [LAB.md](LAB.md).
 
-Este informe certifica el comportamiento, estabilidad, rendimiento y ausencia de caídas de **KubeCost Auto-HPA** bajo una prueba de estrés masiva con **500 usuarios navegando y realizando operaciones de autoescalado concurrentemente en tiempo real**.
+Este informe registra cómo respondió el servidor HTTP del motor de **KubeCost Auto-HPA**, en una sola máquina, a una ráfaga de **500 clientes sintéticos concurrentes** (no usuarios reales ni operaciones sobre un clúster).
 
 ---
 
 ## 1. Resumen Ejecutivo del Ensayo
 
-> **Resultado de Certificación:**  
-> **100% de Tasa de Éxito • 0,00% de Tasa de Errores • Cero Caídas o Bloqueos del Sistema.**  
+> **Resultado de la prueba local (no es una certificación):**  
+> **2.000 de 2.000 peticiones respondidas sin error en esta ejecución local.**  
 > El sistema procesó con éxito **2.000 transacciones simultáneas** provenientes de **500 usuarios concurrentes** activos en un lapso de **3,82 segundos**, manteniendo una latencia mediana (p50) de **299,3 ms**, un rendimiento de **524,0 peticiones/segundo** y absorbiendo ráfagas de tráfico multi-recurso sin saturación de sockets ni fugas de memoria.
 
 ---

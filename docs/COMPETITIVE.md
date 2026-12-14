@@ -20,10 +20,10 @@ nothing here was tested against those products, and no parity is claimed. Pages 
 | Learning-period gate before applying | Implemented as abstention rules (minimum samples, window, staleness); production defaults 24 h / 200 samples, not 7 days |
 | Apply, watch, roll back on unhealthy workload | Implemented and lab-verified: restart, OOM (unit-tested), availability, replica drift, SLO query, rollout timeout; default observation 5 minutes (same order as the StormForge default quoted above, by coincidence of design, not by comparison testing) |
 | Approval step | `rightsize approve` stamps the exact ID and the approver identity reported by the API server; the policy can restrict approvers; no UI |
-| Cost allocation and bill reconciliation | Library with synthetic fixtures; no real billing; no UI |
+| Cost allocation and bill reconciliation | Allocation verified against OpenCost; Google FOCUS export read on one real day; reconciliation unit-tested, no saving reconciled with an invoice (docs/STATUS.md) |
 | Spot automation, cluster autoscaling, bin-packing execution | Not provided (Spot drain exists in the legacy controller; bin-packing is a candidate report only) |
-| Multi-cluster / fleet / SaaS control plane | Not provided |
-| GitOps | Detection and refusal, and `rightsize propose` (a commit on a new local branch; docs/GITOPS.md); no pull-request integration |
+| Multi-cluster / fleet / SaaS control plane | Read-only multi-cluster report (`rightsize fleet`); no production-validated central control plane |
+| GitOps | Detection and refusal, and `rightsize propose` as a commit or pull request (docs/GITOPS.md; two real PRs in the lab) |
 
 ## Where this design is different (and how far that has been shown)
 
@@ -33,3 +33,5 @@ nothing here was tested against those products, and no parity is claimed. Pages 
 * Estimated, billed and allocated cost are kept apart in the types.
 
 These are design properties, not market advantages: no customer, benchmark or cost-saving result supports them. The honest gap list is docs/ROADMAP.md.
+
+Kubecost is a trademark of IBM. This project is not affiliated with IBM or Kubecost; other product names belong to their owners.

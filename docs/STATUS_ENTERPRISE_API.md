@@ -85,7 +85,7 @@ PostgreSQL real, usuarios y roles, cuotas de inventario, backtesting y telemetri
 - Planes persistentes, caducidad y aprobación por otro principal. El ejecutor asistido puede cordonar un candidato vacío o evacuar hasta cinco pods de Deployments sin estado con un PDB compatible. El ensayo en Kind verificó el rechazo del PDB y la reubicación real de dos pods.
 - Importadores GCP, Azure y subconjunto FOCUS con Decimal, errores por fila, deduplicación transaccional, monedas separadas, asignación y conciliación de importe facturado.
 - Registro/heartbeat multi-clúster, recuperación SQLite de agentes/políticas/telemetría/comandos, aislamiento de organización y estado offline.
-- Consola real en `web/app.html`; la interfaz histórica está en `web/demo.html`, rotulada como simulación.
+- Consola real en `web/app.html`; la interfaz histórica está en `web/upstream-demo.html` (`web/demo.html` redirige allí), rotulada como simulación.
 - Licencias HMAC verificadas en servidor, expiración, planes, límite de clústeres y control de funcionalidades optativos con `REQUIRE_LICENSE=true`. Faltan usuarios, límites integrales y retención automática.
 - Suscripciones de prueba locales: activación, renovación, cancelación e idempotencia. No otorgan derechos productivos ni realizan cobros.
 

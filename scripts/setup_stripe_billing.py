@@ -29,34 +29,35 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional
 
+# Public text: it ends up in web/stripe-config.json (served on the site) and, with --live, in Stripe product
+# descriptions. Keep every line backed by docs/STATUS.md; prices are indicative.
 TIERS_SPECIFICATION = [
     {
         "id": "growth",
         "name": "KubeCost Auto-HPA Growth Tier",
-        "description": "Autonomous unit-economics autoscaling for growth teams. Unlimited clusters, spot bidding optimizer, Slack & PagerDuty webhooks.",
+        "description": "Beta, self-hosted cost-aware rightsizing for Kubernetes (GKE, AKS). Observe-only is the supported use; applying changes is for a supervised pilot.",
         "monthly_cents_per_node": 1800,  # $18.00 / node / month
         "annual_cents_per_node": 17200,  # $172.00 / node / year (~20% discount)
         "features": [
-            "Autonomous Downscale Stabilization (Zero Outages)",
-            "Spot Instance Cost-Bidding Engine",
-            "Multi-Cluster Web Console (Neo Kinpaku UI)",
-            "Slack & PagerDuty Webhook Integrations",
-            "Standard SLA (Business Hours Email Support)",
+            "Observe-only rightsizing recommendations with the evidence behind each one (Beta)",
+            "Assisted apply with a human approval and automatic rollback (supervised pilot)",
+            "Opt-in Spot interruption drain (experimental; never deletes nodes)",
+            "Alert delivery to Slack, PagerDuty or a generic webhook from the engine API",
+            "Email support in business hours (no SLA)",
         ],
     },
     {
         "id": "enterprise",
         "name": "KubeCost Auto-HPA Mission-Critical Enterprise Tier",
-        "description": "Enterprise-grade FinOps autoscaler for Fortune 500 & multi-region clusters. Air-gapped deployment, SAML 2.0 SSO, 99.95% SLA, and signed DPA.",
+        "description": "Growth plus extended support hours and a hands-on review, agreed per contract. No SLA, no 24/7 support, no IP indemnification and no compliance certification.",
         "monthly_cents_per_node": 3200,  # $32.00 / node / month
         "annual_cents_per_node": 30800,  # $308.00 / node / year (~20% discount)
         "features": [
             "Everything in Growth Tier",
-            "Air-Gapped & Sovereign Private Registry Deployment",
-            "SAML 2.0 / Okta / Azure AD Single Sign-On",
-            "Custom Downscale Anomaly Guards & Financial Budgets",
-            "Dedicated FinOps Solutions Architect & 24/7/365 Phone SLA",
-            "SOC 2 Type II Audit Packet & Signed GDPR/CCPA DPA",
+            "Self-hosted install from your own private registry",
+            "Budgets and cost-deviation alerts (experimental)",
+            "Multi-cluster read-only fleet report",
+            "Extended support hours and a hands-on rightsizing review, agreed per contract (no 24/7, no SLA)",
         ],
     },
 ]
