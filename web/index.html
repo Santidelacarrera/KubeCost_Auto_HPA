@@ -623,7 +623,7 @@
     <div class="section-head">
       <div class="section-eyebrow">ENGINEERING PROOFS</div>
       <h2 class="section-title">Built for Production SREs and FinOps</h2>
-      <p class="section-sub">Autonomous closed-loop optimization without disruptive pod restarts or third-party SaaS data exfiltration.</p>
+      <p class="section-sub">Observe-only by default. Changes go through a fail-closed policy, a human approval and automatic rollback. Runs in your cluster.</p>
     </div>
 
     <div class="bento-grid">
@@ -631,7 +631,7 @@
         <div class="bento-marker">[01 // IN-PLACE POD RESIZING]</div>
         <h3>Zero-Downtime Vertical Scaling</h3>
         <p>
-          Leverages Kubernetes 1.27+ native in-place resize. Adapts container CPU and memory cgroups dynamically on the fly without terminating the pod, dropping active TCP sessions, or losing cache warmup.
+          Uses native in-place pod resize (Kubernetes 1.33+). Adapts container CPU and memory cgroups dynamically on the fly without terminating the pod, dropping active TCP sessions, or losing cache warmup.
         </p>
       </div>
 
@@ -639,7 +639,7 @@
         <div class="bento-marker patina">[02 // SLO CIRCUIT BREAKER]</div>
         <h3>P99 Latency Immunity</h3>
         <p>
-          Hardcoded priority: user experience always overrides cost cutting. If p99 latency approaches SLO limits, cost optimization instantly yields to aggressive horizontal and vertical scale-out.
+          SLO first: when p99 latency approaches the SLO, growing is never blocked by cost or budget; shrinking waits for the cooldown.
         </p>
       </div>
 
@@ -647,7 +647,7 @@
         <div class="bento-marker patina">[03 // SPOT DRAINER]</div>
         <h3>Automated Spot Safety</h3>
         <p>
-          Listens for cloud provider 2-minute interruption signals, gracefully cordons nodes and migrates workloads to On-Demand compute before VM eviction without 502 Bad Gateway errors.
+          Opt-in (off by default): on a Spot interruption signal from GKE or AKS, cordons the node and evicts pods through the Eviction API, respecting PodDisruptionBudgets. Never deletes nodes.
         </p>
       </div>
 
@@ -655,7 +655,7 @@
         <div class="bento-marker">[04 // 100% AIR-GAPPED PRIVACY]</div>
         <h3>Zero-Telemetry Data Sovereignty</h3>
         <p>
-          Operates strictly within your VPC and private Kubernetes perimeter. No external phoning home, no PII collected, and fully compliant with GDPR, CCPA/CPRA, and HIPAA requirements.
+          Self-hosted: runs inside your cluster and sends no telemetry to the maintainer. It reads resource metrics and cost data, not application data. No compliance certification (SOC 2, ISO 27001, HIPAA) has been obtained.
         </p>
       </div>
 
@@ -663,7 +663,7 @@
         <div class="bento-marker patina">[05 // ZERO OOMKILLS]</div>
         <h3>OOM Protection Shield</h3>
         <p>
-          Tracks memory growth velocity (dMem/dt) and proactively balloons cgroups limits before containers breach thresholds. Eliminates 137 exit code crashes.
+          Experimental: tracks memory growth (dMem/dt) and raises memory ahead of a projected OOM on KubeCostHPA. Unit-tested; not validated on production traffic.
         </p>
       </div>
 
@@ -679,7 +679,7 @@
         <div class="bento-marker patina">[07 // NODE BIN-PACKING]</div>
         <h3>Intelligent Consolidation & Karpenter Integration</h3>
         <p>
-          Identifies underutilized nodes, computes pod eviction feasibility, and consolidates workloads into dense nodes so Karpenter or Cluster Autoscaler can terminate empty cloud VMs.
+          Read-only node analysis (taints, zones, PDBs, affinity) and an ordered manual drain plan for candidate nodes. Nothing executes the plan automatically.
         </p>
       </div>
     </div>
@@ -715,11 +715,11 @@
         <div class="pricing-price">$18 <span>/ node / mo</span></div>
         <ul class="pricing-features">
           <li>Everything in Community</li>
-          <li>4-Hour Business SLA Response</li>
+          <li>Support by email, business hours (response target agreed per contract)</li>
           <li>Assisted 14-Day Pilot Setup</li>
           <li>Terraform & ArgoCD Packs</li>
-          <li>SOC2 / ISO-27001 Vendor Package</li>
-          <li>Full IP Indemnification & Commercial Warranty</li>
+          <li>Security questionnaire answers and threat model</li>
+          <li>Signed licence file and upgrade guidance</li>
         </ul>
         <a href="app.html" class="btn btn-kinpaku">Start 14-Day Pilot</a>
       </div>
@@ -730,9 +730,9 @@
         <div class="pricing-price">$32 <span>/ node / mo</span></div>
         <ul class="pricing-features">
           <li>Everything in Standard</li>
-          <li>24/7/365 Incident Response (&lt; 1 hour SLA)</li>
-          <li>Dedicated FinOps Solutions Architect</li>
-          <li>Multi-Cluster Central Console</li>
+          <li>Extended support hours (agreed per contract)</li>
+          <li>Hands-on rightsizing review with the maintainer</li>
+          <li>Multi-cluster read-only fleet report</li>
           <li>Custom Metric Connectors</li>
           <li>Volume Discounts (> 100 Nodes)</li>
         </ul>
@@ -744,7 +744,7 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div style="font-family: var(--ks-mono);">
-      © 2026 KUBECOST AUTO-HPA. Distributed under Apache-2.0 with Enterprise Support.
+      © 2026 KubeCost Auto-HPA contributors. Apache-2.0. Not affiliated with IBM or Kubecost; Kubecost is a trademark of IBM.
     </div>
     <div style="font-family: var(--ks-mono); color: var(--ks-kinpaku);">
       Verified with Sigstore Cosign • Published on GHCR

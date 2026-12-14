@@ -90,6 +90,8 @@ Two independent parts share the repository:
 
 Nothing in this project drains, cordons or deletes nodes for consolidation: node analysis is a read-only report and a manual
 plan ([ADR-0004](docs/adr/0004-node-consolidation-is-a-plan-not-an-action.md), [`docs/NODES.md`](docs/NODES.md)).
+The one exception is opt-in: with `--enable-spot-drain` and observe-only off, Spot nodes that show an interruption signal are
+cordoned and drained through the Eviction API (PDBs respected); nodes are never deleted.
 Architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Operating modes
@@ -116,7 +118,7 @@ modes: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md). Policy reference: [`doc
 | Automated mode (no per-change approval) | Implemented, off by default | Experimental |
 | `KubeCostAutoscaler`: cost-aware replicas, single writer, freeze on invalid data | Verified in kind/envtest and against a real OpenCost | Available in `dryRun` |
 | `KubeCostHPA`: in-place resize by SLO and cost; predictive pre-warming; OOM protection | Verified in kind; predictive and OOM unit-tested only | Experimental |
-| Node analysis (taints, zones, PDB, affinity) | Compared with a real drain (requests only); constraints run on real GKE and AKS, not compared with a drain | Available / experimental. **Never drains or deletes nodes** |
+| Node analysis (taints, zones, PDB, affinity) | Compared with a real drain (requests only); constraints run on real GKE and AKS, not compared with a drain | Available / experimental. **Never deletes nodes**; the only drain is the opt-in Spot-interruption drain (`--enable-spot-drain`, off in every default install and forced off by observe-only) |
 | Cost by namespace and workload, budgets, deviations | Verified against OpenCost | Available |
 | Billing reconciliation (Google and Azure FOCUS exports) | Google: one real day. Azure: fixtures only | Pending validation |
 | Read-only multi-cluster report (`rightsize fleet`), readable report (`rightsize render`), manual consolidation plan (`rightsize nodes --plan`) | Run on real clusters | Available / experimental |

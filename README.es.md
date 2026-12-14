@@ -52,7 +52,7 @@ Documentación: [`docs/README.md`](docs/README.md) · Instalación: [`docs/INSTA
 | Modo automatizado (sin aprobación por cambio) | Implementado, apagado por defecto | Experimental |
 | `KubeCostAutoscaler`: réplicas con criterio de costo, un solo escritor, congelación ante datos inválidos | Verificado en kind/envtest y contra OpenCost real | Disponible en `dryRun` |
 | `KubeCostHPA`: resize in-place por SLO y costo; pre-calentamiento predictivo; protección OOM | Verificado en kind; lo predictivo y OOM solo con pruebas unitarias | Experimental |
-| Análisis de nodos (taints, zonas, PDB, afinidad) | Comparado con un drain real (solo requests); restricciones con pruebas unitarias | Disponible / experimental. **Nunca drena ni elimina nodos** |
+| Análisis de nodos (taints, zonas, PDB, afinidad) | Comparado con un drain real (solo requests); restricciones con pruebas unitarias | Disponible / experimental. **Nunca elimina nodos**; el único drain es el de Spot ante interrupción, opcional (`--enable-spot-drain`, apagado por defecto y anulado por observe-only) |
 | Costos por namespace y workload, presupuestos, desviaciones | Verificado contra OpenCost | Disponible |
 | Conciliación con facturación (FOCUS de Google y Azure) | Google: un día real. Azure: solo fixtures | Pendiente de validación |
 | Ahorro **observado** | Tres mediciones a precio de lista, en cargas de prueba: 0,067 USD/h (GKE), 0,096 USD/h (AKS) y el soak de GKE, de 2 nodos a 1 tras cinco días de historial (0,067 USD/h) | — |
