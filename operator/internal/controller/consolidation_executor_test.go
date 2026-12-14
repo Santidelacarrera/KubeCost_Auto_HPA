@@ -14,10 +14,10 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	policyv1 "k8s.io/api/policy/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/fake"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
@@ -129,14 +129,14 @@ func setupReconciler(objs ...client.Object) *ConsolidationExecutorReconciler {
 	c := crfake.NewClientBuilder().WithScheme(s).WithObjects(cobjs...).Build()
 	d := &actuator.Drainer{Client: cs, PollInterval: time.Millisecond, Timeout: time.Second}
 	return &ConsolidationExecutorReconciler{
-		Client:      c,
-		Clientset:   cs,
-		Drainer:     d,
-		HMACSecret:  "test-secret",
+		Client:       c,
+		Clientset:    cs,
+		Drainer:      d,
+		HMACSecret:   "test-secret",
 		MaxEvictions: 5,
-		GracePeriod: nil,
-		ObserveOnly: false,
-		Recorder:    record.NewFakeRecorder(10),
+		GracePeriod:  nil,
+		ObserveOnly:  false,
+		Recorder:     record.NewFakeRecorder(10),
 	}
 }
 

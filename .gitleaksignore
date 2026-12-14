@@ -4,3 +4,23 @@
 b87f6ce823b831ea219f5d16d2e8f40e69f314b8:operator/internal/gpu/mig.go:generic-api-key:139
 # An earlier comment in this file repeated the Go variable names.
 387205dedf4016199a527f4a9d1d93a5853ee9ca:.gitleaksignore:generic-api-key:3
+# Reviewed 2026-12-14: SHA-256 digests of tracked files in readiness/production evidence
+# summaries (file path -> sha256), not credentials.
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261126/summary.json:generic-api-key:322
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/readiness-20261126/summary.json:generic-api-key:255
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261127/summary.json:generic-api-key:681
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261127/summary.json:generic-api-key:682
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261127/summary.json:generic-api-key:698
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261127/summary.json:generic-api-key:713
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261127/summary.json:generic-api-key:732
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:593
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:594
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:610
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:669
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:839
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:840
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:856
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:872
+6b8c141571ac2827055ac88969f4bd9b05f06a22:docs/reports/evidence/production-20261128/summary.json:generic-api-key:913
+# Public example JWT (jwt.io sample payload) used to prove the ROI report redacts tokens.
+dc5454f345d0b24565b327c64d219f7d34791af6:tests/test_privacy_and_sanitization.py:jwt:86

@@ -33,15 +33,15 @@ const ConsolidationStatusAnnotation = "autoscaling.kubecost.io/consolidation-sta
 // by cordons and draining candidate nodes via the Eviction API.
 type ConsolidationExecutorReconciler struct {
 	client.Client
-	Clientset       kubernetes.Interface
-	Engine          engine.Evaluator
-	Recorder        record.EventRecorder
-	Drainer         *actuator.Drainer
-	HMACSecret      string
-	LeaseTTL        time.Duration
-	MaxEvictions    int
-	GracePeriod     *int64
-	ObserveOnly     bool
+	Clientset    kubernetes.Interface
+	Engine       engine.Evaluator
+	Recorder     record.EventRecorder
+	Drainer      *actuator.Drainer
+	HMACSecret   string
+	LeaseTTL     time.Duration
+	MaxEvictions int
+	GracePeriod  *int64
+	ObserveOnly  bool
 }
 
 // ConsolidationPlanData represents the plan stored in node annotations.
@@ -57,14 +57,14 @@ type ConsolidationPlanData struct {
 
 // NodeSnapshot represents a signed node snapshot for recovery.
 type NodeSnapshot struct {
-	UID               string            `json:"uid"`
-	Name              string            `json:"name"`
-	Labels            map[string]string `json:"labels"`
-	Annotations       map[string]string `json:"annotations"`
-	SpecUnschedulable bool              `json:"spec_unschedulable"`
-	SpecTaints        []corev1.Taint    `json:"spec_taints"`
-	ReadinessCondition string           `json:"readiness_condition"`
-	Conditions        []corev1.NodeCondition `json:"conditions"`
+	UID                string                 `json:"uid"`
+	Name               string                 `json:"name"`
+	Labels             map[string]string      `json:"labels"`
+	Annotations        map[string]string      `json:"annotations"`
+	SpecUnschedulable  bool                   `json:"spec_unschedulable"`
+	SpecTaints         []corev1.Taint         `json:"spec_taints"`
+	ReadinessCondition string                 `json:"readiness_condition"`
+	Conditions         []corev1.NodeCondition `json:"conditions"`
 }
 
 // +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch;patch

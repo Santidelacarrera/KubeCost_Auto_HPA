@@ -18,15 +18,17 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+GITLEAKS_IMAGE = "zricethezav/gitleaks:v8.24.3"
 RESULTS_DIR = REPO_ROOT / ".local-validation" / "mvp-loop"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -50,7 +52,7 @@ class MVPLoop:
     def run(self) -> Dict[str, Any]:
         print("=" * 60)
         print("MVP Improvement Loop")
-        print(f"Started: {datetime.utcnow().isoformat()}")
+        print(f"Started: {datetime.now(timezone.utc).isoformat()}")
         print("=" * 60)
 
         loop_start = time.monotonic()
@@ -80,7 +82,7 @@ class MVPLoop:
         passed = sum(1 for r in self.results if r.success)
 
         summary = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "total_duration_seconds": round(total_duration, 1),
             "phases_passed": passed,
             "phases_total": len(self.results),
@@ -88,7 +90,7 @@ class MVPLoop:
             "results": [r.__dict__ for r in self.results],
         }
 
-        output_file = RESULTS_DIR / f"loop_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.json"
+        output_file = RESULTS_DIR / f"loop_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.json"
         with open(output_file, "w") as f:
             json.dump(summary, f, indent=2, default=str)
 
@@ -135,9 +137,21 @@ class MVPLoop:
         return {"exit_code": result.returncode, "output": result.stdout[-500:]}
 
     def _phase_gitleaks(self) -> Dict:
-        result = self._run_cmd(["gitleaks", "detect", "--no-git", "--redact", "--report-path", str(RESULTS_DIR / "gitleaks-report.json")], timeout=300)
-        if result.returncode != 0 and "no leaks found" not in result.stdout.lower():
-            return {"status": "findings", "output": result.stdout[-300:]}
+        """Scan the checkout for secrets with the same pinned gitleaks and reviewed exclusions as the release gate."""
+        args = ["detect", "--redact", "--gitleaks-ignore-path"]
+        if shutil.which("gitleaks"):
+            cmd = ["gitleaks", *args, ".gitleaksignore", "--source", "."]
+        elif shutil.which("docker"):
+            cmd = [
+                "docker", "run", "--rm", "-v", f"{self.repo_root}:/repo:ro", GITLEAKS_IMAGE,
+                *args, "/repo/.gitleaksignore", "--source", "/repo",
+            ]
+        else:
+            raise RuntimeError("gitleaks is not installed and docker is unavailable")
+        result = self._run_cmd(cmd, timeout=300)
+        output = (result.stdout + result.stderr)[-300:]
+        if result.returncode != 0:
+            raise RuntimeError(f"gitleaks reported findings or failed: {output}")
         return {"status": "clean"}
 
     def _phase_coverage(self) -> Dict:

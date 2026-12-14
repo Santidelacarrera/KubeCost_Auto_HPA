@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+- **Engine shutdown (SIGTERM) exited with code 1.** `LeaderElector.start()` created the election thread but never started it, so `stop()` raised `cannot join thread before it is started`. The thread now runs; the Redis lease carries a per-process token, is renewed by its holder and released only by its holder; without Redis, leadership follows the PostgreSQL control-plane lock (or the single SQLite process). The old fallback hashed the lease name with Python's per-process `hash()`, so each replica took a different advisory lock. Tests: `engine/tests/test_runtime_ha.py`.
+- `gofmt` drift in the consolidation executor files failed the operator CI job.
+- Secret scan: reviewed exclusions for SHA-256 file digests in evidence summaries and the public example JWT in the redaction test (`.gitleaksignore`).
+- MVP loop: the gitleaks phase now uses the pinned gitleaks image when the binary is absent and fails on findings; `datetime.utcnow()` replaced.
+
 ## [0.2.0] - 2026-11-16
 
 Everything below up to [0.1.0] ships in this version: the rightsize recommender and its CLI, the recommendation applier, cost sources and FOCUS billing, GitOps proposals, signed approvals, the hash-chained audit trail with WORM shipping, and the eleventh-pass review fixes.
