@@ -1,0 +1,13 @@
+# Artifact Hub repository metadata for the Helm chart published at oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa.
+# The release workflow (.github/workflows/release.yml, job "chart") pushes this file with oras to the
+# "artifacthub.io" tag of that repository: https://artifacthub.io/docs/topics/repositories/helm-charts/
+#
+# Owner action: after adding the repository in Artifact Hub (Control Panel > Add repository, kind "Helm charts",
+# URL oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa), uncomment repositoryID below and paste the ID that
+# Artifact Hub shows for it. The next release then publishes it and Artifact Hub can mark the repository as
+# "Verified Publisher". Optionally add an "owners" list (name + email) to claim ownership.
+
+# repositoryID: 00000000-0000-0000-0000-000000000000
+# owners:
+#   - name: Santidelacarrera
+#     email: <email registered in Artifact Hub>

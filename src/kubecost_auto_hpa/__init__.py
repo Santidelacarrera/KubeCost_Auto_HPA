@@ -7,7 +7,7 @@ from kubecost_auto_hpa.config import Config, load_config
 from kubecost_auto_hpa.evaluators import CostEvaluation, CostEvaluator
 from kubecost_auto_hpa.scaler import HPAHandler, ScaleResult
 
-__version__ = "0.1.1"
+__version__ = "0.5.0"
 __author__ = "Santidelacarrera"
 
 # Library default: INFO with a plain, machine-parseable format. Apps can

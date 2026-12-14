@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- **Artifact Hub listing support for the Helm chart.** `Chart.yaml` carries the Artifact Hub annotations (operator, capability level, links, the three CRDs with examples, the container images, pre-release flag), `kubeVersion: >=1.33.0-0` and keywords. `hack/package_release_chart.py` points the image annotation at the packaged version and registry and sets `artifacthub.io/prerelease` for pre-release versions.
+- `artifacthub-repo.yml` (Artifact Hub repository metadata); the release `chart` job pushes it with oras to the `artifacthub.io` tag of `oci://ghcr.io/<owner>/charts/kubecost-auto-hpa`. `repositoryID` is left for the owner to fill after registering the repository on Artifact Hub.
+- Chart `README.md`: OCI install, signature verification, production profile, CRD upgrade notes, the observe-only default and a values table.
+
+### Changed
+- Python package versions (`pyproject.toml`, `engine/pyproject.toml`, `kubecost_auto_hpa.__version__`) set to 0.5.0, the next release; they disagreed (0.1.0 / 0.1.1) and no workflow stamps them. The chart and the operator binary keep taking their version from the tag.
+- Helm now refuses to install the chart on Kubernetes below 1.33 (`kubeVersion`), which was already the documented minimum.
+
 ### Security
 - Go 1.27.5 and `golang.org/x/net` v0.64.0 in the operator and the audit collector: GO-2026-7052 (excessive CPU in `net/http` HTTP/2 when forwarding many trailers), reported by govulncheck.
 

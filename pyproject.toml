@@ -1,6 +1,6 @@
 [project]
 name = "kubecost-auto-hpa"
-version = "0.1.0"
+version = "0.5.0"
 description = "Cost-aware horizontal pod autoscaling for Kubernetes with dry-run safety"
 readme = "README.md"
 license = "Apache-2.0"
