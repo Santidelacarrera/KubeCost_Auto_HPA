@@ -19,7 +19,7 @@ Provides:
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any, Dict
 
 SECONDS_PER_HOUR = 3600.0

@@ -22,13 +22,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-from .binpacking import NodeBinPacker, NodeState, PodPlacement, parse_nodes, RelocationPlan
+from .binpacking import NodeBinPacker, NodeState, PodPlacement, RelocationPlan
 
 
 # =============================================================================

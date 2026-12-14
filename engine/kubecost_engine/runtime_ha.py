@@ -55,8 +55,9 @@ class SharedCache:
                     val = self.redis.get(f"cache:{key}")
                     if val is not None:
                         return json.loads(val)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    # Fall back to the local cache, but do not hide the failure.
+                    logger.warning("Redis get failed for %s: %s", key, exc)
             return self._local_cache.get(key)
 
     def set(self, key: str, value: Any, ttl_seconds: int = 3600) -> bool:

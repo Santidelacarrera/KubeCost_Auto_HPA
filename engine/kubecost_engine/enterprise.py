@@ -14,7 +14,6 @@ import uuid
 from . import finops, optimization
 from .alerts import AlertPayload, get_alert_manager
 from .security import AuthorizationError, validate_identifier
-from .runtime_ha import create_ha_state_manager
 
 
 # Secret for signing consolidation snapshots (shared with operator)

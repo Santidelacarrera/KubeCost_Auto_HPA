@@ -63,9 +63,16 @@ class CostEvaluator:
         min_replicas: int = 1,
         max_replicas: int = 100,
     ):
-        self.high_util_threshold = high_util_threshold or self.HIGH_UTILIZATION_THRESHOLD
-        self.low_util_threshold = low_util_threshold or self.LOW_UTILIZATION_THRESHOLD
-        self.cost_threshold = cost_threshold or self.HIGH_COST_THRESHOLD
+        # ``is None`` rather than ``or``: an explicit 0.0 is a valid threshold
+        # (for example cost_threshold=0.0 means "any cost") and must not be
+        # silently replaced by the default.
+        self.high_util_threshold = (
+            self.HIGH_UTILIZATION_THRESHOLD if high_util_threshold is None else high_util_threshold
+        )
+        self.low_util_threshold = (
+            self.LOW_UTILIZATION_THRESHOLD if low_util_threshold is None else low_util_threshold
+        )
+        self.cost_threshold = self.HIGH_COST_THRESHOLD if cost_threshold is None else cost_threshold
         self.min_replicas = min_replicas
         self.max_replicas = max_replicas
 
@@ -92,11 +99,38 @@ class CostEvaluator:
         Returns:
             CostEvaluation with recommendation
         """
-        utilization = current_cpu_usage / (current_replicas * cpu_request) if cpu_request > 0 else 0.0
         total_cost = hourly_cost * current_replicas
 
-        # High cost but low utilization - candidate for scale down
-        if total_cost > self.cost_threshold and utilization < self.low_util_threshold:
+        # Without running replicas or a CPU request there is no utilization to
+        # judge: abstain instead of dividing by zero or reading "0% used" as
+        # a reason to scale down.
+        if current_replicas <= 0 or cpu_request <= 0:
+            return CostEvaluation(
+                namespace=namespace,
+                deployment=deployment,
+                current_replicas=current_replicas,
+                recommended_replicas=current_replicas,
+                utilization_ratio=0.0,
+                cost_per_hour=total_cost,
+                projected_savings_per_hour=0.0,
+                reason=(
+                    "Abstain: no running replicas"
+                    if current_replicas <= 0
+                    else "Abstain: no CPU request to measure utilization against"
+                ),
+                confidence=0.0,
+                result=EvaluationResult.ABSTAIN,
+            )
+
+        utilization = current_cpu_usage / (current_replicas * cpu_request)
+
+        # High cost but low utilization - candidate for scale down, unless the
+        # deployment is already at min_replicas (then there is nothing to save).
+        if (
+            total_cost > self.cost_threshold
+            and utilization < self.low_util_threshold
+            and current_replicas > self.min_replicas
+        ):
             return CostEvaluation(
                 namespace=namespace,
                 deployment=deployment,
@@ -110,8 +144,8 @@ class CostEvaluator:
                 result=EvaluationResult.SCALE_DOWN,
             )
 
-        # High utilization - need to scale up
-        if utilization > self.high_util_threshold:
+        # High utilization - need to scale up, unless already at max_replicas.
+        if utilization > self.high_util_threshold and current_replicas < self.max_replicas:
             new_replicas = min(self.max_replicas, current_replicas + 1)
             return CostEvaluation(
                 namespace=namespace,
@@ -126,7 +160,21 @@ class CostEvaluator:
                 result=EvaluationResult.SCALE_UP,
             )
 
-        # Low utilization with moderate cost
+        if utilization > self.high_util_threshold:
+            return CostEvaluation(
+                namespace=namespace,
+                deployment=deployment,
+                current_replicas=current_replicas,
+                recommended_replicas=current_replicas,
+                utilization_ratio=utilization,
+                cost_per_hour=total_cost,
+                projected_savings_per_hour=0.0,
+                reason=f"High utilization ({utilization:.1%}) but already at max_replicas={self.max_replicas}",
+                confidence=0.85,
+                result=EvaluationResult.NO_CHANGE,
+            )
+
+        # Low utilization with moderate cost (or already at min_replicas)
         if utilization < self.low_util_threshold:
             return CostEvaluation(
                 namespace=namespace,

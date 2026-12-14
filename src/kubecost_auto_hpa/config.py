@@ -112,8 +112,17 @@ class Config:
 
 
 def load_config() -> Config:
-    """Load and validate configuration from environment."""
-    config = Config()
+    """Load and validate configuration from environment.
+
+    Raises:
+        ValueError: an environment variable is not a valid number, or the
+            values fail ``Config.validate``. The message always starts with
+            "Invalid configuration:".
+    """
+    try:
+        config = Config()
+    except ValueError as exc:  # e.g. MIN_REPLICAS=abc
+        raise ValueError(f"Invalid configuration: {exc}") from exc
     issues = config.validate()
     if issues:
         detail = ", ".join(issues)

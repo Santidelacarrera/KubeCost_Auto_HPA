@@ -13,6 +13,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Python package versions (`pyproject.toml`, `engine/pyproject.toml`, `kubecost_auto_hpa.__version__`) set to 0.5.0, the next release; they disagreed (0.1.0 / 0.1.1) and no workflow stamps them. The chart and the operator binary keep taking their version from the tag.
 - Helm now refuses to install the chart on Kubernetes below 1.33 (`kubeVersion`), which was already the documented minimum.
 
+### Removed
+- `operator/internal/consolidation_executor.go` (package `internal`): an older copy of the consolidation executor that nothing imported. The executor in `operator/internal/controller` is unchanged (and, as before, not started by `cmd/main.go`).
+- Unused imports in the engine (`alerts`, `consolidation_executor`, `economics`, `enterprise`, `predictive`, `real_billing`, `security`, `server`, `spot`).
+
 ### Security
 - Go 1.27.5 and `golang.org/x/net` v0.64.0 in the operator and the audit collector: GO-2026-7052 (excessive CPU in `net/http` HTTP/2 when forwarding many trailers), reported by govulncheck.
 
@@ -21,6 +25,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - `gofmt` drift in the consolidation executor files failed the operator CI job.
 - Secret scan: reviewed exclusions for SHA-256 file digests in evidence summaries and the public example JWT in the redaction test (`.gitleaksignore`).
 - MVP loop: the gitleaks phase now uses the pinned gitleaks image when the binary is absent and fails on findings; `datetime.utcnow()` replaced.
+- **`kubecost-auto-hpa pilot-report` printed hard-coded figures as if they were pilot results.** Without the new `--metrics-file` (a JSON file of `PilotMetrics` fields) the report is now labelled SAMPLE DATA (Markdown banner, JSON `sample_data: true`, status `sample_not_measured`, a note on stderr). A report for a pilot that was not dry-run no longer says "no cluster mutations". `--days` must be at least 1.
+- `kubecost-auto-hpa run --output-format json` printed a text banner before the JSON, so the output could not be parsed; `json` and `yaml` now print only the document (`yaml` was accepted but never implemented) and `table` prints the text. An invalid environment value (for example `MIN_REPLICAS=abc`) exits 1 with `Configuration error: Invalid configuration: ...` instead of a traceback.
+- `CostEvaluator`: an explicit `0.0` threshold was replaced by the default; zero replicas raised `ZeroDivisionError`; a missing CPU request read as 0 % utilization and could recommend a scale-down (both now `ABSTAIN`); a scale-down or scale-up with projected savings was reported at `min_replicas`/`max_replicas` although nothing would change (now `NO_CHANGE`).
+- Importing `kubecost_auto_hpa` called `logging.basicConfig` and reconfigured the host application's root logger; only the CLI configures logging now.
+- `pip install -e .` failed with setuptools 77+ (licence classifier next to the SPDX `license` expression). The package version is now read from `kubecost_auto_hpa.__version__` (metadata said 0.1.0, the CLI 0.1.1); the placeholder author e-mail is removed.
+- Engine: failures of the Redis cache read, of the SQLite rate counter (which then falls back to a per-process counter) and of the optional telemetry publish were swallowed silently; they are now logged as warnings. Behaviour is otherwise unchanged.
+- Code comments and the `--enable-spot-drain` help text now state exactly what can drain: only the Spot controller, off by default and forced off by `--observe-only`; the consolidation executor is not wired into the operator, and the engine's Python executor is a simulation that makes no Kubernetes calls. Nothing deletes Node objects.
 
 ## [0.2.0] - 2026-11-16
 

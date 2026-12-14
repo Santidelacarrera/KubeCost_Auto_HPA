@@ -1,19 +1,18 @@
 [project]
 name = "kubecost-auto-hpa"
-version = "0.5.0"
+dynamic = ["version"]
 description = "Cost-aware horizontal pod autoscaling for Kubernetes with dry-run safety"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
 authors = [
-    {name = "Santidelacarrera", email = "noreply@anthropic.com"}
+    {name = "Santidelacarrera"}
 ]
 keywords = ["kubernetes", "autoscaling", "hpa", "finops", "kubecost", "opencost"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: System Administrators",
     "Intended Audience :: DevOps",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -47,8 +46,12 @@ Repository = "https://github.com/Santidelacarrera/KubeCost_Auto_HPA.git"
 Issues = "https://github.com/Santidelacarrera/KubeCost_Auto_HPA/issues"
 
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+# Single source of truth: kubecost_auto_hpa.__version__ (read statically).
+version = {attr = "kubecost_auto_hpa.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

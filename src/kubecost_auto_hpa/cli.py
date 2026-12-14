@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
 
 from kubecost_auto_hpa import __version__
 from kubecost_auto_hpa.config import load_config
@@ -19,30 +22,54 @@ def cmd_version(args: argparse.Namespace) -> int:  # noqa: ARG001 (uniform handl
     return 0
 
 
+def _to_yaml(data: dict[str, Any], indent: int = 0) -> str:
+    """Render a small dict of scalars and nested dicts as YAML (no dependency)."""
+    lines = []
+    pad = "  " * indent
+    for key, value in data.items():
+        if isinstance(value, dict):
+            lines.append(f"{pad}{key}:")
+            lines.append(_to_yaml(value, indent + 1))
+        else:
+            lines.append(f"{pad}{key}: {json.dumps(value)}")
+    return "\n".join(lines)
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     """Execute the autoscaling evaluation (skeleton: config + guardrail echo)."""
-    config = load_config()
+    try:
+        config = load_config()
+    except ValueError as e:
+        print(f"Configuration error: {e}", file=sys.stderr)
+        return 1
 
     scaler = HPAHandler(
         dry_run=args.dry_run if args.dry_run is not None else config.dry_run,
         min_replicas=config.min_replicas,
         max_replicas=config.max_replicas,
     )
+    mode = "dry-run" if scaler.dry_run else "apply"
+    summary = {
+        "mode": mode,
+        "config": {
+            "min_replicas": config.min_replicas,
+            "max_replicas": config.max_replicas,
+            "cooldown_seconds": config.cooldown_seconds,
+        },
+        "warning": "Skeleton CLI - connect real metrics/cost APIs for full evaluation.",
+    }
 
-    print(f"KubeCost Auto-HPA v{__version__}")
-    print(f"Mode: {'dry-run' if scaler.dry_run else 'apply'}")
-    print(f"Guardrails: min={config.min_replicas}, max={config.max_replicas}, cooldown={config.cooldown_seconds}s")
-
+    # json and yaml print only the document, so the output can be piped into
+    # a parser; table is the human-readable form.
     if args.output_format == "json":
-        print(json.dumps({
-            "mode": "dry-run" if scaler.dry_run else "apply",
-            "config": {
-                "min_replicas": config.min_replicas,
-                "max_replicas": config.max_replicas,
-                "cooldown_seconds": config.cooldown_seconds,
-            },
-            "warning": "Skeleton CLI - connect real metrics/cost APIs for full evaluation.",
-        }))
+        print(json.dumps(summary))
+    elif args.output_format == "yaml":
+        print(_to_yaml(summary))
+    else:
+        print(f"KubeCost Auto-HPA v{__version__}")
+        print(f"Mode: {mode}")
+        print(f"Guardrails: min={config.min_replicas}, max={config.max_replicas}, cooldown={config.cooldown_seconds}s")
+        print(f"Warning: {summary['warning']}")
 
     return 0
 
@@ -63,12 +90,11 @@ def cmd_validate_config(args: argparse.Namespace) -> int:  # noqa: ARG001 (unifo
         return 1
 
 
-def cmd_pilot_report(args: argparse.Namespace) -> int:
-    """Generate pilot ROI report after 14-day shadow evaluation."""
+def _sample_metrics(days: int) -> PilotMetrics:
+    """Illustrative figures for a report preview; labelled as sample data."""
     end_date = datetime.now(timezone.utc)
-    start_date = end_date - timedelta(days=args.days)
-
-    metrics = PilotMetrics(
+    start_date = end_date - timedelta(days=days)
+    return PilotMetrics(
         start_date=start_date.isoformat(),
         end_date=end_date.isoformat(),
         total_evaluations=100,
@@ -80,7 +106,30 @@ def cmd_pilot_report(args: argparse.Namespace) -> int:
         dry_run_only=True,
         namespaces_observed=["default", "production", "staging"],
         workloads_evaluated=24,
+        sample_data=True,
     )
+
+
+def cmd_pilot_report(args: argparse.Namespace) -> int:
+    """Generate the pilot ROI report from measured metrics, or a labelled sample."""
+    if args.days < 1:
+        print("--days must be >= 1", file=sys.stderr)
+        return 1
+
+    if args.metrics_file:
+        try:
+            with Path(args.metrics_file).open(encoding="utf-8") as stream:
+                metrics = PilotMetrics.from_dict(json.load(stream))
+        except (OSError, ValueError, TypeError) as e:
+            print(f"Cannot read pilot metrics from {args.metrics_file}: {e}", file=sys.stderr)
+            return 1
+    else:
+        print(
+            "No --metrics-file given: rendering a SAMPLE report with illustrative "
+            "figures, not measurements from your cluster.",
+            file=sys.stderr,
+        )
+        metrics = _sample_metrics(args.days)
 
     report: str = generate_pilot_report(
         metrics=metrics,
@@ -95,8 +144,12 @@ def cmd_pilot_report(args: argparse.Namespace) -> int:
     return 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """Main entry point for the CLI."""
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    )
     parser = argparse.ArgumentParser(
         prog="kubecost-auto-hpa",
         description="Cost-aware horizontal pod autoscaling for Kubernetes",
@@ -116,7 +169,7 @@ def main() -> int:
         "--dry-run",
         action="store_true",
         default=None,
-        help="Override dry-run mode (default: true for safety)",
+        help="Force dry-run on, whatever DRY_RUN says (DRY_RUN defaults to true)",
     )
     run_parser.add_argument(
         "--output-format",
@@ -133,10 +186,19 @@ def main() -> int:
     # Pilot-report command
     pilot_parser = subparsers.add_parser("pilot-report", help="Generate 14-day pilot ROI report")
     pilot_parser.add_argument(
+        "--metrics-file",
+        type=str,
+        default=None,
+        help=(
+            "JSON file with the measured pilot metrics (PilotMetrics fields). "
+            "Without it a clearly labelled SAMPLE report is rendered."
+        ),
+    )
+    pilot_parser.add_argument(
         "--days",
         type=int,
         default=14,
-        help="Number of days for pilot period (default: 14)",
+        help="Pilot period length for the SAMPLE report (default: 14)",
     )
     pilot_parser.add_argument(
         "--output",
@@ -157,7 +219,7 @@ def main() -> int:
     )
     pilot_parser.set_defaults(func=cmd_pilot_report)
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.version:
         return cmd_version(args)
@@ -166,7 +228,8 @@ def main() -> int:
         parser.print_help()
         return 0
 
-    return args.func(args)
+    rc: int = args.func(args)
+    return rc
 
 
 if __name__ == "__main__":

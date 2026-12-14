@@ -10,12 +10,10 @@ from kubecost_auto_hpa.scaler import HPAHandler, ScaleResult
 __version__ = "0.5.0"
 __author__ = "Santidelacarrera"
 
-# Library default: INFO with a plain, machine-parseable format. Apps can
-# reconfigure logging after import without touching library modules.
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-)
+# A library must not configure the root logger on import (that overrides the
+# host application's logging). Only a NullHandler is attached here; the CLI
+# configures output in ``cli.main``.
+logging.getLogger(__name__).addHandler(logging.NullHandler())
 
 __all__ = [
     "Config",
