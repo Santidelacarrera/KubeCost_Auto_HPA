@@ -14,7 +14,15 @@ from kubecost_auto_hpa import cli
 from kubecost_auto_hpa.config import load_config
 from kubecost_auto_hpa.roi_reporter import PilotMetrics, generate_pilot_report
 
-ENV_KEYS = ("DRY_RUN", "MIN_REPLICAS", "MAX_REPLICAS", "COOLDOWN_SECONDS", "LICENSE_MODE")
+ENV_KEYS = (
+    "DRY_RUN",
+    "MIN_REPLICAS",
+    "MAX_REPLICAS",
+    "COOLDOWN_SECONDS",
+    "LICENSE_MODE",
+    "OBSERVE_ONLY",
+    "ENABLE_SPOT_DRAIN",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -147,3 +155,44 @@ def test_import_does_not_configure_root_logging():
     ).stdout.strip()
     assert out == "0"
     assert logging.getLogger("kubecost_auto_hpa").handlers
+
+
+@pytest.mark.parametrize("command", [[], ["run"], ["validate-config"], ["pilot-report"]])
+def test_every_subcommand_has_help(command, capsys):
+    with pytest.raises(SystemExit) as exc:
+        cli.main([*command, "--help"])
+    assert exc.value.code == 0
+    assert "usage: kubecost-auto-hpa" in capsys.readouterr().out
+
+
+def test_run_describes_itself_as_a_skeleton(capsys):
+    assert cli.main(["run"]) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert "nothing was evaluated or changed" in doc["warning"]
+
+
+def test_run_has_no_dry_run_false_flag(capsys):
+    # --dry-run only forces dry-run on; turning it off is DRY_RUN=false.
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["run", "--dry-run=false"])
+    assert exc.value.code == 2
+    assert "--dry-run" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("key", ["DRY_RUN", "OBSERVE_ONLY", "ENABLE_SPOT_DRAIN"])
+def test_misspelt_boolean_is_rejected_not_read_as_false(monkeypatch, capsys, key):
+    # DRY_RUN=ture used to read as false and put `run` in apply mode.
+    monkeypatch.setenv(key, "ture")
+    assert cli.main(["validate-config"]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("Configuration error: Invalid configuration:")
+    assert key in err
+
+
+def test_validate_config_reports_valid_settings(monkeypatch, capsys):
+    monkeypatch.setenv("DRY_RUN", "off")
+    monkeypatch.setenv("MAX_REPLICAS", "7")
+    assert cli.main(["validate-config"]) == 0
+    out = capsys.readouterr().out
+    assert "DRY_RUN=False" in out
+    assert "MAX_REPLICAS=7" in out

@@ -28,13 +28,14 @@ OpenCost/Kubecost allocation API; OpenCost is the verified cost source.
 The chart is published as an OCI artifact on GitHub Container Registry, signed keylessly by the release workflow.
 
 ```sh
-helm install kubecost-auto-hpa oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa \
+helm install kch oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa \
   --namespace kubecost-auto-hpa-system --create-namespace \
   --set prometheus.url=http://prometheus-server.monitoring:80 \
   --set kubecost.url=http://opencost.opencost:9003
 ```
 
-Without `--version` Helm installs the newest release; add `--version <version>` to pin one (see the
+Objects are named `<release>-kubecost-auto-hpa-*`: with the release `kch` above, the operator Deployment is
+`kch-kubecost-auto-hpa-operator`. Without `--version` Helm installs the newest release; add `--version <version>` to pin one (see the
 [releases](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/releases)). Then create a `KubeCostAutoscaler` or
 `KubeCostHPA` with `spec.dryRun: true` and read `status.lastDecision` before letting it act.
 
@@ -55,7 +56,7 @@ NetworkPolicies, ServiceMonitor, alerts and dashboard). It expects the reference
 
 ```sh
 helm pull oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <version> --untar
-helm install kubecost-auto-hpa ./kubecost-auto-hpa -f ./kubecost-auto-hpa/values-production.yaml \
+helm install kch ./kubecost-auto-hpa -f ./kubecost-auto-hpa/values-production.yaml \
   --namespace kubecost-auto-hpa-system --create-namespace
 ```
 
@@ -67,10 +68,10 @@ yourself before upgrading, and remove them yourself after uninstalling:
 ```sh
 helm pull oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> --untar
 kubectl apply -f kubecost-auto-hpa/crds/
-helm upgrade kubecost-auto-hpa oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> \
+helm upgrade kch oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> \
   -n kubecost-auto-hpa-system --reuse-values
-helm rollback kubecost-auto-hpa <revision> -n kubecost-auto-hpa-system --wait
-helm uninstall kubecost-auto-hpa -n kubecost-auto-hpa-system
+helm rollback kch <revision> -n kubecost-auto-hpa-system --wait
+helm uninstall kch -n kubecost-auto-hpa-system
 ```
 
 `kubectl annotate kubecostautoscalers --all -A autoscaling.kubecost.io/pause=true --overwrite` stops every
@@ -104,7 +105,7 @@ helm uninstall kubecost-auto-hpa -n kubecost-auto-hpa-system
 | `operator.recommendationApplier.auditCASecret` | `{}` | A collector with a private CA (e.g. inside the cluster): a Secret key holding the PEM CA bundle, trusted in addition to the system roots ({name, key}, key defaults to ca.crt). TLS verification is never turned off. |
 | `operator.recommendationApplier.enforceSeparationOfDuties` | `true` | ValidatingAdmissionPolicies (Kubernetes 1.30+): the approver must be the authenticated user and cannot be the publisher. |
 | `operator.recommendationApplier.policy` | `allowNamespaces: []`, `killSwitch: false` | The safety policy (docs/SAFETY.md). The default authorises nothing: no namespace is allowed. |
-| `operator.enableSpotDrain` | `false` | Opt-in Spot node draining; no effect while `observeOnly` is true |
+| `operator.enableSpotDrain` | `false` | Opt-in Spot node draining; no effect while `observeOnly` is true. Only when true does the ClusterRole grant `nodes` patch and `pods/eviction` |
 | `operator.enableCostAutoscaler` | `true` | KubeCostAutoscaler controller (needs kubecost.url) |
 | `operator.kubecostMaxAttempts` | `3` | Attempts per cost-source request |
 | `operator.drainTimeout` | `"2m"` | Timeout of one node drain |

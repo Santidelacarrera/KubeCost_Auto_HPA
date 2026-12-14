@@ -7,6 +7,9 @@ __pycache__/
 build/
 dist/
 .operator/bin/
+# Local builds: `make rightsize` / the README quickstart (bin/rightsize), `make -C operator build` (operator/bin/manager)
+/bin/
+/operator/bin/
 
 # Environment files and secrets: never commit
 .env

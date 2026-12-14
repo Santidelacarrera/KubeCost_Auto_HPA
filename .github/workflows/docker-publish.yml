@@ -1,67 +1,54 @@
-name: docker-publish
-# Build multi-arch images and publish to ghcr.io for v* tags
+name: cli-image
+# Builds the image of the Python CLI (docker/Dockerfile, package src/kubecost_auto_hpa) and runs it, as a
+# check on pull requests and on main. It never pushes: release.yml is the one workflow that publishes images
+# (operator, engine and Redis, with SBOM, provenance, scans and signatures), and it does not publish a CLI image.
+# Publishing this image would need its own job in release.yml so that it is signed and scanned like the others.
 
 on:
-  push:
-    tags: ["v*"]
   pull_request:
     branches: [main]
     paths:
       - "docker/Dockerfile"
       - "src/kubecost_auto_hpa/**"
       - "pyproject.toml"
+      - "README.md"
+      - ".github/workflows/docker-publish.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docker/Dockerfile"
+      - "src/kubecost_auto_hpa/**"
+      - "pyproject.toml"
+      - "README.md"
+      - ".github/workflows/docker-publish.yml"
 
 permissions:
   contents: read
 
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - name: Validate Dockerfile
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: docker/Dockerfile
-          query: DOCKERFILE=1
-          load: true
+concurrency:
+  group: cli-image-${{ github.ref }}
+  cancel-in-progress: true
 
-  build-and-push:
-    needs: validate
+jobs:
+  build:
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository_owner }}/kubecost-auto-hpa
-          tags: |
-            type=semver,pattern={{version}}
-            type=raw,value=latest,enable={{is_default_branch}}
-      - name: Build and push
+      - name: Build the CLI image (not pushed)
         uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          push: false
+          load: true
+          tags: kubecost-auto-hpa-cli:ci
+      - name: Run the image
+        run: |
+          docker run --rm kubecost-auto-hpa-cli:ci --version
+          docker run --rm kubecost-auto-hpa-cli:ci validate-config
+          docker run --rm kubecost-auto-hpa-cli:ci run --output-format json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["mode"] == "dry-run", d'
+          if docker run --rm -e MIN_REPLICAS=abc kubecost-auto-hpa-cli:ci validate-config; then
+            echo "an invalid configuration was accepted"; exit 1
+          fi
+          test "$(docker run --rm --entrypoint id kubecost-auto-hpa-cli:ci -u)" = 65532

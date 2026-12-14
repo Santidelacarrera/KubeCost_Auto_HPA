@@ -36,7 +36,11 @@ def _to_yaml(data: dict[str, Any], indent: int = 0) -> str:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    """Execute the autoscaling evaluation (skeleton: config + guardrail echo)."""
+    """Print the effective mode and guardrails.
+
+    Skeleton: it loads and validates the configuration and makes no
+    Kubernetes, Prometheus or cost API calls, so it never changes a cluster.
+    """
     try:
         config = load_config()
     except ValueError as e:
@@ -56,7 +60,10 @@ def cmd_run(args: argparse.Namespace) -> int:
             "max_replicas": config.max_replicas,
             "cooldown_seconds": config.cooldown_seconds,
         },
-        "warning": "Skeleton CLI - connect real metrics/cost APIs for full evaluation.",
+        "warning": (
+            "Skeleton: no Kubernetes, Prometheus or cost API was called; "
+            "nothing was evaluated or changed."
+        ),
     }
 
     # json and yaml print only the document, so the output can be piped into
@@ -164,12 +171,24 @@ def main(argv: list[str] | None = None) -> int:
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     # Run command
-    run_parser = subparsers.add_parser("run", help="Execute autoscaling evaluation")
+    run_parser = subparsers.add_parser(
+        "run",
+        help="Print the effective mode and guardrails (skeleton: no cluster or API calls)",
+        description=(
+            "Skeleton command: loads and validates the configuration from the "
+            "environment and prints the mode and guardrails it would use. It makes "
+            "no Kubernetes, Prometheus or cost API calls and changes nothing. "
+            "Rightsizing on a real cluster is the Go `rightsize` CLI (docs/INSTALL.md)."
+        ),
+    )
     run_parser.add_argument(
         "--dry-run",
         action="store_true",
         default=None,
-        help="Force dry-run on, whatever DRY_RUN says (DRY_RUN defaults to true)",
+        help=(
+            "Force dry-run on, whatever DRY_RUN says (DRY_RUN defaults to true). "
+            "There is no --dry-run=false: set DRY_RUN=false instead"
+        ),
     )
     run_parser.add_argument(
         "--output-format",
@@ -180,11 +199,22 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.set_defaults(func=cmd_run)
 
     # Validate-config command
-    validate_parser = subparsers.add_parser("validate-config", help="Validate configuration")
+    validate_parser = subparsers.add_parser(
+        "validate-config",
+        help="Validate the configuration read from environment variables",
+        description=(
+            "Reads DRY_RUN, MIN_REPLICAS, MAX_REPLICAS, COOLDOWN_SECONDS, "
+            "WINDOW_MINUTES and the other variables in docs/OSS_README.md, prints "
+            "the main values and exits 1 with the reason if any is invalid."
+        ),
+    )
     validate_parser.set_defaults(func=cmd_validate_config)
 
     # Pilot-report command
-    pilot_parser = subparsers.add_parser("pilot-report", help="Generate 14-day pilot ROI report")
+    pilot_parser = subparsers.add_parser(
+        "pilot-report",
+        help="Render a pilot ROI report from measured metrics (--metrics-file), or a labelled sample",
+    )
     pilot_parser.add_argument(
         "--metrics-file",
         type=str,

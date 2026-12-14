@@ -57,12 +57,23 @@ kubectl -n monitoring port-forward svc/prom-prometheus-server 9090:80 &
 ```
 
 Replace `prom-prometheus-server.monitoring:80` with your Prometheus service and `kind-kind` with your kubeconfig context.
+The chart pulls the images of the last published release (`appVersion` in `Chart.yaml`); `make demo` below builds them from
+your checkout instead.
 On a fresh cluster the recommender **abstains** and says why: by default it needs at least 24 hours of history and 200
 samples ([`docs/RECOMMENDER.md`](docs/RECOMMENDER.md)). Survey a namespace that already has history, or come back tomorrow.
 
 Optional, replica decisions in dry-run: with a cost source set in `kubecost.url` and metrics-server installed,
 `kubectl apply -f examples/01-dry-run-evaluation.yaml` creates a `KubeCostAutoscaler` with `dryRun: true` (edit its target
 first); `kubectl get kca -A` shows its decisions. See [`examples/README.md`](examples/README.md).
+
+### One-command demo on kind
+
+`make demo` runs [`hack/demo-kind.sh`](hack/demo-kind.sh): it creates a kind cluster `kca-demo` (Kubernetes 1.33),
+installs Prometheus, builds the operator and engine images from your checkout and loads them into kind, installs the chart in
+observe-only mode with no cost source, deploys a sample Deployment in namespace `demo`, builds `bin/rightsize` and prints
+the `rightsize survey` command to run against it. It needs docker, kind, kubectl, helm and Go, and touches nothing outside the
+new cluster except local images and the `prometheus-community` Helm repository entry. Remove it with
+`kind delete cluster --name kca-demo`. The script is new and has not yet been run end to end; please report what fails.
 
 Full installation (OCI chart, Kustomize, GKE, AKS, production values, safe uninstall): [`docs/INSTALL.md`](docs/INSTALL.md).
 

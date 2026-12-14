@@ -102,7 +102,7 @@ web directory and never serves hidden path components.
 | `operator.recommendationApplier.*` | disabled | The assisted and automated modes |
 | `operator.recommendationApplier.enforceSeparationOfDuties` | `true` | Admission policies: the approver is the authenticated user and is not the publisher |
 | `operator.recommendationApplier.auditURL` | empty | Ship audit events to an append-only collector over https |
-| `operator.enableSpotDrain` | `false` | Opt-in; has no effect while `observeOnly` is true |
+| `operator.enableSpotDrain` | `false` | Opt-in; has no effect while `observeOnly` is true. Only when true does the ClusterRole grant `nodes` patch and `pods/eviction` |
 | `operator.enableCostAutoscaler` | `true` | The `KubeCostAutoscaler` controller |
 | `operator.cpuPricePerCoreHour`, `operator.memPricePerGiBHour` | `0.031`, `0.004` | Fallback unit prices for estimates. Set your own: they are inputs, never looked up |
 | `prometheus.url` | `http://prometheus-server.monitoring:80` | Required |
@@ -131,7 +131,7 @@ web directory and never serves hidden path components.
 | `--enable-recommendation-applier` | `false` | Needs `--applier-policy-configmap` (`namespace/name`) |
 | `--applier-policy-configmap` | empty | The applier's policy ConfigMap; without it the operator refuses to start the applier |
 | `--applier-max-observe` | `15m` | Upper bound of the observation window after a change |
-| `--enable-spot-drain` | `false` | Cordon and drain interrupted Spot nodes through the Eviction API. Forced off by `--observe-only` and, under `--enforce-license`, below the enterprise tier. Nodes are never deleted |
+| `--enable-spot-drain` | `false` | Cordon and drain interrupted Spot nodes through the Eviction API. Forced off by `--observe-only` and, under `--enforce-license`, below the enterprise tier. Nodes are never deleted. Chart `operator.enableSpotDrain`; Kustomize component `operator/config/components/spot-drain`, which also grants the two permissions it needs ([RBAC.md](RBAC.md)) |
 | `--drain-timeout` | `2m` | How long one Spot drain may wait for evictions blocked by PodDisruptionBudgets |
 | `--enable-cost-autoscaler` | `true` | The `KubeCostAutoscaler` controller. Not registered without `--kubecost-url` |
 | `--kubecost-max-attempts` | `3` | Attempts per cost request (exponential backoff with jitter) |

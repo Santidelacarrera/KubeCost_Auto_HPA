@@ -36,10 +36,13 @@ This is the policy the project commits to. There is no contractual SLA behind it
 3. Apply the CRDs of the target version. Helm installs CRDs once and never upgrades them:
 
    ```bash
-   kubectl apply -f deploy/helm/kubecost-auto-hpa/crds/
+   helm pull oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <target> --untar --untardir /tmp/kch-<target>
+   kubectl apply -f /tmp/kch-<target>/kubecost-auto-hpa/crds/
    ```
 
-4. Upgrade the release:
+   (From a checkout of the target tag: `kubectl apply -f deploy/helm/kubecost-auto-hpa/crds/`.)
+
+4. Upgrade the release (`<release>` is your release name, `kch` in [INSTALL.md](INSTALL.md); `helm list -A` shows it):
 
    For a single-replica engine upgrading from a chart that used `RollingUpdate`,
    switch strategies explicitly before the Helm upgrade. Kubernetes rejects
@@ -51,7 +54,7 @@ This is the policy the project commits to. There is no contractual SLA behind it
    ```
 
    ```bash
-   helm upgrade kubecost-auto-hpa oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <target> \
+   helm upgrade <release> oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <target> \
      -n kubecost-auto-hpa-system --reset-values -f reviewed-values.yaml
    ```
 
@@ -73,7 +76,7 @@ result 10); install, upgrade, rollback, uninstall on AKS (result 15). Not verifi
 ## Rolling back an upgrade
 
 ```bash
-helm rollback kubecost-auto-hpa <revision> -n kubecost-auto-hpa-system
+helm rollback <release> <revision> -n kubecost-auto-hpa-system
 ```
 
 CRDs are not rolled back by Helm. That is safe while fields are only added: the older operator ignores fields it does not
@@ -92,6 +95,7 @@ know. More in [ROLLBACK.md](ROLLBACK.md).
 | From | To | What to do |
 |---|---|---|
 | `v0.1.0` | `v0.2.0` | Apply the CRDs first (the `WorkloadRecommendation` kind is new, and `KubeCostAutoscaler` lost three fields). **Remove `spec.predictive`, `spec.oomProtection` and `spec.nodeBinPacking` from `KubeCostAutoscaler` manifests**: they never had an effect and are no longer in the schema (objects already stored keep working; the fields are pruned). **Remove `features.*` from your Helm values**: nothing read them and the schema now rejects them. Policies gain `maxRecommendationAge` (default 7 days): re-plan anything older. The Kustomize base now starts in observe-only: if you relied on it writing, remove `--observe-only` in your overlay deliberately. `deploy/rbac/rightsize.yaml` adds `list persistentvolumes` to the read role: re-apply it |
+| `v0.2.0` | next release | **Kustomize installs only:** the base no longer grants `nodes` patch and `pods/eviction` create, which only Spot draining uses. If your overlay enables Spot draining (`--enable-spot-drain` with `--observe-only` removed), add the component `operator/config/components/spot-drain` to it ([INSTALL.md](INSTALL.md#kubectl-kustomize)). The Helm chart already granted them only with `operator.enableSpotDrain=true` |
 
 ## Deprecation policy
 

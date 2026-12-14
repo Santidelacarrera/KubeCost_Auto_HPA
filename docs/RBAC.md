@@ -4,8 +4,11 @@ Audited against the code on the branch (not against the old markers). Source of 
 generated role is the `+kubebuilder:rbac` markers in `operator/internal/controller/*.go`
 (`make manifests` writes `operator/config/rbac/role.yaml`); the Helm chart carries its own copy
 (`deploy/helm/kubecost-auto-hpa/templates/rbac.yaml`) because it conditions two rules on
-`operator.enableSpotDrain`. `operator/internal/rbaccheck` pins both to the allow-list below, so any
-change in permissions is a deliberate, reviewed edit.
+`operator.enableSpotDrain`. The generated role holds everything, the Spot drain rules included; the Kustomize base
+(`operator/config/rbac/kustomization.yaml`) removes those two rules, and the opt-in component
+`operator/config/components/spot-drain` grants them back in a separate ClusterRole `kubecost-auto-hpa-spot-drain`.
+`operator/internal/rbaccheck` pins the generated role, the Helm role (with and without Spot draining), the Kustomize base
+and the base plus the component to the allow-list below, so any change in permissions is a deliberate, reviewed edit.
 
 ## Cluster-wide permissions (ClusterRole)
 
@@ -13,9 +16,9 @@ change in permissions is a deliberate, reviewed edit.
 |---|---|---|---|---|
 | `events` | create, patch | event recorder (all controllers) | `Recorder.Event(...)` | no |
 | `nodes` | get, list, watch | Spot drain controller; `KubeCostAutoscaler` classifies pods by node capacity class | `node_controller.go`, `kubecostautoscaler_controller.go` `nodeLookup` | no |
-| `nodes` | **patch** | cordon/uncordon and the `drained` annotation | `actuator/drain.go`, `node_controller.go` | **Helm: only with `operator.enableSpotDrain=true`**. The kustomize base keeps it although `--enable-spot-drain` defaults to false (one role for every flag combination) |
+| `nodes` | **patch** | cordon/uncordon and the `drained` annotation | `actuator/drain.go`, `node_controller.go` | **Only with Spot draining: Helm `operator.enableSpotDrain=true`, Kustomize `components/spot-drain`** |
 | `pods` | get, list, watch | demand/utilisation and pod gates, drain, resize | cached client in both controllers, `drain.go` | no |
-| `pods/eviction` | create | Spot drain (honours PodDisruptionBudgets) | `drain.go` `EvictV1` | **Helm: only with `enableSpotDrain=true`** |
+| `pods/eviction` | create | Spot drain (honours PodDisruptionBudgets) | `drain.go` `EvictV1` | **Only with Spot draining (as above)** |
 | `pods/resize` | patch | in-place vertical resize (`KubeCostHPA`) | `actuator/resize.go` | no (needed by the legacy controller) |
 | `deployments` | get, list, watch | read target, replicas, selector | both controllers | no |
 | `deployments/scale` | get, update | the **only** replica write (compare-and-swap) | `actuator/scale.go` `GetScale`/`UpdateScale` | no |
@@ -62,8 +65,9 @@ drain unit tests only.
 
 ## Remaining over-breadth (not reduced, with reasons)
 
-1. `nodes: patch` and `pods/eviction` in the kustomize base (default Spot draining on). Use Helm with
-   `operator.enableSpotDrain=false` for installs that only need `KubeCostAutoscaler`.
+1. Fixed: `nodes: patch` and `pods/eviction` are no longer in the Kustomize base; Spot draining (off by default, and
+   forced off by `--observe-only`) gets them only from `operator/config/components/spot-drain`, as Helm grants them only
+   with `operator.enableSpotDrain=true`.
 2. `pods/resize`, `kubecosthpas*`, PDB read are granted even if only `KubeCostAutoscaler` is used,
    because there is no flag that disables the legacy controller (a roadmap item).
 3. ClusterRole instead of per-namespace Roles (cross-namespace targets).
@@ -97,7 +101,7 @@ proves (the verbs above, in one namespace set).
 
 Cluster-scoped permissions that cannot be namespaced today:
 - `nodes` get, list, watch: the classification of pods by capacity class and the Spot interruption signal.
-- `nodes` patch: only with Spot draining (cordon and the `drained` annotation). Helm grants it only with `operator.enableSpotDrain=true`.
+- `nodes` patch: only with Spot draining (cordon and the `drained` annotation). Helm grants it only with `operator.enableSpotDrain=true`, Kustomize only with `operator/config/components/spot-drain`.
 
 Every other permission is namespaced in effect (targets live in any namespace, so the ClusterRole is still
 required for the watch). A namespace-scoped install is designed above but **not implemented or validated**.
@@ -170,7 +174,7 @@ Which permission each feature needs, so a feature you do not use is a permission
 | Observe-only (default) | workloads, pods, nodes, HPAs, PDBs, metrics, own CRDs | status of own CRDs, Events, the leader-election Lease | this is the minimum |
 | `KubeCostAutoscaler` writing replicas | as above | `deployments/scale`, its own fallback HPA | `operator.enableCostAutoscaler=false`, or keep `observeOnly` |
 | `KubeCostHPA` in-place resize | as above | `pods/resize` | not creating `KubeCostHPA` objects; `observeOnly` |
-| Spot drain | nodes, pods | `nodes` (cordon), `pods/eviction` | `operator.enableSpotDrain=false` |
+| Spot drain | nodes, pods | `nodes` (cordon), `pods/eviction` | `operator.enableSpotDrain=false` (default); Kustomize: leave out `components/spot-drain` (default) |
 | Recommendation applier | `workloadrecommendations`, the policy ConfigMap | `update` on workloads, **only in `recommendationApplier.namespaces`** | `recommendationApplier.enabled=false` (default) |
 | Approving a recommendation | none | `update workloadrecommendations/status` | not granting it: it is a separate permission from creating one |
 

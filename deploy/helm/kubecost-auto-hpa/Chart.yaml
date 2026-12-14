@@ -26,7 +26,8 @@ keywords:
 maintainers:
   - name: Santidelacarrera
     url: https://github.com/Santidelacarrera
-icon: https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.png
+# Original project icon, committed at web/icon.svg (not a third-party logo).
+icon: https://raw.githubusercontent.com/Santidelacarrera/KubeCost_Auto_HPA/main/web/icon.svg
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/operator: "true"

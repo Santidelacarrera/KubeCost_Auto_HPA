@@ -18,48 +18,28 @@ Versions other than those listed are not validated. Kubernetes below 1.33 is not
 
 ## Helm (recommended)
 
-For private workload images, create a registry Secret in the release namespace and pass its name to Helm with `--set-string 'imagePullSecrets[0].name=registry-credentials'`. The operator, engine and bundled Redis pods all use this setting. Authenticate your Helm client separately when pulling a private OCI chart.
-
-For local development without a cluster, run `docker compose up -d --build --wait`
-from the checkout and open <http://127.0.0.1:8000/app.html>. The engine uses bundled
-Redis and a durable SQLite database in the `engine-data` volume. Console assets
-are mounted read-only from `web/`. Services bind to loopback only. Optional
-`ENGINE_PORT`, `REDIS_PORT`, `PROMETHEUS_PORT`, `GRAFANA_PORT` and
-`OPERATOR_METRICS_PORT` environment variables change the host ports.
-
-Set `ENGINE_TOKEN` and `ENGINE_TOKEN_TENANT_ID` in `.env` to require authentication
-and bind the credential to your organization. Without credentials, local development
-allows unauthenticated access. `docker compose down` preserves the database;
-`docker compose down --volumes` deletes it. This local stack does not install an
-operator unless you select the `operator` profile and supply a working kubeconfig.
-
-Run `python hack/verify_enterprise.py --browser --integration` for local acceptance.
-Install `engine[dev,runtime]` and Playwright first:
-
-```sh
-python -m pip install -e "engine[dev,runtime]" playwright
-python -m playwright install chromium
-```
-
-The verifier also requires Go, Helm and Node on `PATH`; TLS integration tests
-require OpenSSL. Docker Compose, Kind and kubectl are needed for `--operational`.
-`--services` also requires `KCA_TEST_POSTGRES_DSN` pointing to an isolated test
-database and `TEST_REDIS_URL` pointing to an isolated Redis database.
-`--operational` creates disposable Docker/Kind resources for assisted consolidation,
-notifications, process failover, PostgreSQL archive restore and Compose persistence.
-Each invocation needs a fresh `--output` directory. Requested service/operational
-checks fail on skipped tests; requested browser checks also fail on skips.
-JUnit evidence must exist, parse correctly and contain executed tests.
+The examples name the release `kch`, so every object is called `kch-kubecost-auto-hpa-*` (the chart names objects
+`<release>-kubecost-auto-hpa-*`): the operator Deployment is `kch-kubecost-auto-hpa-operator`. With another release name,
+change the commands below accordingly.
 
 ```bash
-helm upgrade --install kubecost-auto-hpa \
-  oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version 0.1.0 \
+helm upgrade --install kch \
+  oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version 0.2.0 \
   --namespace kubecost-auto-hpa-system --create-namespace \
   --set prometheus.url=http://prometheus-server.monitoring:80 \
   --set kubecost.url=http://opencost.opencost:9003
 ```
 
-From a checkout, replace the OCI reference with `deploy/helm/kubecost-auto-hpa`.
+`0.2.0` is the latest published chart ([UPGRADE.md](UPGRADE.md) lists the releases). Leave `kubecost.url` empty
+(`--set kubecost.url=`) if you have no OpenCost or Kubecost: budgets and the `KubeCostAutoscaler` controller are then off.
+
+From a checkout, replace the OCI reference and `--version` with `deploy/helm/kubecost-auto-hpa`. The chart in a checkout
+of `main` can be ahead of the published images it points at (`Chart.yaml` `appVersion`); for a checkout, build the images
+yourself as `make demo` ([`hack/demo-kind.sh`](../hack/demo-kind.sh)) does, or install the published chart.
+
+For private workload images, create a registry Secret in the release namespace and pass its name to Helm with
+`--set-string 'imagePullSecrets[0].name=registry-credentials'`. The operator, engine and bundled Redis pods all use this
+setting. Authenticate your Helm client separately when pulling a private OCI chart.
 
 Check it:
 
@@ -68,7 +48,7 @@ kubectl -n kubecost-auto-hpa-system get pods
 ```
 
 ```bash
-kubectl -n kubecost-auto-hpa-system logs deploy/kubecost-auto-hpa-operator | grep -i observe
+kubectl -n kubecost-auto-hpa-system logs deploy/kch-kubecost-auto-hpa-operator | grep -i observe-only
 ```
 
 The second command must show the operator started in observe-only mode.
@@ -93,7 +73,7 @@ the Go operator. The operator mounts its own client identity for mTLS; with
 one-way TLS it receives only the server CA bundle.
 
 ```bash
-helm upgrade --install kubecost-auto-hpa deploy/helm/kubecost-auto-hpa \
+helm upgrade --install kch deploy/helm/kubecost-auto-hpa \
   -n kubecost-auto-hpa-system --create-namespace \
   -f deploy/helm/kubecost-auto-hpa/values-production.yaml \
   --set auth.engine.tenantId=my-organization \
@@ -120,23 +100,39 @@ The binary's own default for that flag is **off**, so an overlay that replaces t
 default. The overlays under `operator/config/overlays/` do exactly that: they are for tests on disposable clusters, and on them
 the operator writes.
 
+The base does not grant the two permissions only Spot draining uses (`nodes` patch, `pods/eviction` create). To enable Spot
+draining, add the component `operator/config/components/spot-drain` to your overlay: it grants them in a separate ClusterRole
+and adds `--enable-spot-drain`. Spot draining still does nothing until the overlay also removes `--observe-only`
+([RBAC.md](RBAC.md), [NODES.md](NODES.md)).
+
+```yaml
+# kustomization.yaml of your overlay
+resources:
+- <path to the checkout>/operator/config/default
+components:
+- <path to the checkout>/operator/config/components/spot-drain
+```
+
 ## The CLI
 
 `rightsize` and `recommend` run on a workstation or in a job, with the kubeconfig of the person running them and the roles in
 `deploy/rbac/rightsize.yaml`.
 
+From the root of the checkout (`make rightsize` does the same):
+
 ```bash
-cd operator && go build -o ../bin/rightsize ./cmd/rightsize
+(cd operator && go build -o ../bin/rightsize ./cmd/rightsize)
 ```
 
 ```bash
 kubectl apply -f deploy/rbac/rightsize.yaml
 ```
 
-A first report for one namespace, changing nothing:
+A first report for one namespace, changing nothing (expose Prometheus first, e.g.
+`kubectl -n monitoring port-forward svc/prometheus-server 9090:80`):
 
 ```bash
-rightsize survey --context <ctx> --namespace <ns> --prometheus-url http://localhost:9090 > report.md
+./bin/rightsize survey --context <ctx> --namespace <ns> --prometheus-url http://localhost:9090 > report.md
 ```
 
 Bind `kubecost-rightsize-read` to whoever reads; bind the apply role per namespace, only to whoever may change workloads.
@@ -161,12 +157,15 @@ Details: [AKS.md](AKS.md).
 
 ## Upgrade
 
+Apply the CRDs of the version you upgrade to:
+
 ```bash
-kubectl apply -f deploy/helm/kubecost-auto-hpa/crds/
+helm pull oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> --untar --untardir /tmp/kch-<new>
+kubectl apply -f /tmp/kch-<new>/kubecost-auto-hpa/crds/
 ```
 
 ```bash
-helm upgrade kubecost-auto-hpa oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> \
+helm upgrade kch oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> \
   -n kubecost-auto-hpa-system --reuse-values
 ```
 
@@ -175,7 +174,13 @@ they are applied. More in [UPGRADE.md](UPGRADE.md).
 
 ## Uninstall safely
 
-1. Return to observe-only, so nothing is mid-change: `helm upgrade ... --set operator.observeOnly=true`.
+1. Return to observe-only, so nothing is mid-change (with the chart reference you installed from):
+
+   ```bash
+   helm upgrade kch oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <installed> \
+     -n kubecost-auto-hpa-system --reuse-values --set operator.observeOnly=true
+   ```
+
 2. Check no recommendation is being applied: `kubectl get workloadrecommendations -A` shows no `Applying` phase.
 3. Delete the autoscaler resources while the operator still runs. Deleting a `KubeCostHPA` returns its pods to the template's
    resources through a finalizer; without the operator the finalizer cannot run.
@@ -187,7 +192,7 @@ they are applied. More in [UPGRADE.md](UPGRADE.md).
 4. Uninstall the release:
 
    ```bash
-   helm uninstall kubecost-auto-hpa -n kubecost-auto-hpa-system
+   helm uninstall kch -n kubecost-auto-hpa-system
    ```
 
 5. Helm keeps the CRDs on purpose. Deleting them deletes every `WorkloadRecommendation` (your audit trail of approvals). Export
@@ -226,3 +231,33 @@ release is published, build `docker build -t YOUR_REGISTRY/redis:YOUR_TAG deploy
 scan and upload it to your registry, then pass `--set redis.image=YOUR_REGISTRY/redis:YOUR_TAG`.
 The release workflow builds, scans and signs Redis alongside the engine and
 operator; a local test does not establish that those images are published.
+
+## Local development without a cluster
+
+`docker compose up -d --build --wait` from the checkout starts the engine, Redis, Prometheus and Grafana; open
+<http://127.0.0.1:8000/app.html>. The engine uses bundled Redis and a durable SQLite database in the `engine-data` volume.
+Console assets are mounted read-only from `web/`. Services bind to loopback only. Optional `ENGINE_PORT`, `REDIS_PORT`,
+`PROMETHEUS_PORT`, `GRAFANA_PORT` and `OPERATOR_METRICS_PORT` environment variables change the host ports.
+
+Set `ENGINE_TOKEN` and `ENGINE_TOKEN_TENANT_ID` in `.env` to require authentication and bind the credential to your
+organization. Without credentials, local development allows unauthenticated access. `docker compose down` preserves the
+database; `docker compose down --volumes` deletes it. This local stack does not install an operator unless you select the
+`operator` profile (`docker compose --profile operator up -d`) and supply a working kubeconfig.
+
+Run `python hack/verify_enterprise.py --browser --integration` for local acceptance. Install `engine[dev,runtime]` and
+Playwright first:
+
+```sh
+python -m pip install -e "engine[dev,runtime]" playwright
+python -m playwright install chromium
+```
+
+The verifier also requires Go, Helm and Node on `PATH`; TLS integration tests require OpenSSL. Docker Compose, Kind and
+kubectl are needed for `--operational`. `--services` also requires `KCA_TEST_POSTGRES_DSN` pointing to an isolated test
+database and `TEST_REDIS_URL` pointing to an isolated Redis database. `--operational` creates disposable Docker/Kind
+resources for assisted consolidation, notifications, process failover, PostgreSQL archive restore and Compose persistence.
+Each invocation needs a fresh `--output` directory. Requested service/operational checks fail on skipped tests; requested
+browser checks also fail on skips. JUnit evidence must exist, parse correctly and contain executed tests.
+
+The Python package at the repository root (`pip install -e .`, command `kubecost-auto-hpa`) is a separate, small CLI:
+[OSS_README.md](OSS_README.md).
