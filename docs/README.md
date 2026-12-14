@@ -109,4 +109,4 @@ so, and their figures are models or targets, not results. The legal templates we
 | [LOAD_TEST_AND_HIGH_CONCURRENCY_REPORT.md](LOAD_TEST_AND_HIGH_CONCURRENCY_REPORT.md) | Local load test of the engine API (not a certification) | ES |
 | [ENTERPRISE_ORDER_FORM_AND_MSA_TEMPLATE.md](ENTERPRISE_ORDER_FORM_AND_MSA_TEMPLATE.md) | Order form and MSA template (not reviewed by a lawyer) | EN |
 | [DATA_PROCESSING_ADDENDUM_TEMPLATE.md](DATA_PROCESSING_ADDENDUM_TEMPLATE.md) | DPA template (not reviewed by a lawyer) | ES |
-| [OSS_README.md](OSS_README.md) | Earlier draft of an "OSS edition" README | EN |
+| [OSS_README.md](OSS_README.md) | The small Python CLI at the repository root (`kubecost-auto-hpa`: validate-config, run skeleton, pilot-report) | EN |
