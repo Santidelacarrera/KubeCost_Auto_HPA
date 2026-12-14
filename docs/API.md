@@ -43,7 +43,8 @@ limited to 1 MiB; `NaN` and `Infinity` are rejected; rate limits return `429` wi
 `TLS_CERT`/`TLS_KEY`, `TLS_CLIENT_CA`. Environment reference: `.env.example`.
 
 Requests require a single decimal `Content-Length`; transfer encoding and
-duplicate identity headers or JSON keys are rejected. Stalled bodies return
+duplicate identity headers or JSON keys are rejected. JSON integers outside the signed
+64-bit range and numbers that overflow to infinity (such as `1e400`) return `400`. Stalled bodies return
 408 when possible. See [HTTP limits](CONFIGURATION.md#engine-http-limits).
 The enterprise rightsizing API preserves existing CPU/memory limits while
 recommending request reductions and rejects non-boolean OOM signals.
@@ -75,19 +76,26 @@ Missing, invalid, expired, and revoked credentials return `401`. A conflicting t
 
 ### Routes that answer from sample data
 
-These compute from built-in example inputs, static reference tables, or figures in the query string. They never read a
-connected cluster or a provider bill. Every `GET` answer carries the header `X-KubeCost-Data-Source: sample` and a
-`data_source` field saying so.
+These compute from built-in example inputs, static reference tables, or figures in the request. They never read a
+connected cluster or a provider bill. Every successful answer, `GET` or `POST`, carries the header
+`X-KubeCost-Data-Source: sample`, a `data_source` field that starts with `sample:`, and `evidence_kind: model_or_simulation`.
 
-`/v1/ui/cast-dashboard`, `/v1/pricing/lookup`, `/v1/billing/invoice`, `/v1/gpu/optimize`, `/v1/greenops/report`,
-`/v1/gameday/simulate`, `/v1/cluster/topology`, `/v1/cast/*`.
+`/v1/pricing/lookup`, `/v1/billing/invoice`, `/v1/gpu/optimize`, `/v1/greenops/report`, `/v1/gameday/simulate`, `/v1/cast/*`.
+
+Two related routes state their own source instead, in the body and in the same header:
+
+* `/v1/ui/cast-dashboard` summarises the telemetry the tenant's agents sent (`data_source: ingested_telemetry`); its cost
+  cards are `null` because no bill is read.
+* `/v1/cluster/topology` returns no nodes (`data_source: not_collected`): the engine does not collect a scheduling
+  inventory. Send one to `POST /v1/cluster/binpack` or `POST /v1/consolidation/plans`.
 
 * `/v1/pricing/lookup` reads a static table of list prices in the source code. It is not a provider price API and is not kept
   current. The table still has AWS rows from earlier work; AWS is not a supported integration.
 * `/v1/billing/invoice` returns a **pricing preview** shaped like an invoice, from a savings figure the caller supplies. Its
   answer says `simulation: true` and `charge_created: false`. Nothing is charged.
-* `POST /v1/billing/stripe-webhook` verifies a Stripe signature and records the event. No Stripe account is connected and no
-  product flow depends on it ([COMMERCIAL.md](COMMERCIAL.md)).
+* `POST /v1/billing/stripe-webhook` verifies a Stripe signature and records the event once (by event ID, durably). Its only
+  product use is reconciling the optional Stripe-hosted checkout (`/v1/billing/checkout`, off unless configured), which has
+  never run against a real Stripe account ([COMMERCIAL.md](COMMERCIAL.md#stripe-hosted-checkout)).
 
 ## Metrics
 

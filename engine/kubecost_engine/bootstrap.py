@@ -182,9 +182,21 @@ def process_stripe_webhook_event(
             return prev
 
         from .stripe_checkout import reconcile_checkout_event
-        tenant_id = reconcile_checkout_event(store, event, data_obj) or tenant_id
+        # A retry that reaches a restarted process (or one whose cache evicted the event) must not
+        # apply the event's side effects a second time: consult the durable record first.
+        already_recorded = (
+            store is not None
+            and hasattr(store, "stripe_event_recorded")
+            and store.stripe_event_recorded(event_id)
+        )
+        if not already_recorded:
+            tenant_id = reconcile_checkout_event(store, event, data_obj) or tenant_id
         if store is not None and hasattr(store, "record_stripe_event_if_new"):
-            is_new = store.record_stripe_event_if_new(event_id, tenant_id, event_type, processed_at)
+            is_new = (
+                False
+                if already_recorded
+                else store.record_stripe_event_if_new(event_id, tenant_id, event_type, processed_at)
+            )
             if not is_new:
                 dup_res = {
                     "verified": True,

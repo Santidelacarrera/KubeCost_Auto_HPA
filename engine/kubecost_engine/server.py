@@ -19,6 +19,7 @@ import json
 import logging
 import math
 import os
+import re
 import signal
 import ssl
 import threading
@@ -43,6 +44,7 @@ from .gameday import run_autonomous_gameday
 from .gpu_optimizer import evaluate_gpu_workload
 from .greenops_guardrail import evaluate_finops_budget_guardrail, evaluate_greenops_carbon
 from .guardrails import BudgetGuardrail
+from .legacy_contract import SAMPLE_DATA_ROUTES
 from .oom_shield import OOMProtectionShield
 from .predictive import PredictiveAutoscaler
 from .pricing import lookup_instance_pricing
@@ -158,13 +160,37 @@ def _num(req: dict, key: str, default: float | None = None) -> float:
     v = req[key]
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise ValueError(f"{key} must be a number")
-    if not math.isfinite(v) or v < 0:
+    try:
+        value = float(v)
+    except OverflowError as exc:
+        raise ValueError(f"{key} is out of range") from exc
+    if not math.isfinite(value) or value < 0:
         raise ValueError(f"{key} must be finite and non-negative")
-    return float(v)
+    return value
 
 
 def _reject_constant(name: str):
     raise InputValidationError(f"invalid JSON constant {name}")
+
+
+# JSON integers beyond a signed 64-bit range and decimal literals that overflow to
+# infinity (for example 1e400) are not meaningful inputs for any route. Rejecting
+# them while parsing keeps every handler away from OverflowError and Infinity.
+_MAX_JSON_INT = (1 << 63) - 1
+
+
+def _bounded_json_int(text: str) -> int:
+    value = int(text)
+    if not -_MAX_JSON_INT <= value <= _MAX_JSON_INT:
+        raise InputValidationError("JSON integer out of range")
+    return value
+
+
+def _finite_json_float(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise InputValidationError("JSON number out of range")
+    return value
 
 
 def _boolean(payload, key, default=False):
@@ -402,19 +428,12 @@ _MIME_TYPES = {
 }
 
 
-# GET endpoints whose answer comes from built-in example inputs, static reference tables or figures supplied in the query
-# string: never from a connected cluster and never from a provider bill.
-_SAMPLE_DATA_PATHS = frozenset(
-    {
-        "/v1/ui/cast-dashboard",
-        "/v1/pricing/lookup",
-        "/v1/billing/invoice",
-        "/v1/gpu/optimize",
-        "/v1/greenops/report",
-        "/v1/gameday/simulate",
-        "/v1/cluster/topology",
-    }
-)
+# Endpoints (GET and POST) whose answer comes from built-in example inputs, static reference tables or figures supplied
+# in the request: never from a connected cluster and never from a provider bill.
+# `/v1/ui/cast-dashboard` (ingested telemetry) and `/v1/cluster/topology` (nothing collected) are deliberately absent:
+# they state their own `data_source`, which is mirrored in the X-KubeCost-Data-Source header.
+_SAMPLE_DATA_PATHS = frozenset("/v1/" + route for route in SAMPLE_DATA_ROUTES)
+_DATA_SOURCE_TOKEN_RE = re.compile(r"[a-z][a-z_]{0,39}")
 SAMPLE_DATA_NOTICE = (
     "sample: computed from built-in example inputs, static reference tables or the figures in the request; "
     "not read from a connected cluster and not a provider bill"
@@ -589,14 +608,18 @@ class Handler(BaseHTTPRequestHandler):
         if extra_headers:
             headers.update(extra_headers)
         route = urllib.parse.urlparse(self.path).path
-        if code == 200 and (route.startswith("/v1/cast/") or route in ("/v1/gameday/simulate", "/v1/gpu/optimize", "/v1/greenops/report", "/v1/billing/invoice", "/v1/pricing/lookup")):
+        if code == 200 and _is_sample_data_path(route):
             payload = {**payload, "evidence_kind": "model_or_simulation", "externally_validated": False}
         # Endpoints that answer from built-in example inputs or static tables say so, in a header and in the body, so a
         # console or a report can never present them as measurements of a connected cluster or as a provider bill.
         path_only = getattr(self, "path", "").split("?", 1)[0]
-        if code == 200 and self.command == "GET" and _is_sample_data_path(path_only) and isinstance(payload, dict):
-            headers["X-KubeCost-Data-Source"] = "sample"
-            payload = {**payload, "data_source": SAMPLE_DATA_NOTICE}
+        if code == 200 and isinstance(payload, dict):
+            own_source = payload.get("data_source")
+            if _is_sample_data_path(path_only):
+                headers["X-KubeCost-Data-Source"] = "sample"
+                payload = {**payload, "data_source": SAMPLE_DATA_NOTICE}
+            elif isinstance(own_source, str) and _DATA_SOURCE_TOKEN_RE.fullmatch(own_source):
+                headers["X-KubeCost-Data-Source"] = own_source
         self._send(code, json.dumps(payload), "application/json", extra_headers=headers)
 
     def _write_rate_limited(self, rl_decision: RateLimitDecision) -> None:
@@ -662,7 +685,13 @@ class Handler(BaseHTTPRequestHandler):
                     value[key] = item
                 return value
 
-            parsed = json.loads(text, parse_constant=_reject_constant, object_pairs_hook=unique_object)
+            parsed = json.loads(
+                text,
+                parse_constant=_reject_constant,
+                parse_int=_bounded_json_int,
+                parse_float=_finite_json_float,
+                object_pairs_hook=unique_object,
+            )
         except InputValidationError:
             raise
         except Exception as exc:
@@ -1085,7 +1114,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._write_json(403, {"error": "forbidden: access denied"}, rl_decision=rl_dec)
             except InputValidationError as exc:
                 return self._write_json(400, {"error": str(exc)}, rl_decision=rl_dec)
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, TypeError, OverflowError):
                 return self._write_json(400, {"error": "invalid request parameters"}, rl_decision=rl_dec)
             except Exception:
                 logger.exception("Unhandled error in GET %s", path_only)
@@ -1167,9 +1196,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._write_json(401, {"error": "invalid Stripe-Signature"}, rl_decision=rl_dec)
             except InputValidationError as exc:
                 return self._write_json(400, {"error": str(exc)}, rl_decision=rl_dec)
-            except Exception:
-                logger.exception("Unhandled error in Stripe webhook")
+            except UnicodeDecodeError:
                 return self._write_json(400, {"error": "invalid webhook request"}, rl_decision=rl_dec)
+            except Exception:
+                # A storage outage is not the sender's fault: answer 5xx so Stripe retries the
+                # delivery instead of treating a rejected-but-unprocessed event as final.
+                logger.exception("Unhandled error in Stripe webhook")
+                return self._write_json(500, {"error": "webhook processing failed"}, rl_decision=rl_dec)
 
         # 2. All other POST routes must be under /v1/* and pass unified authentication
         if not path_only.startswith("/v1/"):
@@ -1462,7 +1495,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._write_json(403, {"error": "forbidden: access denied"}, rl_decision=rl_dec)
         except InputValidationError as exc:
             return self._write_json(400, {"error": str(exc)}, rl_decision=rl_dec)
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, OverflowError):
             return self._write_json(400, {"error": "invalid request payload"}, rl_decision=rl_dec)
         except Exception:
             logger.exception("Unhandled error in POST %s", path_only)

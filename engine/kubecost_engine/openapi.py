@@ -267,7 +267,7 @@ def specification():
         "gpu/optimize finops/guardrail gameday/simulate cast/commitments cast/hibernation "
         "cast/network-storage billing/stripe-webhook"
     ).split()
-    from .legacy_contract import describe
+    from .legacy_contract import describe, label_sample_response
 
     for method, routes in (("get", legacy_get), ("post", legacy_post)):
         for route in routes:
@@ -284,6 +284,7 @@ def specification():
             if route == "billing/stripe-webhook":
                 operation["security"] = [{"stripeSignature": []}]
             describe(method, route, operation)
+            label_sample_response(route, operation)
             errors = [(400, "Invalid input or unsupported direct operation"),
                       (401, "Authentication required"), (403, "Tenant or scope denied"),
                       (429, "Rate or daily quota limit exceeded"),

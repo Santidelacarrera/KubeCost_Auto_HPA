@@ -335,6 +335,14 @@ class SQLiteSaaSStore:
             except sqlite3.IntegrityError:
                 return False
 
+    def stripe_event_recorded(self, event_id: str) -> bool:
+        """Read-only check used before any side effect of a Stripe webhook is applied."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT 1 FROM stripe_webhook_events WHERE event_id = ?", (event_id,)
+            ).fetchone()
+        return row is not None
+
     def increment_rate_counter(self, key: str, window_seconds: int, now_ts: Optional[int] = None) -> tuple[int, int]:
         """Atomically increment a rate-limit or daily quota counter in SQLite WAL."""
         now = int(now_ts if now_ts is not None else time.time())

@@ -16,9 +16,11 @@ certification. Threats and residual risks: [THREAT_MODEL.md](THREAT_MODEL.md). R
     API default to 30 days.
 * With `KUBECOST_ENV=production`, a missing `ENGINE_TOKEN` never silently enables the unauthenticated demo mode.
 * Public routes are limited to `/healthz`, `/health`, `/readyz` and the static assets of `web/`.
-* `POST /v1/billing/stripe-webhook` requires a valid `Stripe-Signature` (HMAC-SHA256) with a 300-second anti-replay window and
-  idempotency by `event_id`. There is no fallback secret: if `STRIPE_WEBHOOK_SECRET` is not set, the endpoint fails closed with
-  HTTP 503. (Billing itself is not implemented as a product: see [STATUS.md](STATUS.md).)
+* `POST /v1/billing/stripe-webhook` requires a valid `Stripe-Signature` (HMAC-SHA256; any of the `v1` entries Stripe sends
+  during a secret rotation may match, and exactly one `t` is required) with a 300-second anti-replay window and idempotency
+  by `event_id`. An event already recorded in the database is acknowledged without being applied again, also after a
+  restart. There is no fallback secret: if `STRIPE_WEBHOOK_SECRET` is not set, the endpoint fails closed with HTTP 503; a
+  database error answers HTTP 500 so Stripe retries. (Billing is not a validated product: see [STATUS.md](STATUS.md).)
 
 ## Tenant isolation (BOLA / IDOR)
 
@@ -45,8 +47,12 @@ Over the limit, the engine answers HTTP 429 with `Retry-After`, `X-RateLimit-Lim
 
 ## Input validation and response headers
 
-* `NaN` and `Infinity` are rejected (`math.isfinite`), identifiers are validated, and every JSON body is limited to 1 MiB
-  (HTTP 413), including `POST /v1/cluster/binpack`.
+* `NaN` and `Infinity` are rejected (`math.isfinite`), as are JSON integers outside the signed 64-bit range and numbers that
+  overflow to infinity (`1e400`); identifiers are validated, and every JSON body is limited to 1 MiB (HTTP 413), including
+  `POST /v1/cluster/binpack`. Malformed or out-of-range input answers HTTP 400, never 500 (a fuzz of every documented
+  route's fields is the basis of `engine/tests/test_engine_contract_audit.py`).
+* Persistence fails closed: a SQLite or PostgreSQL error answers HTTP 5xx (and `/readyz` 503); it is never reported as an
+  empty result or as an already-processed webhook.
 * Responses carry `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
   `Cache-Control: no-store`, and `X-Frame-Options` / CSP `frame-ancestors`. `ALLOWED_FRAME_ANCESTORS` allows embedding the
   console in another named origin; without it framing is denied or limited to the same origin.

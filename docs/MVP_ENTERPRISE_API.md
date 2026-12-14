@@ -17,7 +17,7 @@ Abrir `http://127.0.0.1:8000/app.html`; usar la misma organización y credencial
 
 ## Contratos nuevos
 
-`GET /v1/openapi.json` documenta la extensión empresarial; no representa todavía un contrato exhaustivo de todas las rutas históricas. Las claves de usuario requieren `enterprise:read`/`enterprise:write`, y las aprobaciones `consolidation:approve`. Los administradores de organización siguen sujetos a su tenant.
+`GET /v1/openapi.json` documents every route the engine serves, enterprise and legacy (a test checks both directions). Legacy routes have looser request and response schemas than the enterprise routes. Las claves de usuario requieren `enterprise:read`/`enterprise:write`, y las aprobaciones `consolidation:approve`. Los administradores de organización siguen sujetos a su tenant.
 
 Las recomendaciones reciben `cluster_id`, `workload`, `current` y `samples`. Cada muestra incluye `timestamp`, `cpu_millicores`, `memory_mib` y opcionalmente `oom_killed`. Las predicciones reciben muestras `{timestamp,demand}`, horizonte y periodo estacional opcional. Los datos deben provenir de una fuente observada; estos endpoints no recolectan Prometheus automáticamente.
 
