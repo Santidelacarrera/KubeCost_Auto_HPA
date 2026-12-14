@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Security
+- Go 1.27.5 and `golang.org/x/net` v0.64.0 in the operator and the audit collector: GO-2026-7052 (excessive CPU in `net/http` HTTP/2 when forwarding many trailers), reported by govulncheck.
+
 ### Fixed
 - **Engine shutdown (SIGTERM) exited with code 1.** `LeaderElector.start()` created the election thread but never started it, so `stop()` raised `cannot join thread before it is started`. The thread now runs; the Redis lease carries a per-process token, is renewed by its holder and released only by its holder; without Redis, leadership follows the PostgreSQL control-plane lock (or the single SQLite process). The old fallback hashed the lease name with Python's per-process `hash()`, so each replica took a different advisory lock. Tests: `engine/tests/test_runtime_ha.py`.
 - `gofmt` drift in the consolidation executor files failed the operator CI job.
