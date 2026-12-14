@@ -157,10 +157,12 @@ func (r *KubeCostAutoscalerReconciler) reconcile(ctx context.Context, req ctrl.R
 	var dep appsv1.Deployment
 	if err := r.Get(ctx, types.NamespacedName{Namespace: a.Namespace, Name: a.Spec.TargetRef.Name}, &dep); err != nil {
 		if apierrors.IsNotFound(err) {
-			// Nothing to scale; drop the fallback HPA so it does not dangle.
-			if st.Fallback.Active {
-				_, _ = r.Fallback.Remove(ctx, &a)
-				st.Fallback = v1alpha1.FallbackStatus{}
+			// Nothing to scale; drop the fallback HPA so it does not dangle. Deleting it is a write: in dry-run,
+			// observe-only or while paused the HPA is left alone (it targets nothing and does no harm).
+			if st.Fallback.Active && !s.DryRun {
+				if _, rerr := r.Fallback.Remove(ctx, &a); rerr == nil {
+					st.Fallback = v1alpha1.FallbackStatus{}
+				}
 			}
 			run.cond(v1alpha1.ConditionReady, false, "TargetNotFound", fmt.Sprintf("Deployment %q not found", a.Spec.TargetRef.Name))
 			run.cond(v1alpha1.ConditionScalingActive, false, "TargetNotFound", "no target to scale")
@@ -760,10 +762,17 @@ func (r *KubeCostAutoscalerReconciler) SetupWithManager(mgr ctrl.Manager) error 
 	}
 	return ctrl.NewControllerManagedBy(mgr).
 		Named("kubecostautoscaler").
-		For(&v1alpha1.KubeCostAutoscaler{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		For(&v1alpha1.KubeCostAutoscaler{}, builder.WithPredicates(autoscalerChanged())).
 		Owns(&autoscalingv2.HorizontalPodAutoscaler{}).
 		Watches(&appsv1.Deployment{}, byDeployment, builder.WithPredicates(deploymentChanged)).
 		Complete(r)
+}
+
+// autoscalerChanged wakes the loop on a spec change (generation) and on an annotation change, so that setting or
+// removing autoscaling.kubecost.io/pause takes effect at once instead of at the next evaluation interval. Status
+// writes change neither and never retrigger the loop.
+func autoscalerChanged() predicate.Predicate {
+	return predicate.Or(predicate.GenerationChangedPredicate{}, predicate.AnnotationChangedPredicate{})
 }
 
 func int32PtrEq(a, b *int32) bool {

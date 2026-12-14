@@ -32,6 +32,9 @@ type MemoryReq struct {
 	UsageMiB   float64 `json:"usage_mib"`
 	MinMiB     int64   `json:"min_mib"`
 	MaxMiB     int64   `json:"max_mib"`
+	// LimitMiB is the container's current memory limit. It is sent only with OOM protection, which judges usage
+	// against it; without it the engine would judge against a placeholder.
+	LimitMiB int64 `json:"limit_mib,omitempty"`
 }
 
 // ReplicasReq asks for a horizontal recommendation.

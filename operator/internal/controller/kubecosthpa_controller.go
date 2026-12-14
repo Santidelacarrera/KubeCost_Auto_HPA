@@ -26,7 +26,6 @@ import (
 
 	v1alpha1 "github.com/santidelacarrera/kubecost_auto_hpa/operator/api/v1alpha1"
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/actuator"
-	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/arbitrator"
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/cache"
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/config"
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/engine"
@@ -48,6 +47,11 @@ const restoreDeadline = 2 * time.Minute
 const (
 	condReady   = "Ready"
 	condMetrics = "MetricsAvailable"
+	// condResize is False while the cluster cannot resize pods in place (Kubernetes older than 1.33).
+	condResize = "InPlaceResize"
+	// condPredictive and condOOM say whether pre-warming and OOM protection can act, and why not.
+	condPredictive = "PredictivePrewarming"
+	condOOM        = "OOMProtection"
 
 	metricsTTL      = 30 * time.Second // fresh-cache window: avoids hammering Prometheus
 	metricsStaleTTL = 15 * time.Minute // fallback window when Prometheus is down
@@ -208,9 +212,21 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		hpa.Annotations["autoscaling.kubecost.io/emergency-stop"] == "true",
 	)
 
+	oomOn := hpa.Spec.OOMProtection != nil && hpa.Spec.OOMProtection.Enabled
+	// A memory limit raised by OOM protection lives on the pods: new pods start from the template's limit and are
+	// brought up to the highest limit their peers already run with. The limit is never lowered here.
+	var limitFloor int64
+	if oomOn {
+		limitFloor = highestMemLimit(pods, cname)
+	}
+
 	// --- converge existing/new pods to the desired values ---
-	if !r.dryRun(&hpa) && execMode.AllowsKubernetesWrites() && (hpa.Status.DesiredCPUMillicores != 0 || (hpa.Spec.Memory != nil && hpa.Status.DesiredMemoryMiB != 0)) {
-		r.converge(ctx, &hpa, pods, cname, actuator.Target{CPUMillis: desired, MemoryBytes: memBytes(hpa.Spec.Memory, desiredMem)})
+	if !r.dryRun(&hpa) && execMode.AllowsKubernetesWrites() && (hpa.Status.DesiredCPUMillicores != 0 || (hpa.Spec.Memory != nil && hpa.Status.DesiredMemoryMiB != 0) || limitFloor > 0) {
+		cpuT := int64(0)
+		if hpa.Status.DesiredCPUMillicores != 0 {
+			cpuT = desired
+		}
+		r.converge(ctx, &hpa, pods, cname, actuator.Target{CPUMillis: cpuT, MemoryBytes: memBytes(hpa.Spec.Memory, desiredMem), MemoryLimitBytes: limitFloor})
 	}
 
 	// --- metrics (cache first, stale fallback) ---
@@ -258,6 +274,7 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 			ereq.Budget = &engine.Budget{MonthlyLimit: limit, Spent: spent}
 		}
 	}
+	var memMaxMiB int64
 	if m := hpa.Spec.Memory; m != nil && snap.MemUsageMiB > 0 {
 		minMiB, maxMiB := m.Min.Value()>>20, m.Max.Value()>>20
 		if minMiB == 0 {
@@ -266,6 +283,7 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		if maxMiB == 0 {
 			maxMiB = 16384
 		}
+		memMaxMiB = maxMiB
 		ereq.Memory = &engine.MemoryReq{RequestMiB: desiredMem, UsageMiB: snap.MemUsageMiB, MinMiB: minMiB, MaxMiB: maxMiB}
 	}
 	if rs := hpa.Spec.Replicas; rs != nil {
@@ -295,15 +313,42 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 			WarmupLeadTimeSeconds: hpa.Spec.Predictive.WarmupLeadTimeSeconds,
 			TargetRPSPerPod:       float64(hpa.Spec.Predictive.TargetRPSPerPod),
 		}
-	}
-	if hpa.Spec.OOMProtection != nil && hpa.Spec.OOMProtection.Enabled {
-		crit := float64(hpa.Spec.OOMProtection.CriticalThresholdPercent) / 100.0
-		warn := float64(hpa.Spec.OOMProtection.WarningThresholdPercent) / 100.0
-		ereq.OOMProtection = &engine.OOMProtectionReq{
-			CriticalThreshold: crit,
-			WarningThreshold:  warn,
-			MaxLimitMiB:       hpa.Spec.OOMProtection.MaxLimitMiB,
+		if ereq.Replicas == nil {
+			setPredictive(&hpa, false, "ReplicasNotOwned", "pre-warming changes replicas, so it needs spec.replicas and no other replica writer; the forecast is reported only")
+		} else {
+			setPredictive(&hpa, true, "Active", "pre-warming may raise replicas up to spec.replicas.max")
 		}
+	} else {
+		meta.RemoveStatusCondition(&hpa.Status.Conditions, condPredictive)
+	}
+	// OOM protection is evaluated by the engine against the container's real memory usage and limit. Without both it
+	// would judge placeholder numbers, so it is not requested at all.
+	var oomLimitMiB int64
+	if oomOn {
+		oomLimitMiB = highestMemLimit(pods, cname) >> 20
+		if oomLimitMiB == 0 {
+			oomLimitMiB = tmpl.Resources.Limits.Memory().Value() >> 20
+		}
+		switch {
+		case oomLimitMiB == 0:
+			setOOM(&hpa, false, "NoMemoryLimit", "the target container has no memory limit: there is no limit to raise")
+		case snap.MemUsageMiB <= 0:
+			setOOM(&hpa, false, "NoMemoryUsage", "memory usage is not available from Prometheus; OOM protection is idle")
+		default:
+			if ereq.Memory == nil { // protection without memory resizing: the request is pinned, only the limit can move
+				ereq.Memory = &engine.MemoryReq{RequestMiB: desiredMem, UsageMiB: snap.MemUsageMiB, MinMiB: desiredMem, MaxMiB: desiredMem}
+			}
+			ereq.Memory.LimitMiB = oomLimitMiB
+			p := hpa.Spec.OOMProtection
+			ereq.OOMProtection = &engine.OOMProtectionReq{
+				CriticalThreshold: float64(p.CriticalThresholdPercent) / 100.0,
+				WarningThreshold:  float64(p.WarningThresholdPercent) / 100.0,
+				MaxLimitMiB:       p.MaxLimitMiB,
+			}
+			setOOM(&hpa, true, "Active", fmt.Sprintf("watching memory against a %dMi limit", oomLimitMiB))
+		}
+	} else {
+		meta.RemoveStatusCondition(&hpa.Status.Conditions, condOOM)
 	}
 	dec, err := r.Engine.Evaluate(ctx, ereq)
 	if err != nil {
@@ -331,22 +376,45 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 
 	// --- act ---
 	newMem := desiredMem
-	if ereq.Memory != nil && dec.Memory != nil && dec.Memory.Action != "hold" { // only act on what was asked for
+	// only act on what was asked for: memory requests move only when memory resizing (spec.memory) is on
+	if hpa.Spec.Memory != nil && ereq.Memory != nil && dec.Memory != nil && dec.Memory.Action != "hold" {
 		newMem = dec.Memory.MiB
+		if memMaxMiB > 0 && newMem > memMaxMiB {
+			newMem = memMaxMiB
+		}
 	}
-	oomInflate := dec.OOMProtection != nil && dec.OOMProtection.Action == "inflate" && dec.OOMProtection.RecommendedLimitMiB > newMem
-	if oomInflate {
-		newMem = dec.OOMProtection.RecommendedLimitMiB
+	// OOM protection raises the memory LIMIT in place. The engine names the step "inflate_limit", or
+	// "horizontal_scale_out_fallback" when the node cannot hold the full raise (the raise is then capped to what fits).
+	var newLimitMiB int64
+	if ereq.OOMProtection != nil && dec.OOMProtection != nil && dec.OOMProtection.IsAtRisk &&
+		(dec.OOMProtection.Action == "inflate_limit" || dec.OOMProtection.Action == "horizontal_scale_out_fallback") {
+		newLimitMiB = dec.OOMProtection.RecommendedLimitMiB
+		if mx := hpa.Spec.OOMProtection.MaxLimitMiB; mx > 0 && newLimitMiB > mx {
+			newLimitMiB = mx
+		}
+		if newLimitMiB < newMem { // a limit never sits below the request
+			newLimitMiB = newMem
+		}
+	}
+	oomInflate := newLimitMiB > oomLimitMiB
+	if !oomInflate {
+		newLimitMiB = 0
 	}
 	newReplicas := curReplicas
-	if ereq.Replicas != nil && dec.Replicas != nil { // never act on a recommendation that was not requested
-		newReplicas = dec.Replicas.Target
-	}
-	if dec.Predictive != nil && dec.Predictive.IsPrewarming && dec.Predictive.RecommendedReplicas > newReplicas {
-		newReplicas = dec.Predictive.RecommendedReplicas
+	if rs := hpa.Spec.Replicas; ereq.Replicas != nil && rs != nil { // never act on a recommendation that was not requested
+		if dec.Replicas != nil {
+			newReplicas = dec.Replicas.Target
+		}
+		// Pre-warming only ever adds replicas, and only when this resource owns them (ereq.Replicas is set only
+		// after the single-writer check passed): with a native HPA, KEDA or a KubeCostAutoscaler on the Deployment,
+		// or without spec.replicas, the forecast is reported and nothing is written.
+		if dec.Predictive != nil && dec.Predictive.IsPrewarming && dec.Predictive.RecommendedReplicas > newReplicas {
+			newReplicas = dec.Predictive.RecommendedReplicas
+		}
+		newReplicas = max(rs.Min, min(rs.Max, newReplicas))
 	}
 	cpuChange := dec.Action != "hold" && dec.CPUMillicores != desired
-	memChange := (ereq.Memory != nil && newMem != desiredMem) || oomInflate
+	memChange := newMem != desiredMem || oomInflate
 	repChange := newReplicas != curReplicas
 	if cpuChange || memChange || repChange {
 		var parts []string
@@ -355,12 +423,17 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		}
 		if memChange {
 			reason := "resize"
-			if dec.Memory != nil && dec.Memory.Reason != "" {
-				reason = dec.Memory.Reason
-			} else if dec.OOMProtection != nil && dec.OOMProtection.Action == "inflate" {
+			if oomInflate && dec.OOMProtection.Reason != "" {
 				reason = dec.OOMProtection.Reason
+			} else if dec.Memory != nil && dec.Memory.Reason != "" {
+				reason = dec.Memory.Reason
 			}
-			parts = append(parts, fmt.Sprintf("memory %dMi->%dMi (%s)", desiredMem, newMem, reason))
+			if newMem != desiredMem {
+				parts = append(parts, fmt.Sprintf("memory %dMi->%dMi (%s)", desiredMem, newMem, reason))
+			}
+			if oomInflate {
+				parts = append(parts, fmt.Sprintf("memory limit %dMi->%dMi (%s)", oomLimitMiB, newLimitMiB, reason))
+			}
 		}
 		if repChange {
 			repReason := "scaling"
@@ -373,30 +446,15 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		}
 		summary := strings.Join(parts, "; ")
 		memAction := "hold"
-		if dec.Memory != nil {
-			memAction = dec.Memory.Action
-		} else if dec.OOMProtection != nil {
-			memAction = dec.OOMProtection.Action
+		switch {
+		case oomInflate:
+			memAction = "oom-limit"
+		case newMem > desiredMem:
+			memAction = "grow"
+		case newMem < desiredMem:
+			memAction = "shrink"
 		}
-		isGrow := (cpuChange && dec.Action == "grow") || (memChange && (memAction == "grow" || memAction == "inflate")) || newReplicas > curReplicas
-		arb := arbitrator.NewArbitrator().Evaluate(arbitrator.WorkloadTelemetry{
-			SampleCount:           5,
-			CurrentReplicas:       curReplicas,
-			MinReplicas:           1,
-			MaxReplicas:           max(curReplicas, newReplicas),
-			CurrentCPUMillicores:  desired,
-			CPUUsageMillicores:    int64(snap.CPUUsageMillicores),
-			MinCPUMillicores:      minCPU,
-			MaxCPUMillicores:      maxCPU,
-			CurrentMemoryMiB:      desiredMem,
-			MemoryUsageMiB:        int64(snap.MemUsageMiB),
-			CurrentRPS:            snap.RPS,
-			P99LatencyMs:          snap.P99Ms,
-			SLOP99LatencyMs:       float64(hpa.Spec.SLO.P99LatencyMs),
-			CPUCoreHourPriceUSD:   prices.cpu,
-			MemoryGiBHourPriceUSD: prices.mem,
-		})
-		_ = arb
+		isGrow := (cpuChange && dec.Action == "grow") || (memChange && (memAction == "grow" || memAction == "oom-limit")) || newReplicas > curReplicas
 		switch {
 		case r.dryRun(&hpa):
 			hpa.Status.LastReason = "dry-run: would " + summary
@@ -432,11 +490,7 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 				hpa.Status.LastResizeAction = "grow"
 			}
 			if cpuChange || memChange {
-				targetMem := memBytes(hpa.Spec.Memory, desiredMem)
-				if hpa.Spec.Memory == nil && oomInflate {
-					targetMem = newMem << 20
-				}
-				r.converge(ctx, &hpa, pods, cname, actuator.Target{CPUMillis: desired, MemoryBytes: targetMem})
+				r.converge(ctx, &hpa, pods, cname, actuator.Target{CPUMillis: desired, MemoryBytes: memBytes(hpa.Spec.Memory, desiredMem), MemoryLimitBytes: newLimitMiB << 20})
 			}
 			if serr := r.Store.Set(ctx, key+":decision", storedDecision{dec.Action, desired, r.now()}, hpa.Spec.Cooldown.Duration); serr != nil {
 				lg.Info("cache write failed", "error", serr.Error())
@@ -453,6 +507,37 @@ func (r *KubeCostHPAReconciler) Reconcile(ctx context.Context, req ctrl.Request)
 		return ctrl.Result{}, err
 	}
 	return requeue, nil
+}
+
+func setPredictive(h *v1alpha1.KubeCostHPA, ok bool, reason, msg string) {
+	setCond(h, condPredictive, ok, reason, msg)
+}
+func setOOM(h *v1alpha1.KubeCostHPA, ok bool, reason, msg string) {
+	setCond(h, condOOM, ok, reason, msg)
+}
+
+func setCond(h *v1alpha1.KubeCostHPA, typ string, ok bool, reason, msg string) {
+	st := metav1.ConditionFalse
+	if ok {
+		st = metav1.ConditionTrue
+	}
+	meta.SetStatusCondition(&h.Status.Conditions, metav1.Condition{Type: typ, Status: st, Reason: reason, Message: msg, ObservedGeneration: h.Generation})
+}
+
+// highestMemLimit is the largest memory limit (bytes) that a running pod's container runs with, 0 when none has one.
+func highestMemLimit(pods []corev1.Pod, container string) int64 {
+	var hi int64
+	for i := range pods {
+		for _, c := range pods[i].Spec.Containers {
+			if c.Name != container {
+				continue
+			}
+			if q, ok := c.Resources.Limits[corev1.ResourceMemory]; ok && q.Value() > hi {
+				hi = q.Value()
+			}
+		}
+	}
+	return hi
 }
 
 func setOwnership(h *v1alpha1.KubeCostHPA, ok bool, reason, msg string) {
@@ -531,12 +616,23 @@ func (r *KubeCostHPAReconciler) converge(ctx context.Context, h *v1alpha1.KubeCo
 	lg := log.FromContext(ctx)
 	for i := range pods {
 		if _, err := r.Resizer.Resize(ctx, &pods[i], container, t); err != nil {
+			if errors.Is(err, actuator.ErrResizeUnsupported) {
+				if c := meta.FindStatusCondition(h.Status.Conditions, condResize); c == nil || c.Status != metav1.ConditionFalse {
+					r.event(h, corev1.EventTypeWarning, "ResizeUnsupported", err.Error())
+				}
+				setCond(h, condResize, false, "Unsupported", err.Error()+": pods are not resized; decisions are still reported")
+				aoResizeFailuresTotal.WithLabelValues(h.Namespace, h.Name, "unsupported").Inc()
+				return // same answer for every pod
+			}
 			lg.Info("pod resize skipped", "pod", pods[i].Name, "reason", err.Error())
 			aoResizeFailuresTotal.WithLabelValues(h.Namespace, h.Name, "resize_skipped").Inc()
-			if err == actuator.ErrWouldRestart {
+			if errors.Is(err, actuator.ErrWouldRestart) {
 				r.event(h, corev1.EventTypeWarning, "ResizeRefused", pods[i].Name+": "+err.Error())
 			}
 		}
+	}
+	if c := meta.FindStatusCondition(h.Status.Conditions, condResize); c != nil && c.Status == metav1.ConditionFalse && r.Resizer.Supported(ctx) == nil {
+		setCond(h, condResize, true, "Supported", "the cluster supports in-place pod resize")
 	}
 }
 

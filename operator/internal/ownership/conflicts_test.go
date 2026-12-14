@@ -142,3 +142,32 @@ func TestReaderErrorsAreNeverReadAsNoConflict(t *testing.T) {
 		}
 	}
 }
+
+// KEDA scales through an HPA it creates (keda-hpa-<ScaledObject>), controlled by the ScaledObject. That HPA, and any HPA
+// controlled by a different KubeCostAutoscaler, is another writer: only our own fallback HPA is exempt.
+func TestKEDAAndForeignControlledHPAsAreConflicts(t *testing.T) {
+	self := autoscaler("self")
+	yes := true
+	keda := nativeHPA("keda-hpa-api", "Deployment", "apps/v1", "api")
+	keda.Labels = map[string]string{"app.kubernetes.io/managed-by": "keda-operator", "scaledobject.keda.sh/name": "api"}
+	keda.OwnerReferences = []metav1.OwnerReference{{APIVersion: "keda.sh/v1alpha1", Kind: "ScaledObject", Name: "api", UID: "uid-so", Controller: &yes}}
+	foreign := nativeHPA("kca-other", "Deployment", "apps/v1", "api")
+	foreign.OwnerReferences = []metav1.OwnerReference{{Kind: "KubeCostAutoscaler", Name: "self", UID: "some-other-uid", Controller: &yes}}
+	c := fake.NewClientBuilder().WithScheme(scheme()).WithObjects(self, keda, foreign).Build()
+
+	for _, check := range []func() ([]Conflict, error){
+		func() ([]Conflict, error) { return ForAutoscaler(context.Background(), c, self) },
+		func() ([]Conflict, error) { return ForLegacyHPA(context.Background(), c, "prod", "api") },
+	} {
+		got, err := check()
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := names(got)
+		for _, k := range []string{"HorizontalPodAutoscaler/keda-hpa-api", "HorizontalPodAutoscaler/kca-other"} {
+			if _, ok := n[k]; !ok {
+				t.Errorf("missing conflict %s in %v", k, n)
+			}
+		}
+	}
+}

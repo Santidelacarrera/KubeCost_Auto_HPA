@@ -7,13 +7,17 @@ import (
 	"testing"
 	"time"
 
+	appsv1 "k8s.io/api/apps/v1"
 	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/version"
+	fakediscovery "k8s.io/client-go/discovery/fake"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
@@ -503,6 +507,30 @@ func TestObserveOnlyOperatorDoesNotTouchPodsEvenWithoutSpecDryRun(t *testing.T) 
 	}
 }
 
+func withMemLimit(objs ...runtime.Object) {
+	for _, o := range objs {
+		var cs []corev1.Container
+		switch v := o.(type) {
+		case *appsv1.Deployment:
+			cs = v.Spec.Template.Spec.Containers
+		case *corev1.Pod:
+			cs = v.Spec.Containers
+		}
+		for i := range cs {
+			cs[i].Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("1536Mi")}
+		}
+	}
+}
+
+func (e *env) pod(t *testing.T, name string) *corev1.Container {
+	t.Helper()
+	p, err := e.cs.CoreV1().Pods("shop").Get(context.Background(), name, metav1.GetOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &p.Spec.Containers[0]
+}
+
 func TestScaleOpsPredictiveAndOOMProtectionActuation(t *testing.T) {
 	hpa := replicasHPA()
 	hpa.Spec.Predictive = &v1alpha1.PredictivePolicy{
@@ -519,7 +547,10 @@ func TestScaleOpsPredictiveAndOOMProtectionActuation(t *testing.T) {
 	dep := newDeployment()
 	two := int32(2)
 	dep.Spec.Replicas = &two
-	e := newEnv(hpa, dep, newPod("api-1"), newPod("api-2"))
+	p1, p2 := newPod("api-1"), newPod("api-2")
+	withMemLimit(dep, p1, p2)
+	e := newEnv(hpa, dep, p1, p2)
+	e.m.snap.MemUsageMiB = 1450 // 94% of the 1536Mi limit
 	e.e.dec = engine.Decision{
 		Action:        "hold",
 		CPUMillicores: 1000,
@@ -530,10 +561,13 @@ func TestScaleOpsPredictiveAndOOMProtectionActuation(t *testing.T) {
 			ConfidenceScore:     0.95,
 			Reason:              "diurnal spike pre-warm",
 		},
+		// the real engine's answer (engine/kubecost_engine/oom_shield.py)
 		OOMProtection: &engine.OOMProtectionDec{
-			Action:              "inflate",
-			RecommendedLimitMiB: 2048,
-			Reason:              "heap velocity slope protection",
+			IsAtRisk:              true,
+			Action:                "inflate_limit",
+			RecommendedLimitMiB:   2048,
+			RecommendedRequestMiB: 1024,
+			Reason:                "CRITICAL OOM SHIELD",
 		},
 	}
 	_, err := e.r.Reconcile(context.Background(), req)
@@ -546,8 +580,207 @@ func TestScaleOpsPredictiveAndOOMProtectionActuation(t *testing.T) {
 	if e.e.last.OOMProtection == nil {
 		t.Fatal("oom protection request was not forwarded to engine")
 	}
+	if m := e.e.last.Memory; m == nil || m.LimitMiB != 1536 || m.UsageMiB != 1450 || m.MinMiB != 1024 || m.MaxMiB != 1024 {
+		t.Fatalf("the engine must judge the real limit and usage with the request pinned (no spec.memory): %+v", m)
+	}
 	sc, _ := e.cs.AppsV1().Deployments("shop").GetScale(context.Background(), "api", metav1.GetOptions{})
 	if sc.Spec.Replicas != 5 {
 		t.Fatalf("expected pre-warmed replicas 5, got %d", sc.Spec.Replicas)
+	}
+	for _, name := range []string{"api-1", "api-2"} {
+		c := e.pod(t, name)
+		if c.Resources.Limits.Memory().Value() != 2048<<20 {
+			t.Fatalf("%s: memory limit %s, want 2048Mi", name, c.Resources.Limits.Memory())
+		}
+		if c.Resources.Requests.Memory().Value() != 1<<30 {
+			t.Fatalf("%s: without spec.memory the request must stay at 1Gi, got %s", name, c.Resources.Requests.Memory())
+		}
+	}
+	if !meta.IsStatusConditionTrue(e.hpa(t).Status.Conditions, condOOM) {
+		t.Fatalf("OOMProtection condition: %+v", meta.FindStatusCondition(e.hpa(t).Status.Conditions, condOOM))
+	}
+}
+
+func TestOOMProtectionRespectsMaxLimitAndIgnoresNonRiskActions(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dec  engine.OOMProtectionDec
+		want int64 // MiB
+	}{
+		{"capped by maxLimitMiB", engine.OOMProtectionDec{IsAtRisk: true, Action: "inflate_limit", RecommendedLimitMiB: 9000}, 3000},
+		{"node-capped raise still applies", engine.OOMProtectionDec{IsAtRisk: true, Action: "horizontal_scale_out_fallback", RecommendedLimitMiB: 1800}, 1800},
+		{"rightsize_down is never applied", engine.OOMProtectionDec{IsAtRisk: false, Action: "rightsize_down", RecommendedLimitMiB: 800}, 1536},
+		{"hold", engine.OOMProtectionDec{IsAtRisk: false, Action: "hold", RecommendedLimitMiB: 1536}, 1536},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHPA()
+			h.Spec.OOMProtection = &v1alpha1.OOMProtectionPolicy{Enabled: true, MaxLimitMiB: 3000}
+			dep, p := newDeployment(), newPod("api-1")
+			withMemLimit(dep, p)
+			e := newEnv(h, dep, p)
+			e.m.snap.MemUsageMiB = 1450
+			d := tc.dec
+			e.e.dec = engine.Decision{Action: "hold", CPUMillicores: 1000, OOMProtection: &d}
+			if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+				t.Fatal(err)
+			}
+			if got := e.pod(t, "api-1").Resources.Limits.Memory().Value() >> 20; got != tc.want {
+				t.Fatalf("limit %dMi, want %dMi", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestOOMProtectionIsIdleWithoutALimitOrUsage(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		limit  bool
+		usage  float64
+		reason string
+	}{
+		{"no memory limit", false, 900, "NoMemoryLimit"},
+		{"no usage series", true, 0, "NoMemoryUsage"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHPA()
+			h.Spec.OOMProtection = &v1alpha1.OOMProtectionPolicy{Enabled: true}
+			dep, p := newDeployment(), newPod("api-1")
+			if tc.limit {
+				withMemLimit(dep, p)
+			}
+			e := newEnv(h, dep, p)
+			e.m.snap.MemUsageMiB = tc.usage
+			e.e.dec = engine.Decision{Action: "hold", CPUMillicores: 1000,
+				OOMProtection: &engine.OOMProtectionDec{IsAtRisk: true, Action: "inflate_limit", RecommendedLimitMiB: 4096}}
+			if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+				t.Fatal(err)
+			}
+			if e.e.last.OOMProtection != nil || e.e.last.Memory != nil {
+				t.Fatalf("the engine must not be asked to judge placeholder memory figures: %+v %+v", e.e.last.OOMProtection, e.e.last.Memory)
+			}
+			if c := e.pod(t, "api-1"); tc.limit && c.Resources.Limits.Memory().Value() != 1536<<20 {
+				t.Fatalf("limit changed to %s", c.Resources.Limits.Memory())
+			}
+			c := meta.FindStatusCondition(e.hpa(t).Status.Conditions, condOOM)
+			if c == nil || c.Status != metav1.ConditionFalse || c.Reason != tc.reason {
+				t.Fatalf("condition %+v, want False/%s", c, tc.reason)
+			}
+		})
+	}
+}
+
+func TestOOMRaisedLimitIsCarriedToNewPods(t *testing.T) {
+	h := newHPA()
+	h.Spec.OOMProtection = &v1alpha1.OOMProtectionPolicy{Enabled: true}
+	dep, p1 := newDeployment(), newPod("api-1")
+	withMemLimit(dep, p1)
+	p1.Spec.Containers[0].Resources.Limits[corev1.ResourceMemory] = resource.MustParse("2Gi") // raised earlier
+	p2 := newPod("api-2")
+	withMemLimit(p2) // fresh from the template
+	e := newEnv(h, dep, p1, p2)
+	e.m.snap.MemUsageMiB = 500
+	e.e.dec = engine.Decision{Action: "hold", CPUMillicores: 1000}
+	if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.pod(t, "api-2").Resources.Limits.Memory().Value(); got != 2<<30 {
+		t.Fatalf("new pod limit %d, want the 2Gi its peer runs with", got)
+	}
+}
+
+func TestOOMProtectionWritesNothingInDryRunOrObserveOnly(t *testing.T) {
+	for _, observe := range []bool{false, true} {
+		h := newHPA()
+		h.Spec.DryRun = !observe
+		h.Spec.OOMProtection = &v1alpha1.OOMProtectionPolicy{Enabled: true}
+		dep, p := newDeployment(), newPod("api-1")
+		withMemLimit(dep, p)
+		e := newEnv(h, dep, p)
+		e.r.ObserveOnly = observe
+		e.m.snap.MemUsageMiB = 1450
+		e.e.dec = engine.Decision{Action: "hold", CPUMillicores: 1000,
+			OOMProtection: &engine.OOMProtectionDec{IsAtRisk: true, Action: "inflate_limit", RecommendedLimitMiB: 2048, Reason: "critical"}}
+		if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+			t.Fatal(err)
+		}
+		if got := e.pod(t, "api-1").Resources.Limits.Memory().Value(); got != 1536<<20 {
+			t.Fatalf("observe=%v: limit changed to %d", observe, got)
+		}
+		if r := e.hpa(t).Status.LastReason; !strings.Contains(r, "would") || !strings.Contains(r, "memory limit 1536Mi->2048Mi") {
+			t.Fatalf("observe=%v: reason %q", observe, r)
+		}
+	}
+}
+
+func TestPredictiveNeverWritesReplicasItDoesNotOwn(t *testing.T) {
+	min1 := int32(1)
+	native := &autoscalingv2.HorizontalPodAutoscaler{
+		ObjectMeta: metav1.ObjectMeta{Name: "keda-hpa-api", Namespace: "shop", Labels: map[string]string{"app.kubernetes.io/managed-by": "keda-operator"}},
+		Spec: autoscalingv2.HorizontalPodAutoscalerSpec{MinReplicas: &min1, MaxReplicas: 9,
+			ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{APIVersion: "apps/v1", Kind: "Deployment", Name: "api"}},
+	}
+	for _, tc := range []struct {
+		name  string
+		hpa   *v1alpha1.KubeCostHPA
+		other []runtime.Object
+	}{
+		{"no spec.replicas", newHPA(), nil},
+		{"KEDA/native HPA on the Deployment", replicasHPA(), []runtime.Object{native}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.hpa.Spec.Predictive = &v1alpha1.PredictivePolicy{Enabled: true, TargetRPSPerPod: 50}
+			dep := newDeployment()
+			two := int32(2)
+			dep.Spec.Replicas = &two
+			objs := append([]runtime.Object{dep, newPod("api-1"), newPod("api-2")}, tc.other...)
+			e := newEnv(tc.hpa, objs...)
+			e.e.dec = engine.Decision{Action: "hold", CPUMillicores: 1000,
+				Predictive: &engine.PredictiveDec{IsPrewarming: true, RecommendedReplicas: 7, Reason: "spike ahead"}}
+			if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+				t.Fatal(err)
+			}
+			for _, a := range e.cs.Actions() {
+				if a.GetSubresource() == "scale" && a.GetVerb() == "update" {
+					t.Fatal("pre-warming wrote replicas it does not own")
+				}
+			}
+			c := meta.FindStatusCondition(e.hpa(t).Status.Conditions, condPredictive)
+			if c == nil || c.Status != metav1.ConditionFalse || c.Reason != "ReplicasNotOwned" {
+				t.Fatalf("condition %+v", c)
+			}
+		})
+	}
+}
+
+func TestPredictivePrewarmIsBoundedByReplicasMax(t *testing.T) {
+	h := replicasHPA() // max 5
+	h.Spec.Predictive = &v1alpha1.PredictivePolicy{Enabled: true, TargetRPSPerPod: 50}
+	dep := newDeployment()
+	two := int32(2)
+	dep.Spec.Replicas = &two
+	e := newEnv(h, dep, newPod("api-1"), newPod("api-2"))
+	e.e.dec = engine.Decision{Action: "hold", CPUMillicores: 1000, Replicas: &engine.ReplicasDec{Target: 2},
+		Predictive: &engine.PredictiveDec{IsPrewarming: true, RecommendedReplicas: 40, Reason: "spike ahead"}}
+	if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	sc, _ := e.cs.AppsV1().Deployments("shop").GetScale(context.Background(), "api", metav1.GetOptions{})
+	if sc.Spec.Replicas != 5 {
+		t.Fatalf("replicas %d, want the spec.replicas.max of 5", sc.Spec.Replicas)
+	}
+}
+
+func TestResizeOnOldClusterIsRefusedAndReported(t *testing.T) {
+	e := newEnv(newHPA(), newDeployment(), newPod("api-1"))
+	e.cs.Discovery().(*fakediscovery.FakeDiscovery).FakedServerVersion = &version.Info{Major: "1", Minor: "32", GitVersion: "v1.32.3"}
+	if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	if e.podCPU(t, "api-1") != 1000 {
+		t.Fatal("a pod was resized on Kubernetes 1.32")
+	}
+	c := meta.FindStatusCondition(e.hpa(t).Status.Conditions, condResize)
+	if c == nil || c.Status != metav1.ConditionFalse || c.Reason != "Unsupported" {
+		t.Fatalf("condition %+v", c)
 	}
 }

@@ -46,7 +46,7 @@ func TestResizeUsesResizeSubresourceAndKeepsRatio(t *testing.T) {
 		sub = a.GetSubresource()
 		return false, nil, nil
 	})
-	changed, err := (&Resizer{cs}).ResizeCPU(context.Background(), p, "app", 500)
+	changed, err := newResizer(cs).ResizeCPU(context.Background(), p, "app", 500)
 	if err != nil || !changed {
 		t.Fatalf("changed=%v err=%v", changed, err)
 	}
@@ -61,7 +61,7 @@ func TestResizeUsesResizeSubresourceAndKeepsRatio(t *testing.T) {
 }
 
 func TestResizeNoopRefusalsAndInflight(t *testing.T) {
-	r := &Resizer{fake.NewSimpleClientset()}
+	r := newResizer(fake.NewSimpleClientset())
 	ctx := context.Background()
 	p := pod("p", "n", "500m", "", "")
 	if ch, err := r.ResizeCPU(ctx, p, "app", 500); ch || err != nil {
@@ -226,7 +226,7 @@ func TestResizeMemoryPreservesLimitRatioAndRefusesRestart(t *testing.T) {
 	p.Spec.Containers[0].Resources.Requests[corev1.ResourceMemory] = resource.MustParse("100Mi")
 	p.Spec.Containers[0].Resources.Limits[corev1.ResourceMemory] = resource.MustParse("200Mi")
 	cs := fake.NewSimpleClientset(p)
-	r := &Resizer{cs}
+	r := newResizer(cs)
 	if ch, err := r.Resize(context.Background(), p, "app", Target{MemoryBytes: 150 << 20}); err != nil || !ch {
 		t.Fatalf("ch=%v err=%v", ch, err)
 	}
@@ -248,7 +248,7 @@ func TestSetReplicas(t *testing.T) {
 	d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "shop"}}
 	cs := fake.NewSimpleClientset(d)
 	fakeScale(cs)
-	r := &Resizer{cs}
+	r := newResizer(cs)
 	if err := r.SetReplicas(context.Background(), "shop", "api", 4); err != nil {
 		t.Fatal(err)
 	}
@@ -321,7 +321,7 @@ func TestInspectResizeStatusDeferredInfeasibleAndCompleted(t *testing.T) {
 	if st != ResizeStatusDeferred {
 		t.Fatalf("expected Deferred, got %s", st)
 	}
-	r := &Resizer{fake.NewSimpleClientset(p)}
+	r := newResizer(fake.NewSimpleClientset(p))
 	if _, err := r.Resize(context.Background(), p, "app", target); !errors.Is(err, ErrResizeDeferred) || !errors.Is(err, ErrResizeInFlight) {
 		t.Fatalf("expected ErrResizeDeferred wrapping ErrResizeInFlight, got %v", err)
 	}

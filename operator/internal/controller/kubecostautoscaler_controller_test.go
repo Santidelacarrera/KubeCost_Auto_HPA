@@ -16,6 +16,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/yaml"
 
 	v1alpha1 "github.com/santidelacarrera/kubecost_auto_hpa/operator/api/v1alpha1"
@@ -869,5 +870,89 @@ func TestObserveOnlyOperatorNeverWritesWhateverTheSpecSays(t *testing.T) {
 	e.mustReconcile()
 	if len(e.scl.writes) != 1 {
 		t.Fatalf("the autoscaler must act again once observe-only is lifted: %+v", e.scl.writes)
+	}
+}
+
+func TestTargetDeletedLeavesTheFallbackHPAAloneWhenNotAllowedToWrite(t *testing.T) {
+	for _, mode := range []string{"dryRun", "observeOnly", "paused"} {
+		t.Run(mode, func(t *testing.T) {
+			a := baseAutoscaler()
+			fallbackMode(a)
+			e := newKCAEnv(t, a, 6)
+			e.costErr = transientErr()
+			for i := 0; i < 15; i++ { // the fallback HPA is created while writing is allowed
+				e.advance(20 * time.Second)
+				e.mustReconcile()
+			}
+			if _, found := e.hpa(); !found {
+				t.Fatal("fallback HPA expected")
+			}
+			cur := e.get()
+			switch mode {
+			case "dryRun":
+				cur.Spec.DryRun = true
+			case "paused":
+				cur.Annotations = map[string]string{v1alpha1.AnnotationPause: "true"}
+			case "observeOnly":
+				e.r.ObserveOnly = true
+			}
+			if err := e.c.Update(context.Background(), &cur); err != nil {
+				t.Fatal(err)
+			}
+			if err := e.c.Delete(context.Background(), paymentsDeployment(6)); err != nil {
+				t.Fatal(err)
+			}
+			e.advance(20 * time.Second)
+			e.mustReconcile()
+			e.requireCond("Ready", metav1.ConditionFalse, "TargetNotFound")
+			if _, found := e.hpa(); !found {
+				t.Fatalf("%s: the fallback HPA was deleted although nothing may be written", mode)
+			}
+		})
+	}
+}
+
+func TestTargetDeletedRemovesTheFallbackHPAWhenWriting(t *testing.T) {
+	a := baseAutoscaler()
+	fallbackMode(a)
+	e := newKCAEnv(t, a, 6)
+	e.costErr = transientErr()
+	for i := 0; i < 15; i++ {
+		e.advance(20 * time.Second)
+		e.mustReconcile()
+	}
+	if _, found := e.hpa(); !found {
+		t.Fatal("fallback HPA expected")
+	}
+	if err := e.c.Delete(context.Background(), paymentsDeployment(6)); err != nil {
+		t.Fatal(err)
+	}
+	e.advance(20 * time.Second)
+	e.mustReconcile()
+	if _, found := e.hpa(); found || e.get().Status.Fallback.Active {
+		t.Fatal("a dangling fallback HPA must be removed once its target is gone")
+	}
+}
+
+func TestPauseAnnotationWakesTheLoopButStatusWritesDoNot(t *testing.T) {
+	p := autoscalerChanged()
+	old := baseAutoscaler()
+	paused := old.DeepCopy()
+	paused.Annotations = map[string]string{v1alpha1.AnnotationPause: "true"}
+	if !p.Update(event.UpdateEvent{ObjectOld: old, ObjectNew: paused}) {
+		t.Fatal("setting the pause annotation must trigger a reconcile at once")
+	}
+	if !p.Update(event.UpdateEvent{ObjectOld: paused, ObjectNew: old}) {
+		t.Fatal("removing the pause annotation must trigger a reconcile at once")
+	}
+	statusOnly := old.DeepCopy()
+	statusOnly.Status.DesiredReplicas = 9
+	if p.Update(event.UpdateEvent{ObjectOld: old, ObjectNew: statusOnly}) {
+		t.Fatal("a status write must not retrigger the loop")
+	}
+	spec := old.DeepCopy()
+	spec.Generation = 2
+	if !p.Update(event.UpdateEvent{ObjectOld: old, ObjectNew: spec}) {
+		t.Fatal("a spec change must trigger a reconcile")
 	}
 }

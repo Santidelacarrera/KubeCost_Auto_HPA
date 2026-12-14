@@ -77,6 +77,9 @@ type NodeReconciler struct {
 	Recorder record.EventRecorder
 	// RetryAfter is the requeue delay after a failed drain.
 	RetryAfter time.Duration
+	// ObserveOnly reports an interrupted Spot node but neither cordons nor evicts. cmd/main.go does not even start
+	// this controller in observe-only; this is the second line of defence.
+	ObserveOnly bool
 }
 
 // +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch;patch
@@ -92,6 +95,11 @@ func (r *NodeReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, nil
 	}
 	lg := log.FromContext(ctx)
+	if r.ObserveOnly {
+		lg.Info("observe-only: would cordon and drain the interrupted spot node", "node", node.Name)
+		cResultDrain("observe_only")
+		return ctrl.Result{}, nil
+	}
 	lg.Info("draining interrupted spot node", "node", node.Name)
 	if err := r.Drainer.Drain(ctx, node.Name); err != nil {
 		cResultDrain("failed")

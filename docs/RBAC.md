@@ -13,7 +13,7 @@ change in permissions is a deliberate, reviewed edit.
 |---|---|---|---|---|
 | `events` | create, patch | event recorder (all controllers) | `Recorder.Event(...)` | no |
 | `nodes` | get, list, watch | Spot drain controller; `KubeCostAutoscaler` classifies pods by node capacity class | `node_controller.go`, `kubecostautoscaler_controller.go` `nodeLookup` | no |
-| `nodes` | **patch** | cordon/uncordon and the `drained` annotation | `actuator/drain.go`, `node_controller.go` | **Helm: only with `operator.enableSpotDrain=true`**. The kustomize base keeps it because the flag defaults to true |
+| `nodes` | **patch** | cordon/uncordon and the `drained` annotation | `actuator/drain.go`, `node_controller.go` | **Helm: only with `operator.enableSpotDrain=true`**. The kustomize base keeps it although `--enable-spot-drain` defaults to false (one role for every flag combination) |
 | `pods` | get, list, watch | demand/utilisation and pod gates, drain, resize | cached client in both controllers, `drain.go` | no |
 | `pods/eviction` | create | Spot drain (honours PodDisruptionBudgets) | `drain.go` `EvictV1` | **Helm: only with `enableSpotDrain=true`** |
 | `pods/resize` | patch | in-place vertical resize (`KubeCostHPA`) | `actuator/resize.go` | no (needed by the legacy controller) |

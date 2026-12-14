@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -47,7 +49,16 @@ var (
 	ErrResizeInfeasible = errors.New("pod resize is infeasible on current node")
 	// ErrContainerNotFound is returned when the pod lacks the target container.
 	ErrContainerNotFound = errors.New("container not found in pod")
+	// ErrResizeUnsupported is returned when the API server is older than Kubernetes 1.33, where in-place pod
+	// resize through the pods/resize subresource is not available without an alpha feature gate.
+	ErrResizeUnsupported = errors.New("in-place pod resize needs Kubernetes 1.33 or later")
 )
+
+// minResizeMinor is the first Kubernetes 1.x minor release with in-place resize on by default (Beta, pods/resize).
+const minResizeMinor = 33
+
+// unsupportedRecheck bounds how long an "unsupported" answer is trusted: a cluster can be upgraded under a running operator.
+const unsupportedRecheck = 10 * time.Minute
 
 // K8sResizeCapability describes the cluster's support for pods/resize.
 type K8sResizeCapability struct {
@@ -150,7 +161,67 @@ func InspectResizeStatus(pod *corev1.Pod, container string, desired Target) (Res
 
 // Resizer patches pod CPU/Memory through the pods/resize subresource
 // (InPlacePodVerticalScaling), so containers are not restarted when resizePolicy permits.
-type Resizer struct{ Client kubernetes.Interface }
+//
+// It refuses (ErrResizeUnsupported) on an API server older than Kubernetes 1.33: there the subresource is missing or behind
+// an alpha feature gate, and writing pod resources would fail or need a restart. The version is read once and cached.
+type Resizer struct {
+	Client kubernetes.Interface
+
+	mu          sync.Mutex
+	supported   bool
+	unsupported time.Time // when the server was last found too old (zero: never)
+	versionMsg  string
+}
+
+// serverMinor parses the minor version of a Kubernetes 1.x server. Providers append "+" ("33+") and put build
+// details in GitVersion ("v1.33.2-gke.100"); both are handled.
+func serverMinor(major, minor, git string) (int, bool) {
+	if major == "1" {
+		if m, err := strconv.Atoi(strings.TrimRight(minor, "+")); err == nil {
+			return m, true
+		}
+	}
+	v := strings.TrimPrefix(git, "v")
+	parts := strings.SplitN(v, ".", 3)
+	if len(parts) >= 2 && parts[0] == "1" {
+		digits := strings.TrimRightFunc(parts[1], func(r rune) bool { return r < '0' || r > '9' })
+		if m, err := strconv.Atoi(digits); err == nil {
+			return m, true
+		}
+	}
+	return 0, false
+}
+
+// Supported reports whether the API server supports in-place resize (Kubernetes 1.33+). A server whose version cannot
+// be read or parsed is treated as unsupported (fail closed); a read error is not cached.
+func (r *Resizer) Supported(ctx context.Context) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.supported {
+		return nil
+	}
+	if !r.unsupported.IsZero() && time.Since(r.unsupported) < unsupportedRecheck {
+		return fmt.Errorf("%w (%s)", ErrResizeUnsupported, r.versionMsg)
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	info, err := r.Client.Discovery().ServerVersion()
+	if err != nil {
+		return fmt.Errorf("reading the Kubernetes version: %w", err)
+	}
+	m, ok := serverMinor(info.Major, info.Minor, info.GitVersion)
+	if ok && m >= minResizeMinor {
+		r.supported = true
+		return nil
+	}
+	r.unsupported = time.Now()
+	r.versionMsg = "server version " + info.GitVersion
+	if !ok {
+		r.versionMsg = "unrecognised server version " + strconv.Quote(info.GitVersion)
+	}
+	return fmt.Errorf("%w (%s)", ErrResizeUnsupported, r.versionMsg)
+}
 
 // CurrentCPU returns the CPU request of the container, or zero.
 func CurrentCPU(pod *corev1.Pod, container string) (resource.Quantity, bool) {
@@ -167,6 +238,9 @@ func CurrentCPU(pod *corev1.Pod, container string) (resource.Quantity, bool) {
 type Target struct {
 	CPUMillis   int64
 	MemoryBytes int64
+	// MemoryLimitBytes is a floor for the memory limit (OOM protection). It only ever raises an existing limit: a
+	// container without a memory limit cannot be OOM-killed by one, and a lower value never lowers the limit.
+	MemoryLimitBytes int64
 }
 
 // ResizeCPU sets only the CPU request. See Resize.
@@ -176,7 +250,8 @@ func (r *Resizer) ResizeCPU(ctx context.Context, pod *corev1.Pod, container stri
 
 // Resize sets the requests of container through the pods/resize subresource.
 // When a limit exists, the request/limit ratio is preserved. It returns
-// changed=false when the pod already has the desired values.
+// changed=false when the pod already has the desired values. It refuses with
+// ErrResizeUnsupported on a cluster older than Kubernetes 1.33.
 func (r *Resizer) Resize(ctx context.Context, pod *corev1.Pod, container string, t Target) (changed bool, err error) {
 	var c *corev1.Container
 	for i := range pod.Spec.Containers {
@@ -234,8 +309,32 @@ func (r *Resizer) Resize(ctx context.Context, pod *corev1.Pod, container string,
 	if err := add(corev1.ResourceMemory, t.MemoryBytes, false); err != nil {
 		return false, err
 	}
-	if len(reqs) == 0 {
+	if t.MemoryLimitBytes > 0 {
+		if lim, ok := c.Resources.Limits[corev1.ResourceMemory]; ok {
+			newLim := lim.Value()
+			if s, ok := lims[string(corev1.ResourceMemory)]; ok {
+				if v, perr := strconv.ParseInt(s, 10, 64); perr == nil {
+					newLim = v
+				}
+			}
+			if t.MemoryLimitBytes > newLim {
+				newLim = t.MemoryLimitBytes
+			}
+			if newLim != lim.Value() {
+				for _, p := range c.ResizePolicy {
+					if p.ResourceName == corev1.ResourceMemory && p.RestartPolicy == corev1.RestartContainer {
+						return false, fmt.Errorf("%w (%s)", ErrWouldRestart, corev1.ResourceMemory)
+					}
+				}
+				lims[string(corev1.ResourceMemory)] = strconv.FormatInt(newLim, 10)
+			}
+		}
+	}
+	if len(reqs) == 0 && len(lims) == 0 {
 		return false, nil
+	}
+	if err := r.Supported(ctx); err != nil {
+		return false, err
 	}
 	for _, cd := range pod.Status.Conditions {
 		if cd.Type == podResizePending && cd.Status == corev1.ConditionTrue {
@@ -251,7 +350,10 @@ func (r *Resizer) Resize(ctx context.Context, pod *corev1.Pod, container string,
 			return false, ErrResizeInFlight
 		}
 	}
-	res := map[string]any{"requests": reqs}
+	res := map[string]any{}
+	if len(reqs) > 0 {
+		res["requests"] = reqs
+	}
 	if len(lims) > 0 {
 		res["limits"] = lims
 	}
