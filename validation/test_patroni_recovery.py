@@ -68,6 +68,26 @@ def test_control_partition_rejoins_as_read_only(tmp_path, record_testsuite_prope
     def ledger(node):
         return dict(sql(node, "SELECT event_id, payload FROM drill_events"))
 
+    def diagnostics(old, new):
+        """Collect cluster state and recent Patroni logs, with the drill password redacted."""
+        def safe(fn):
+            try:
+                return str(fn())
+            except Exception as exc:  # diagnostics must never hide the original failure
+                return f"<unavailable: {type(exc).__name__}: {exc}>"
+        parts = [f"role(old={old}): {safe(lambda: role(old))}",
+                 f"role(new={new}): {safe(lambda: role(new))}",
+                 "replication on new: " + safe(lambda: sql(new, "SELECT application_name, state, sync_state FROM pg_stat_replication"))]
+        for node in nodes:
+            parts.append(f"--- patroni REST {node}: " + safe(lambda: docker(
+                "exec", new, "/usr/bin/python3", "-c",
+                f"import urllib.request;print(urllib.request.urlopen('http://{node}:8008/patroni',timeout=4).read().decode())")))
+        for node in (old, new):
+            logs = subprocess.run(["docker", "logs", "--tail", "120", node], capture_output=True, text=True,
+                                  timeout=20, check=False)
+            parts.append(f"--- last log lines of {node}:\n{logs.stdout}{logs.stderr}")
+        return "\n".join(parts).replace(secret, "<redacted>")
+
     with ExitStack() as cleanup:
         for network in (data, control):
             docker("network", "create", network)
@@ -227,8 +247,12 @@ def test_control_partition_rejoins_as_read_only(tmp_path, record_testsuite_prope
                     ("read-only", "no such file or directory", "connection refused", "database system is starting up",
                      "database system is shutting down", "not yet accepting connections")), socket_probe.stderr
                 docker("network", "connect", control, old)
-                wait_for(lambda: role(old) == "replica" and sync_pair(new) and
-                         sql(new, "SELECT count(*) FROM pg_stat_replication WHERE state='streaming'")[0][0] == 2)
+                try:
+                    wait_for(lambda: role(old) == "replica" and sync_pair(new) and
+                             sql(new, "SELECT count(*) FROM pg_stat_replication WHERE state='streaming'")[0][0] == 2)
+                except TimeoutError as exc:
+                    raise TimeoutError("former primary did not rejoin as a streaming replica\n" +
+                                       diagnostics(old, new)) from exc
                 with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
                     sql(old, "INSERT INTO fence_probe VALUES ('rejoined')")
                 recovered = time.monotonic()
