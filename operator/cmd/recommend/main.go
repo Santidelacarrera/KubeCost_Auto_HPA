@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -20,6 +21,9 @@ import (
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout, time.Now); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			os.Exit(0) // --help: the flags were printed
+		}
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}

@@ -416,3 +416,20 @@ func promValue(t *testing.T, outcome string) float64 {
 	t.Helper()
 	return testutil.ToFloat64(mRecSavings.WithLabelValues(outcome))
 }
+
+func TestAnInterruptedRunThatWasAlreadyRolledBackEndsRolledBackNotDenied(t *testing.T) {
+	// the first process rolled the change back and died before it could write the outcome: the workload says so
+	d := appDeployment("shop")
+	d.Annotations = map[string]string{execute.AnnRolledBack: "rec1"}
+	cr := appCR("shop", appRec("shop"), true)
+	cr.Status.Phase = v1alpha1.RecPhaseApplying
+	e := newAppEnv(t, false, []client.Object{cr, policyCM(okPolicy)}, d, appPod("p1", "shop", 0, false), appPod("p2", "shop", 0, false))
+	e.reconcile(t, "shop", "api-rec1")
+	got := e.phase(t, "shop", "api-rec1").Status
+	if got.Phase != v1alpha1.RecPhaseRolledBack || got.FinishedAt == nil {
+		t.Fatalf("%s %q", got.Phase, got.Message)
+	}
+	if n := countKCWrites(e.kc); n != 0 {
+		t.Fatalf("reporting a past rollback must not write to the workload (%d writes)", n)
+	}
+}

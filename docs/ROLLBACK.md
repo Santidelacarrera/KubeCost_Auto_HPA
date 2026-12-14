@@ -19,7 +19,8 @@ operator, a database or the audit log being available.
 After an apply, the executor watches the workload for the observation window (CLI flag, or `applier-max-observe`, 15 minutes by
 default in the operator). It rolls back when any of these is true:
 
-* a container of the workload restarted, or was OOM-killed;
+* a container of the workload restarted, or was OOM-killed (while the rollout is still running, only pods created from the new
+  template count: an old pod's earlier OOM kill, often the reason for a memory increase, is not a reason to undo it);
 * available replicas fell below what they were;
 * the rollout did not finish in time;
 * the SLO query you named returns a breach.
@@ -60,7 +61,7 @@ Stopping does not undo. Changes already kept stay until you roll them back.
 
 * A rollback restores requests and limits. It does not restore replicas that an HPA changed in the meantime.
 * If someone edits the workload's resources between the apply and the rollback, the rollback restores the recorded values over
-  that edit. The audit record shows both.
+  that edit. The `rolled_back` audit event shows both: `replaced` (what was live) and `restored`.
 * After `helm uninstall`, the recorded previous state remains on the workloads; `rightsize rollback` still works.
 * Node-level actions have no rollback because the product takes none, except the Spot drain, which cannot be undone: the node
   is going away.

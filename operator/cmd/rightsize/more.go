@@ -350,7 +350,7 @@ func backtestCmd(args []string, out io.Writer) error {
 	fs.StringVar(&ns, "namespace", "", "namespace (required).")
 	fs.StringVar(&wl, "workload", "", "workload name (required).")
 	fs.StringVar(&kind, "kind", "Deployment", "Deployment, StatefulSet or DaemonSet.")
-	fs.StringVar(&container, "container", "", "container name (required); a comma-separated list makes ONE record for those containers of the pod (the first is the primary), applied in one rollout.")
+	fs.StringVar(&container, "container", "", "container name (required); one container per backtest.")
 	fs.StringVar(&now, "now", "", "evaluation time, RFC3339 (default now).")
 	fs.DurationVar(&window, "window", 14*24*time.Hour, "total history to use.")
 	fs.DurationVar(&holdout, "holdout", 24*time.Hour, "the most recent part kept unseen as the test period.")
@@ -366,8 +366,17 @@ func backtestCmd(args []string, out io.Writer) error {
 	if promURL == "" || ns == "" || wl == "" || container == "" {
 		return fmt.Errorf("--prometheus-url, --namespace, --workload and --container are required")
 	}
+	if strings.Contains(container, ",") {
+		return fmt.Errorf("--container takes one container name: run one backtest per container")
+	}
 	if holdout <= 0 || holdout >= window {
 		return fmt.Errorf("--holdout must be positive and shorter than --window")
+	}
+	if math.IsNaN(target) || target < 0 || target >= 1 {
+		return fmt.Errorf("--target-exceed must be a fraction in [0,1), got %v", target)
+	}
+	if minSamples < 1 {
+		return fmt.Errorf("--min-samples must be positive")
 	}
 	at := time.Now().UTC()
 	if now != "" {

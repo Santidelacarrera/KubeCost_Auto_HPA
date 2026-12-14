@@ -53,7 +53,7 @@ func Backtest(train, test []float64, grid []Setting, targetExceed float64, minSa
 	var r BacktestResult
 	tr, te := clean(train), clean(test)
 	r.TrainSamples, r.TestSamples = len(tr), len(te)
-	if targetExceed < 0 || targetExceed >= 1 {
+	if math.IsNaN(targetExceed) || targetExceed < 0 || targetExceed >= 1 {
 		return r, fmt.Errorf("targetExceed must be in [0,1)")
 	}
 	if len(tr) < minSamples || len(te) < minSamples/2 || len(te) == 0 {
@@ -61,7 +61,7 @@ func Backtest(train, test []float64, grid []Setting, targetExceed float64, minSa
 	}
 	r.TestP95, r.TestMax = Percentile(te, 0.95), te[len(te)-1]
 	for _, s := range grid {
-		if s.Percentile <= 0 || s.Percentile > 1 || s.Headroom < 0 {
+		if !(s.Percentile > 0 && s.Percentile <= 1) || !(s.Headroom >= 0) || math.IsInf(s.Headroom, 0) {
 			return r, fmt.Errorf("invalid setting %+v", s)
 		}
 		rec := Percentile(tr, s.Percentile) * (1 + s.Headroom)

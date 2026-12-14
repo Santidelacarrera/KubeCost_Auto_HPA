@@ -547,12 +547,37 @@ func limitLowered(c corev1.Container, rec recommend.Recommendation) string {
 			return fmt.Sprintf("refused: the recommendation would set a new %s limit where none exists", r.name)
 		case r.rr.Limit > 0 && r.rr.Limit < r.rr.Recommended:
 			return fmt.Sprintf("refused: the %s limit is below the recommended request", r.name)
+		case has && r.rr.Limit <= 0 && r.rr.Recommended > live.AsApproximateFloat64()*1.001:
+			// the record keeps the limit but asks for a request above it: the API server would reject the update, so say why now
+			return fmt.Sprintf("refused: the recommended %s request is above the live limit %s and the record does not raise the limit", r.name, live.String())
 		}
 	}
 	return ""
 }
 
+// maxQuantityUnits bounds a value before it is converted to an int64 quantity (millicores or bytes): a conversion of a float
+// outside the int64 range is undefined in Go, and nothing real comes near it (2^60 bytes is an exbibyte).
+const maxQuantityUnits = 1 << 60
+
+// quantityOK reports whether v (in the given unit scale) can be written as a positive Kubernetes quantity.
+func quantityOK(v, scale float64) bool {
+	return v > 0 && !math.IsInf(v, 0) && v*scale <= maxQuantityUnits
+}
+
 func applyRec(c *corev1.Container, rec recommend.Recommendation) error {
+	for _, r := range []struct {
+		name  string
+		rr    recommend.ResourceResult
+		scale float64
+	}{{"cpu", rec.CPU, 1000}, {"memory", rec.Memory, 1}} {
+		if r.rr.Action != recommend.Increase && r.rr.Action != recommend.Decrease {
+			continue
+		}
+		if !quantityOK(r.rr.Recommended, r.scale) || (r.rr.Limit != 0 && !quantityOK(r.rr.Limit, r.scale)) {
+			return fmt.Errorf("container %s: the %s values (request %v, limit %v) cannot be written as a quantity (nothing was changed)",
+				c.Name, r.name, r.rr.Recommended, r.rr.Limit)
+		}
+	}
 	if rec.CPU.Action == recommend.Increase || rec.CPU.Action == recommend.Decrease {
 		q := resource.NewMilliQuantity(int64(math.Round(rec.CPU.Recommended*1000)), resource.DecimalSI)
 		if c.Resources.Requests == nil {
@@ -680,6 +705,12 @@ func (e *Executor) observe(ctx context.Context, kind, ns, name string) (Observat
 		if !ready {
 			o.NotReady++
 		}
+		// While the rollout runs, pods of the OLD template are still there with their own history: an OOM kill from before the
+		// change (often the very reason for a memory increase) must not roll the change back. Once the rollout is complete only
+		// pods of the new template remain, and every pod counts again.
+		if !o.RolloutComplete && !runsTemplate(p, w.tmpl) {
+			continue
+		}
 		for _, cs := range p.Status.ContainerStatuses {
 			o.Restarts += int(cs.RestartCount)
 			if t := cs.LastTerminationState.Terminated; t != nil && t.Reason == "OOMKilled" {
@@ -691,6 +722,34 @@ func (e *Executor) observe(ctx context.Context, kind, ns, name string) (Observat
 		}
 	}
 	return o, nil
+}
+
+// runsTemplate reports whether the pod carries the CPU and memory requests of the template's containers, i.e. it was created from the
+// current template rather than the one before the change. Only requests the template sets are compared, so a LimitRange default on
+// the pod does not make a new pod look old.
+func runsTemplate(p corev1.Pod, t *corev1.PodTemplateSpec) bool {
+	for _, tc := range t.Spec.Containers {
+		var pc *corev1.Container
+		for i := range p.Spec.Containers {
+			if p.Spec.Containers[i].Name == tc.Name {
+				pc = &p.Spec.Containers[i]
+			}
+		}
+		if pc == nil {
+			return false
+		}
+		for _, n := range []corev1.ResourceName{corev1.ResourceCPU, corev1.ResourceMemory} {
+			want, ok := tc.Resources.Requests[n]
+			if !ok {
+				continue
+			}
+			got, ok := pc.Resources.Requests[n]
+			if !ok || got.Cmp(want) != 0 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // Verdict is the result of Watch.
@@ -779,6 +838,7 @@ var conflictBackoff = wait.Backoff{Steps: 60, Duration: 200 * time.Millisecond, 
 func (e *Executor) Rollback(ctx context.Context, kind, ns, name string, reasons []string, wait time.Duration) error {
 	rec := recommend.Recommendation{Namespace: ns, Workload: name, Kind: kind}
 	var prev Previous
+	var replaced map[string]ContainerResources
 	err := retry.RetryOnConflict(conflictBackoff, func() error {
 		w, err := e.get(ctx, kind, ns, name)
 		if err != nil {
@@ -789,12 +849,15 @@ func (e *Executor) Rollback(ctx context.Context, kind, ns, name string, reasons 
 		if !ok {
 			return errNoSavedState
 		}
+		prev = Previous{}
 		if err := json.Unmarshal([]byte(raw), &prev); err != nil {
 			return fmt.Errorf("saved previous state is unreadable: %w", err)
 		}
+		replaced = map[string]ContainerResources{}
 		for i := range w.tmpl.Spec.Containers {
 			c := &w.tmpl.Spec.Containers[i]
 			if p, ok := prev.Containers[c.Name]; ok {
+				replaced[c.Name] = capture(*c) // what is overwritten, including any edit made after the change: the audit shows both
 				if err := restore(c, p); err != nil {
 					return err
 				}
@@ -830,7 +893,7 @@ func (e *Executor) Rollback(ctx context.Context, kind, ns, name string, reasons 
 		e.record("rollback_failed", rec, map[string]any{"mismatch": bad})
 		return fmt.Errorf("rollback verification failed for %s", strings.Join(bad, ","))
 	}
-	e.record("rolled_back", rec, map[string]any{"reasons": reasons, "restored": prev.Containers, "verified": true})
+	e.record("rolled_back", rec, map[string]any{"reasons": reasons, "restored": prev.Containers, "replaced": replaced, "verified": true})
 	if wait > 0 {
 		deadline := e.now().Add(wait)
 		for e.now().Before(deadline) {

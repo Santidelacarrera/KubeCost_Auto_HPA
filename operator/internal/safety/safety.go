@@ -7,6 +7,7 @@ package safety
 
 import (
 	"fmt"
+	"math"
 	"path"
 	"strings"
 	"time"
@@ -347,6 +348,16 @@ func evaluateOne(p Policy, rec recommend.Recommendation, f Facts, now time.Time,
 	}
 	check := func(name string, r recommend.ResourceResult, lo, hi float64) {
 		if r.Action != recommend.Increase && r.Action != recommend.Decrease {
+			return
+		}
+		// a record is a file anyone can edit: a value that is not a positive finite number must never reach the workload
+		// (NaN passes every comparison below, and a negative or zero request is not a rightsizing)
+		if !(r.Recommended > 0) || math.IsInf(r.Recommended, 0) {
+			d("%s recommended value %v is not a positive finite number", name, r.Recommended)
+			return
+		}
+		if !(r.Current >= 0) || math.IsInf(r.Current, 0) || !(r.Limit >= 0) || math.IsInf(r.Limit, 0) {
+			d("%s current request %v or limit %v is not a finite, non-negative number", name, r.Current, r.Limit)
 			return
 		}
 		if r.Current > 0 {

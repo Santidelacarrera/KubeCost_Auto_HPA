@@ -9,7 +9,7 @@ Read-only unless `--execute` is given together with an explicit `--context`. `ri
 
 | Command | Reads | Writes | Purpose |
 |---|---|---|---|
-| `plan` | Prometheus, cluster | nothing (`--publish`: one `WorkloadRecommendation`) | Recommendation plus cluster facts (HPA, VPA, opt-out, GitOps) |
+| `plan` | Prometheus, cluster | nothing (`--publish`: one `WorkloadRecommendation`) | Recommendation plus cluster facts (HPA on CPU, VPA, opt-out label; GitOps is checked at apply time) |
 | `publish` | a recommendation file | one `WorkloadRecommendation` | Publish a record made elsewhere |
 | `approve` | cluster | the approval (annotation, or `status.approval` with `--cr`) | Approve one exact recommendation ID; `--sign-key` signs it |
 | `apply` | recommendation, policy, cluster | the workload, only with `--execute` | Policy check, apply, observe, automatic rollback |
