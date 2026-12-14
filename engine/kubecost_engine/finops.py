@@ -144,6 +144,8 @@ def summarize(records, dimension="cluster_id"):
 
 
 def reconcile(records, invoice):
+    if not isinstance(invoice, dict):
+        raise ValueError("invoice must be an object")
     required = ("invoice_id", "source_sha256", "currency", "start", "end", "total")
     if (
         any(not invoice.get(k) for k in required if k != "total")

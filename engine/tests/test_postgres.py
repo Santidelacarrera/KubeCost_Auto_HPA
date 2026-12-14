@@ -196,3 +196,11 @@ def test_sqlite_migration_restart_and_no_overwrite(stores, tmp_path, monkeypatch
     assert "migration-cluster" in restored._agents["migration-tenant"]
     assert MultiTenantAuthManager(restored._store).verify_api_key(key["api_key"]).client_id == "migration-tenant"
     restored._store.close()
+
+
+def test_stripe_event_lookup_is_shared_across_connections(stores):
+    event_id = "evt_" + uuid.uuid4().hex
+    assert not stores[0].stripe_event_recorded(event_id)
+    assert stores[0].record_stripe_event_if_new(event_id, "tenant", "invoice.paid", 1)
+    assert stores[1].stripe_event_recorded(event_id)
+    assert not stores[1].record_stripe_event_if_new(event_id, "tenant", "invoice.paid", 1)

@@ -16,16 +16,6 @@ from .alerts import AlertPayload, get_alert_manager
 from .security import AuthorizationError, validate_identifier
 
 
-# Secret for signing consolidation snapshots (shared with operator)
-# Must be set via environment variable or generates a secure random default in dev
-import secrets
-_raw = os.environ.get("CONSOLIDATION_SIGNING_SECRET")
-if not _raw or not _raw.strip():
-    if os.environ.get("PRODUCTION_MODE") == "true":
-        raise RuntimeError("CONSOLIDATION_SIGNING_SECRET environment variable must be set in production")
-    _raw = secrets.token_hex(32)  # Dev fallback: secure random 256-bit
-CONSOLIDATION_SIGNING_SECRET = _raw.strip()
-
 PLANS = {
     "Starter": {
         "clusters": 1,
@@ -493,13 +483,6 @@ class EnterpriseService:
                 if state != "claimed" or plan["executor"] != principal or plan["execution_node"] != node:
                     raise AuthorizationError("only the claiming executor can report this node")
                 plan["execution_status"] = action
-            elif action == "execute":
-                if state != "claimed" or plan["executor"] != principal or plan["execution_node"] != node:
-                    raise AuthorizationError("only the claiming executor can execute")
-                # Sign snapshot for operator executor
-                snap_json = self._sign_consolidation_snapshot(node, plan)
-                plan["execution_snapshot"] = snap_json
-                plan["execution_status"] = "cordoned"
             else:
                 raise ValueError("invalid execution action")
             plan["history"].append({"execution": action, "node": node, "principal": principal, "timestamp": time.time()})
@@ -513,22 +496,3 @@ class EnterpriseService:
         if not matches:
             raise ValueError("object not found in organization")
         return matches[0]
-
-    def _sign_consolidation_snapshot(self, node: str, plan: dict) -> str:
-        """Sign snapshot with HMAC for operator verification."""
-        snap = {
-            "node_name": node,
-            "cluster_id": plan.get("cluster_id"),
-            "created_at": int(time.time()),
-            "node_uid": plan.get("node_uid"),
-        }
-        data = json.dumps({
-            "created_at": snap["created_at"],
-            "node_uid": snap["node_uid"],
-            "node_name": snap["node_name"],
-            "cluster_id": snap["cluster_id"],
-        }, separators=(",", ":")).encode()
-        h = hmac.new(CONSOLIDATION_SIGNING_SECRET.encode(), data, hashlib.sha256)
-        checksum = h.hexdigest()
-        snap["checksum"] = checksum
-        return json.dumps(snap, separators=(",", ":"))
