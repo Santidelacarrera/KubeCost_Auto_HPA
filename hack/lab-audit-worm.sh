@@ -8,7 +8,7 @@
 set -u
 CTX="${CTX:-kubecost-lab}"; PROM="${PROM:-http://localhost:9090}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; LAB="$HERE/.lab/audit-worm"; rm -rf "$LAB"; mkdir -p "$LAB"
-K="kubectl --context $CTX"; H="helm --kube-context $CTX"; REL=applier; NS=kubecost-auto-hpa-system; AN=audit
+K="kubectl --context $CTX"; H="helm --kube-context $CTX"; REL=applier; NS=tareline-system; AN=audit
 [ "$CTX" = "kubecost-lab" ] || [ "${ALLOW_CTX:-}" = "1" ] || { echo "refusing context '$CTX'"; exit 2; }
 curl -fs "$PROM/-/ready" >/dev/null || { echo "Prometheus not reachable"; exit 2; }
 PASS=0; FAILN=0
@@ -30,11 +30,11 @@ wname() { python -c "import json,sys; r=json.load(open(sys.argv[1])); print(r['W
 pf() { ($K -n "$1" port-forward "svc/$2" "$3" >/dev/null 2>&1 &); for _ in $(seq 1 20); do curl -sk -m 2 "https://localhost:${3%%:*}" >/dev/null 2>&1 || curl -s -m 2 "http://localhost:${3%%:*}" >/dev/null 2>&1; [ $? -ne 7 ] && return 0; sleep 1; done; }
 
 echo "== 0. images, private CA, MinIO with Object Lock, the collector, the operator shipping to it over https"
-docker build -q -t kubecost-auto-hpa-operator:lab --build-arg VERSION=lab "$HERE/operator" >/dev/null || exit 2
-docker build -q -t kubecost-auto-hpa-engine:lab "$HERE/engine" >/dev/null || exit 2
-docker build -q -t kubecost-audit-collector:lab "$HERE/tools/audit-collector" >/dev/null || exit 2
+docker build -q -t tareline-operator:lab --build-arg VERSION=lab "$HERE/operator" >/dev/null || exit 2
+docker build -q -t tareline-engine:lab "$HERE/engine" >/dev/null || exit 2
+docker build -q -t tareline-audit-collector:lab "$HERE/tools/audit-collector" >/dev/null || exit 2
 docker build -q -t kubecost-lab-minio:lab "$HERE/hack/lab/minio" >/dev/null || exit 2
-minikube -p kubecost-lab image load kubecost-auto-hpa-operator:lab kubecost-auto-hpa-engine:lab kubecost-audit-collector:lab kubecost-lab-minio:lab || exit 2
+minikube -p kubecost-lab image load tareline-operator:lab tareline-engine:lab tareline-audit-collector:lab kubecost-lab-minio:lab || exit 2
 # Git Bash rewrites a leading "/" in arguments into a Windows path; "//" escapes it there (and only there)
 case "$(uname -s)" in MINGW*|MSYS*) SL=//;; *) SL=/;; esac
 # a private CA and a server certificate for the collector's in-cluster name (and localhost, for the CLI through a port-forward)
@@ -92,9 +92,9 @@ spec:
     spec:
       containers:
       - name: collector
-        image: kubecost-audit-collector:lab
+        image: tareline-audit-collector:lab
         imagePullPolicy: Never
-        args: [serve, --s3-endpoint, "minio.$AN.svc:9000", --s3-plain-http, --bucket, kubecost-audit, --create-bucket,
+        args: [serve, --s3-endpoint, "minio.$AN.svc:9000", --s3-plain-http, --bucket, tareline-audit, --create-bucket,
                --tls-cert, /tls/tls.crt, --tls-key, /tls/tls.key, --token-file, /tok/token, --mode, COMPLIANCE, --retain, 24h]
         env:
         - {name: S3_ACCESS_KEY, valueFrom: {secretKeyRef: {name: s3, key: access}}}
@@ -113,13 +113,13 @@ spec: {selector: {app: audit-collector}, ports: [{port: 8443, targetPort: 8443}]
 EOF
 $K -n $AN rollout status deploy/minio --timeout=3m >/dev/null
 for _ in $(seq 1 30); do $K -n $AN rollout status deploy/audit-collector --timeout=10s >/dev/null 2>&1 && break; $K -n $AN rollout restart deploy/audit-collector >/dev/null 2>&1; sleep 5; done
-check "the collector serves (bucket created with Object Lock, COMPLIANCE)" "$K -n $AN logs deploy/audit-collector 2>&1 | grep -q 'serving on :8443, bucket kubecost-audit, COMPLIANCE'"
+check "the collector serves (bucket created with Object Lock, COMPLIANCE)" "$K -n $AN logs deploy/audit-collector 2>&1 | grep -q 'serving on :8443, bucket tareline-audit, COMPLIANCE'"
 python "$HERE/hack/lab/make-copies.py" worm1 worm2 | $K apply -f - >/dev/null
 POLICY=$'allowNamespaces: [lab]\nmaxChangeFraction: 0.6\nmaxChanges: 9\nper: 1h\nminConfidence: Medium\n'
 printf '%s' "$POLICY" > "$LAB/policy.yaml"
-$H upgrade --install "$REL" "$HERE/deploy/helm/kubecost-auto-hpa" -n "$NS" --create-namespace \
-  --set operator.image.repository=kubecost-auto-hpa-operator --set operator.image.tag=lab --set operator.image.pullPolicy=Never \
-  --set engine.image.repository=kubecost-auto-hpa-engine --set engine.image.tag=lab --set engine.image.pullPolicy=Never \
+$H upgrade --install "$REL" "$HERE/deploy/helm/tareline" -n "$NS" --create-namespace \
+  --set operator.image.repository=tareline-operator --set operator.image.tag=lab --set operator.image.pullPolicy=Never \
+  --set engine.image.repository=tareline-engine --set engine.image.tag=lab --set engine.image.pullPolicy=Never \
   --set operator.replicas=1 --set engine.replicas=1 --set operator.leaderElect=false \
   --set operator.podDisruptionBudget.enabled=false --set engine.podDisruptionBudget.enabled=false \
   --set prometheus.url=http://prom-prometheus-server.monitoring:80 --set kubecost.url= \
@@ -128,12 +128,12 @@ $H upgrade --install "$REL" "$HERE/deploy/helm/kubecost-auto-hpa" -n "$NS" --cre
   --set operator.recommendationApplier.auditURL="https://audit-collector.$AN.svc:8443/events" \
   --set operator.recommendationApplier.auditTokenSecret.name=audit-token --set operator.recommendationApplier.auditCASecret.name=audit-ca \
   --set operator.observeOnly=false --wait --timeout 5m > "$LAB/helm.out" 2>&1 || { cat "$LAB/helm.out"; exit 2; }
-OP="deploy/$REL-kubecost-auto-hpa-operator"
-check "the operator runs with --audit-ca-file" "$K -n $NS get $OP -o jsonpath='{.spec.template.spec.containers[0].args}' | grep -q 'audit-ca-file=/var/run/kubecost-audit-ca/ca.crt'"
+OP="deploy/$REL-tareline-operator"
+check "the operator runs with --audit-ca-file" "$K -n $NS get $OP -o jsonpath='{.spec.template.spec.containers[0].args}' | grep -q 'audit-ca-file=/var/run/tareline-audit-ca/ca.crt'"
 $K apply -f "$HERE/deploy/rbac/rightsize.yaml" >/dev/null
 $K -n lab create sa rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K create clusterrolebinding rs-appr-read --clusterrole=kubecost-rightsize-read --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K -n lab create rolebinding rs-appr --clusterrole=kubecost-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K create clusterrolebinding rs-appr-read --clusterrole=tareline-rightsize-read --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K -n lab create rolebinding rs-appr --clusterrole=tareline-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
 
 echo "== 1. the collector's TLS and token are enforced (through a port-forward)"
 pf $AN audit-collector 18443:8443
@@ -182,7 +182,7 @@ check "the CLI reported no undelivered events" "! grep -q 'could not be delivere
 echo "== 4. read the bucket back: content, chain, and the lock"
 pf $AN minio 19000:9000
 export S3_ACCESS_KEY="$S3K" S3_SECRET_KEY="$S3S"
-"$AC" dump --s3-endpoint localhost:19000 --s3-plain-http --bucket kubecost-audit > "$LAB/bucket.jsonl" 2> "$LAB/dump.err"
+"$AC" dump --s3-endpoint localhost:19000 --s3-plain-http --bucket tareline-audit > "$LAB/bucket.jsonl" 2> "$LAB/dump.err"
 echo "objects in the bucket: $(wc -l < "$LAB/bucket.jsonl")"
 R1=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['ID'])" "$LAB/rec-worm1.json")
 R2=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['ID'])" "$LAB/rec-worm2.json")
@@ -192,7 +192,7 @@ check "the operator's applied and verified events for worm1 are in the bucket" "
 check "the CLI's events in the bucket are byte-for-byte the local chained file" "cmp -s \"$LAB/audit.jsonl\" \"$LAB/bucket-worm2.jsonl\""
 "$RS" audit-verify --audit-file "$LAB/bucket-worm2.jsonl" > "$LAB/verify-bucket.json" 2>&1
 check "audit-verify passes on the copy read back from the bucket" "[ \$? -eq 0 ]"
-"$AC" probe-delete --s3-endpoint localhost:19000 --s3-plain-http --bucket kubecost-audit > "$LAB/probe-delete.json" 2>&1
+"$AC" probe-delete --s3-endpoint localhost:19000 --s3-plain-http --bucket tareline-audit > "$LAB/probe-delete.json" 2>&1
 check "deleting a stored event version is refused by the store, even with the root credentials (COMPLIANCE lock)" "grep -q '\"deleteRefused\": true' \"$LAB/probe-delete.json\" && grep -q '\"lockMode\": \"COMPLIANCE\"' \"$LAB/probe-delete.json\""
 
 echo "== diagnostics"

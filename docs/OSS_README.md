@@ -1,7 +1,7 @@
-# The Python CLI `kubecost-auto-hpa`
+# The Python CLI `tareline`
 
-The repository root holds a small Python package, `kubecost_auto_hpa` (`src/kubecost_auto_hpa`, tests in `tests/`), with the
-command `kubecost-auto-hpa`. It is **not** the operator, the engine or the `rightsize` CLI, and it does not talk to a cluster:
+The repository root holds a small Python package, `tareline` (`src/tareline`, tests in `tests/`), with the
+command `tareline`. It is **not** the operator, the engine or the `rightsize` CLI, and it does not talk to a cluster:
 
 | Command | What it does today |
 |---|---|
@@ -21,30 +21,30 @@ Python 3.10 or later. From a checkout:
 git clone https://github.com/Santidelacarrera/KubeCost_Auto_HPA.git
 cd KubeCost_Auto_HPA
 python -m pip install -e ".[dev]"     # or: python -m pip install .
-kubecost-auto-hpa --version
+tareline --version
 ```
 
 The package is not published on PyPI. A container image can be built with
-`docker build -t kubecost-auto-hpa-cli:dev -f docker/Dockerfile .`
-(then `docker run --rm kubecost-auto-hpa-cli:dev validate-config`); no image of the CLI is published.
+`docker build -t tareline-cli:dev -f docker/Dockerfile .`
+(then `docker run --rm tareline-cli:dev validate-config`); no image of the CLI is published.
 
 ## Use
 
 ```bash
-kubecost-auto-hpa validate-config
+tareline validate-config
 
 # dry-run is the default (DRY_RUN=true); --dry-run forces it on whatever DRY_RUN says
-kubecost-auto-hpa run                          # JSON (default)
-kubecost-auto-hpa run --output-format table    # or yaml
+tareline run                          # JSON (default)
+tareline run --output-format table    # or yaml
 
 # There is no --dry-run=false. To see the configuration with dry-run off:
-DRY_RUN=false kubecost-auto-hpa run --output-format table
+DRY_RUN=false tareline run --output-format table
 
-kubecost-auto-hpa pilot-report --metrics-file pilot-metrics.json --format markdown --output report.md
-kubecost-auto-hpa pilot-report --anonymize      # SAMPLE report, names and URLs redacted
+tareline pilot-report --metrics-file pilot-metrics.json --format markdown --output report.md
+tareline pilot-report --anonymize      # SAMPLE report, names and URLs redacted
 ```
 
-`kubecost-auto-hpa <command> --help` lists every option. A bad value exits 1 with `Configuration error: Invalid
+`tareline <command> --help` lists every option. A bad value exits 1 with `Configuration error: Invalid
 configuration: ...` on stderr; an unknown command or option exits 2.
 
 ## Configuration (environment variables)
@@ -71,7 +71,7 @@ Booleans accept `true`/`false`, `1`/`0`, `yes`/`no` and `on`/`off` (any case). A
 
 ## Pilot metrics file
 
-`--metrics-file` takes a JSON object with the fields of `PilotMetrics` (`src/kubecost_auto_hpa/roi_reporter.py`):
+`--metrics-file` takes a JSON object with the fields of `PilotMetrics` (`src/tareline/roi_reporter.py`):
 `start_date`, `end_date`, `total_evaluations`, `scale_up_count`, `scale_down_count`, `scale_up_savings_hourly`,
 `scale_down_savings_hourly`, `estimated_monthly_savings_usd`, and optionally `dry_run_only` (default `true`),
 `namespaces_observed`, `workloads_evaluated`. An unknown or missing field is an error.

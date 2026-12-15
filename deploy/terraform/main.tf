@@ -24,23 +24,23 @@ locals {
   })
 }
 
-resource "kubernetes_namespace" "kubecost_auto_hpa" {
+resource "kubernetes_namespace" "tareline" {
   count = var.create_namespace ? 1 : 0
 
   metadata {
     name = var.namespace
     labels = {
-      "app.kubernetes.io/name"             = "kubecost-auto-hpa"
+      "app.kubernetes.io/name"             = "tareline"
       "app.kubernetes.io/managed-by"       = "terraform"
       "pod-security.kubernetes.io/enforce" = "restricted"
     }
   }
 }
 
-resource "helm_release" "kubecost_auto_hpa" {
+resource "helm_release" "tareline" {
   name       = var.release_name
   repository = var.chart_path == "" ? "oci://ghcr.io/santidelacarrera/charts" : null
-  chart      = var.chart_path == "" ? "kubecost-auto-hpa" : var.chart_path
+  chart      = var.chart_path == "" ? "tareline" : var.chart_path
   version    = var.chart_path == "" ? var.chart_version : null
   namespace  = var.namespace
 
@@ -61,6 +61,6 @@ resource "helm_release" "kubecost_auto_hpa" {
   }
 
   depends_on = [
-    kubernetes_namespace.kubecost_auto_hpa
+    kubernetes_namespace.tareline
   ]
 }

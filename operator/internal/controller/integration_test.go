@@ -46,7 +46,7 @@ func startEngine(t *testing.T) string {
 	port := l.Addr().(*net.TCPAddr).Port
 	l.Close()
 	abs, _ := filepath.Abs("../../../engine")
-	cmd := exec.Command(py, "-m", "kubecost_engine.server")
+	cmd := exec.Command(py, "-m", "tareline_engine.server")
 	cmd.Env = append(os.Environ(), fmt.Sprintf("PORT=%d", port), "PYTHONPATH="+abs)
 	logPath := filepath.Join(t.TempDir(), "engine.log")
 	log, err := os.Create(logPath)

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Sets up a REAL Argo CD (core install) and a REAL Flux in the lean minikube profile "kubecost-gitops", both syncing from one in-cluster
+# Sets up a REAL Argo CD (core install) and a REAL Flux in the lean minikube profile "tareline-gitops", both syncing from one in-cluster
 # git smart-HTTP server (hack/lab/git-http). The work repo is pushed to it through a port-forward on localhost:8081.
 # Nothing leaves the machine. Argo CD and Flux must already be installed (see hack/lab-gitops.sh).
 set -eu
-CTX="${CTX:-kubecost-gitops}"
+CTX="${CTX:-tareline-gitops}"
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 G="$HERE/.lab/gitops"; WORK="$G/work"
 K="kubectl --context $CTX"

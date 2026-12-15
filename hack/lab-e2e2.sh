@@ -56,17 +56,17 @@ OUT="$(ra gitops-app 2>/dev/null)"
 check "apply is denied: managed by argocd"    "echo '$OUT' | grep -q 'argocd'"
 
 echo "== 4. exclusion label makes the planner abstain"
-$K -n lab label deploy api autoscaling.kubecost.io/exclude=true --overwrite >/dev/null
+$K -n lab label deploy api autoscaling.tareline.dev/exclude=true --overwrite >/dev/null
 plan Deployment api
 check "excluded workload: abstained"          "[ \"\$(jget $LAB/rec-api.json Abstained)\" = True ]"
-$K -n lab label deploy api autoscaling.kubecost.io/exclude- >/dev/null
+$K -n lab label deploy api autoscaling.tareline.dev/exclude- >/dev/null
 
 echo "== 5. StatefulSet with identity-stamped approval (real SelfSubjectReview)"
 WHO="$($K auth whoami -o jsonpath='{.status.userInfo.username}' 2>/dev/null)"; echo "api server says you are: $WHO"
 check "kubectl auth whoami returned a username" "[ -n \"$WHO\" ]"
 BEFORE="$($K -n lab get sts store -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}/{.spec.template.spec.containers[0].resources.requests.memory}')"
 "$RS" approve --recommendation "$LAB/rec-store.json" --context "$CTX" --audit-file "$AUDIT" --actor lab-e2e2 > "$LAB/approve.out" 2>/dev/null
-check "approve stamped the API server identity" "[ \"\$($K -n lab get sts store -o jsonpath='{.metadata.annotations.autoscaling\\.kubecost\\.io/approved-by}')\" = \"$WHO\" ]"
+check "approve stamped the API server identity" "[ \"\$($K -n lab get sts store -o jsonpath='{.metadata.annotations.autoscaling\\.tareline\\.dev/approved-by}')\" = \"$WHO\" ]"
 printf 'allowNamespaces: [lab]\nmaxChangeFraction: 0.6\nmaxChanges: 5\nper: 1h\napprovers: [someone-else]\n' > "$LAB/pol-wrong.yaml"
 OUT="$("$RS" apply --recommendation "$LAB/rec-store.json" --policy "$LAB/pol-wrong.yaml" --context "$CTX" 2>/dev/null)"
 check "a different approver list denies"      "echo '$OUT' | grep -q 'not in approvers'"

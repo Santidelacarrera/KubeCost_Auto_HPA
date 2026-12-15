@@ -4,8 +4,8 @@ Two independent halves share the repository. Keep them apart in your head: the f
 
 ## 1. Autoscaler (existing)
 
-`KubeCostAutoscaler` / `KubeCostHPA` controllers in `operator/internal/controller`: demand from `metrics.k8s.io` (and Prometheus for the legacy CRD), cost from KubeCost,
-decisions from the pure `internal/policy`, writes through `internal/actuator`, single-writer rules in `internal/ownership`. See README, `docs/KUBECOST_AUTOSCALER.md`, `docs/RBAC.md`.
+`CostAutoscaler` / `CostHPA` controllers in `operator/internal/controller`: demand from `metrics.k8s.io` (and Prometheus for the legacy CRD), cost from KubeCost,
+decisions from the pure `internal/policy`, writes through `internal/actuator`, single-writer rules in `internal/ownership`. See README, `docs/COST_AUTOSCALER.md`, `docs/RBAC.md`.
 Global switch: `--observe-only` (chart default `true`) turns every decision into a report.
 
 ## 2. Rightsizing pipeline (new, ADR-0001 and ADR-0002)
@@ -55,8 +55,8 @@ flowchart LR
         PROM[("Prometheus<br/>cAdvisor + kube-state-metrics")]
         MS[("metrics-server")]
         OC[("OpenCost")]
-        subgraph NS["kubecost-auto-hpa-system"]
-            OP["Operator (Go)<br/>KubeCostAutoscaler, KubeCostHPA,<br/>opt-in applier, Spot drain"]
+        subgraph NS["tareline-system"]
+            OP["Operator (Go)<br/>CostAutoscaler, CostHPA,<br/>opt-in applier, Spot drain"]
             EN["Engine (Python)<br/>POST /v1/evaluate"]
             RD[("Redis<br/>short-lived cache")]
         end

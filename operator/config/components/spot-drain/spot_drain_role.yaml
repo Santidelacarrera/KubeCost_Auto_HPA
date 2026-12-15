@@ -1,7 +1,7 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: kubecost-auto-hpa-spot-drain
+  name: tareline-spot-drain
 rules:
 # Cordon, uncordon and the "drained" annotation (operator/internal/actuator/drain.go).
 - apiGroups: [""]
@@ -15,12 +15,12 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: kubecost-auto-hpa-spot-drain
+  name: tareline-spot-drain
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: kubecost-auto-hpa-spot-drain
+  name: tareline-spot-drain
 subjects:
 - kind: ServiceAccount
-  name: kubecost-auto-hpa
-  namespace: kubecost-auto-hpa-system
+  name: tareline
+  namespace: tareline-system

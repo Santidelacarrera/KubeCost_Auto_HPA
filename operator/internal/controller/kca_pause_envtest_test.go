@@ -61,7 +61,7 @@ func syncPodsToReplicas(t *testing.T, e *realEnv) {
 func setPauseAnnotation(t *testing.T, e *realEnv, on bool) {
 	t.Helper()
 	ctx := context.Background()
-	var a v1alpha1.KubeCostAutoscaler
+	var a v1alpha1.CostAutoscaler
 	mustNoErr(t, e.c.Get(ctx, kcaReq.NamespacedName, &a))
 	if a.Annotations == nil {
 		a.Annotations = map[string]string{}

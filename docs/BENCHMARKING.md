@@ -1,18 +1,18 @@
 # Competitive benchmarking
 
-How to compare KubeCost Auto-HPA with CAST AI, Kubecost and ScaleOps (or anything else) on the same workloads, the same load
+How to compare Tareline with CAST AI, Kubecost and ScaleOps (or anything else) on the same workloads, the same load
 and the same measurements.
 
 ## State of the results
 
 | Comparison | State |
 |---|---|
-| KubeCost Auto-HPA against CAST AI | **Not run.** Needs a CAST AI account connected to a cluster you own |
-| KubeCost Auto-HPA against ScaleOps | **Not run.** Needs a ScaleOps licence or trial |
-| KubeCost Auto-HPA against Kubecost | **Not run** as a benchmark. Kubecost was only run as a cost source ([LAB.md](LAB.md) results 11, 16, 18); Kubecost recommends, it does not apply |
-| `KubeCostAutoscaler` against a native HPA | **Simulated** only ([BENCHMARKS.md](BENCHMARKS.md)): on those traces the safe configuration saves nothing against an HPA with the same windows |
-| KubeCost Auto-HPA alone, before and after | **Measured**, small scale: [LAB.md](LAB.md) results 9, 12, 14, 17, 19, 27 |
-| This harness, KubeCost Auto-HPA against an untouched copy of the same workload | **Measured once** on the local lab cluster ([LAB.md](LAB.md) result 28, `benchmarks/results/`): one run, one laptop node, trivial application |
+| Tareline against CAST AI | **Not run.** Needs a CAST AI account connected to a cluster you own |
+| Tareline against ScaleOps | **Not run.** Needs a ScaleOps licence or trial |
+| Tareline against Kubecost | **Not run** as a benchmark. Kubecost was only run as a cost source ([LAB.md](LAB.md) results 11, 16, 18); Kubecost recommends, it does not apply |
+| `CostAutoscaler` against a native HPA | **Simulated** only ([BENCHMARKS.md](BENCHMARKS.md)): on those traces the safe configuration saves nothing against an HPA with the same windows |
+| Tareline alone, before and after | **Measured**, small scale: [LAB.md](LAB.md) results 9, 12, 14, 17, 19, 27 |
+| This harness, Tareline against an untouched copy of the same workload | **Measured once** on the local lab cluster ([LAB.md](LAB.md) result 28, `benchmarks/results/`): one run, one laptop node, trivial application |
 
 The harness below was run for real once, on the local lab cluster (`hack/bench-local.sh`). It has not been run on a managed
 cluster, and never with another product.
@@ -91,10 +91,10 @@ One cluster per provider, one node pool, cluster autoscaler on. Each tool gets t
 4. **Compare.**
 
    ```bash
-   python benchmarks/bench.py compare baseline-1.json kubecost-auto-hpa-1.json castai-1.json
+   python benchmarks/bench.py compare baseline-1.json tareline-1.json castai-1.json
    ```
 
-For KubeCost Auto-HPA: install the chart ([INSTALL.md](INSTALL.md)); for the automatic mode use the applier with a policy that
+For Tareline: install the chart ([INSTALL.md](INSTALL.md)); for the automatic mode use the applier with a policy that
 allows the benchmark namespace and `requireApproval: false`. State that in the result's notes: it is the experimental mode.
 
 ### Rules for a result that may be published

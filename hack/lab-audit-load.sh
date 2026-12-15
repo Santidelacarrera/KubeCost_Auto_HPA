@@ -15,7 +15,7 @@ RS="$LAB/rightsize$EXE"; COL="$LAB/audit-collector$EXE"; LOAD="$LAB/auditload$EX
 (cd "$HERE/operator" && go build -o "$RS" ./cmd/rightsize && go build -o "$LOAD" ./tools/auditload) || exit 2
 (cd "$HERE/tools/audit-collector" && go build -o "$COL" .) || exit 2
 
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj "${SL}CN=kubecost-load-ca" \
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj "${SL}CN=tareline-load-ca" \
   -keyout "$LAB/ca.key" -out "$LAB/ca.crt" >/dev/null 2>&1 || exit 2
 printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\n' > "$LAB/san.ext"
 openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "${SL}CN=audit-collector" -keyout "$LAB/tls.key" -out "$LAB/tls.csr" >/dev/null 2>&1

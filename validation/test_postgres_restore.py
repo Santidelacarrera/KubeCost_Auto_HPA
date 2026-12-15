@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from kubecost_engine.postgres import PostgreSQLSaaSStore
+from tareline_engine.postgres import PostgreSQLSaaSStore
 
 
 @pytest.mark.skipif(os.getenv("KCA_POSTGRES_RESTORE") != "1", reason="requires disposable Docker servers")

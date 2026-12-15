@@ -1,14 +1,14 @@
 $ErrorActionPreference = "Stop"
 
-# Zero-Touch Production Bootstrap for KubeCost_Auto_HPA (Windows PowerShell)
+# Zero-Touch Production Bootstrap for Tareline (Windows PowerShell)
 $OutDir = Join-Path $PSScriptRoot "..\.prod-bootstrap"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 $env:PYTHONPATH = Join-Path $PSScriptRoot "..\engine"
 python -c @"
 import json, os, secrets
-from kubecost_engine.bootstrap import get_production_readiness_report, generate_nexus_rls_telemetry_ddl
-from kubecost_engine.persistence import generate_timescaledb_migrations
+from tareline_engine.bootstrap import get_production_readiness_report, generate_nexus_rls_telemetry_ddl
+from tareline_engine.persistence import generate_timescaledb_migrations
 
 out_dir = r'$OutDir'
 rep = get_production_readiness_report()

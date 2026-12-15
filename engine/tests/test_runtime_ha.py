@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 import time
 
-from kubecost_engine.runtime_ha import HAConfig, LeaderElector
+from tareline_engine.runtime_ha import HAConfig, LeaderElector
 
 
 class FakeRedis:
@@ -111,7 +111,7 @@ def test_leader_steps_down_when_its_lease_is_lost_and_another_takes_over():
     first = LeaderElector(SQLiteLikeStore(), fake, _config())
     second = LeaderElector(SQLiteLikeStore(), fake, _config())
     first._attempt_leadership()
-    fake.expire_now("lease:kubecost_engine_leader")
+    fake.expire_now("lease:tareline_engine_leader")
     second._attempt_leadership()
     assert second.is_leader()
     first._attempt_leadership()
@@ -124,9 +124,9 @@ def test_stop_releases_only_its_own_lease():
     second = LeaderElector(SQLiteLikeStore(), fake, _config())
     first._attempt_leadership()
     second.stop()  # not the holder: must not delete the leader's lease
-    assert fake.get("lease:kubecost_engine_leader") == first._token
+    assert fake.get("lease:tareline_engine_leader") == first._token
     first.stop()
-    assert fake.get("lease:kubecost_engine_leader") is None
+    assert fake.get("lease:tareline_engine_leader") is None
     second._attempt_leadership()
     assert second.is_leader()
 

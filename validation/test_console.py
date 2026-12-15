@@ -3,8 +3,8 @@
 import threading
 import time
 
-from kubecost_engine import server
-from kubecost_engine.saas import SaaSControlPlane
+from tareline_engine import server
+from tareline_engine.saas import SaaSControlPlane
 from playwright.sync_api import sync_playwright
 
 

@@ -23,7 +23,7 @@ Any API error or unknown fact while gathering these denies the change.
 allowNamespaces: [shop]              # required
 allowWorkloads: ["shop/Deployment/*"]  # optional globs, namespace/Kind/name
 denyWorkloads: ["shop/Deployment/billing"]
-denyLabels: {autoscaling.kubecost.io/exclude: ""}   # "" = any value
+denyLabels: {autoscaling.tareline.dev/exclude: ""}   # "" = any value
 maxChangeFraction: 0.5
 minCPU: 0.05
 maxCPU: 8
@@ -70,7 +70,7 @@ chain of the existing file. `rightsize audit-verify --audit-file f` reports the 
 at the start). A file can still be truncated at its end or replaced whole by whoever can write it, so for an audit trail that must hold up, also ship the events off the machine:
 `--audit-url https://collector/... [--audit-token-file t]` POSTs each event as JSON to an append-only collector (a log store, or a writer to a WORM / object-lock bucket). The sender never
 blocks the command and delivers events in order. Each failed event is retried with backoff for up to 60 s, so a collector outage under a minute delays events instead of losing them. After the command ends, the remaining events get 4 s each. Each event it cannot deliver is reported at once and counted at exit. The queue holds 1024 events; a larger burst loses the excess, and the sender reports that loss too (docs/LAB.md result 25). The operator's applier does the same with `--audit-url` / `--audit-token-file`
-(chart: `operator.recommendationApplier.auditURL` and `auditTokenSecret: {name, key}`; https only), in addition to the Kubernetes Events it always writes. It logs every event it could not deliver, and exports `kubecost_audit_events_not_delivered_total` and `kubecost_audit_events_delivered_total`: alert on the first.
+(chart: `operator.recommendationApplier.auditURL` and `auditTokenSecret: {name, key}`; https only), in addition to the Kubernetes Events it always writes. It logs every event it could not deliver, and exports `tareline_audit_events_not_delivered_total` and `tareline_audit_events_delivered_total`: alert on the first.
 With both `--audit-file` and `--audit-url`, the CLI ships the events **after chaining them** (with `prev` and `hash`), so the collector's copy is the same file and `audit-verify` runs on it
 too (verified against a real collector, docs/LAB.md result 21). With `--audit-url` alone there is no local file to continue a chain from, so events are shipped unchained. The operator
 ships unchained events (its trail is the Kubernetes Events and the object status).
@@ -92,8 +92,8 @@ The policy refuses a recommendation generated longer ago than `maxRecommendation
 ## Signed approvals (optional, `requireSignedApproval`)
 
 `rightsize keygen --out alice` writes `alice.key` (Ed25519, PKCS#8, mode 0600: it stays with the approver and never enters the cluster) and `alice.pub`, and prints the key ID.
-`rightsize approve --sign-key alice.key` (also with `--cr`) signs `kubecost-rightsize-approval/v1`, the recommendation ID, the target `namespace/kind/name`, the SHA-256 of the full record,
-the approver's username (from SelfSubjectReview) and the approval time, and stores `<keyID>:<signature>` in `autoscaling.kubecost.io/approval-signature` (or `status.approval.signature`).
+`rightsize approve --sign-key alice.key` (also with `--cr`) signs `tareline-rightsize-approval/v1`, the recommendation ID, the target `namespace/kind/name`, the SHA-256 of the full record,
+the approver's username (from SelfSubjectReview) and the approval time, and stores `<keyID>:<signature>` in `autoscaling.tareline.dev/approval-signature` (or `status.approval.signature`).
 
 With `requireSignedApproval: true` and `approverKeys: {<keyID>: <public key, PEM or base64>}` in the policy, an approval counts only if its signature verifies with a listed key.
 Refused: a field holding a line break (the payload is newline-joined), an unsigned approval, an unknown key, a key whose ID does not match its map entry, a forged `approved-by` or `approved-at`, and an approval of another record that reuses the ID.
@@ -116,7 +116,7 @@ see docs/LAB.md for the run on a real cluster.
 
 Design: [ADR-0003](adr/0003-recommendation-crd-and-opt-in-applier.md). Enable with the chart value `operator.recommendationApplier.enabled=true` (flag `--enable-recommendation-applier`).
 
-Flow: `rightsize plan --publish` creates a `WorkloadRecommendation` in the workload's namespace (changes nothing) -> a person with the `kubecost-rightsize-approve` role runs
+Flow: `rightsize plan --publish` creates a `WorkloadRecommendation` in the workload's namespace (changes nothing) -> a person with the `tareline-rightsize-approve` role runs
 `rightsize approve --cr --recommendation rec.json` (writes `status.approval` through the status subresource, identity from the API server) -> the operator evaluates the **same policy** as the CLI.
 `rightsize approve --cr` refuses when the published `spec.record` is not byte-for-byte the record file the approver reviewed (same ID, other numbers), and publishing again is a no-op only for the same record.
 Phases: `Pending` (no approval), `Denied` (reasons in `status.reasons`), `DryRun` (approved and allowed, but the operator is in observe-only), `Applying`, `Verified`, `RolledBack`, `Failed`.
@@ -138,7 +138,7 @@ terminal phases are not revisited (a new decision needs a new recommendation). V
 
 With `operator.recommendationApplier.enforceSeparationOfDuties=true` (the default when the applier is on; Kubernetes 1.30+) the chart installs three `ValidatingAdmissionPolicy` objects (CEL, `failurePolicy: Fail`, no webhook, no certificates):
 
-1. **Creating** a `WorkloadRecommendation` requires the annotation `autoscaling.kubecost.io/published-by` to equal the authenticated user. The stamp cannot be forged (`rightsize publish` / `plan --publish` set it from the identity the API server reports).
+1. **Creating** a `WorkloadRecommendation` requires the annotation `autoscaling.tareline.dev/published-by` to equal the authenticated user. The stamp cannot be forged (`rightsize publish` / `plan --publish` set it from the identity the API server reports).
 2. **Writing `status.approval`** requires `approval.by` to equal the authenticated user, the approval to be for this exact recommendation, and the approver to be **different from the publisher**. A recommendation with no known publisher cannot be approved.
 3. `published-by` **cannot be changed or removed** afterwards, not even by a cluster admin.
 
@@ -151,8 +151,8 @@ A key `policy.<namespace>.yaml` in the policy ConfigMap **replaces** the global 
 
 ### Observability of the applier
 
-Metrics (all labels are closed sets; no namespaces, names or IDs): `kubecost_recommendation_phase_transitions_total{phase}`, `kubecost_recommendation_estimated_savings_usd_total{outcome="kept|rolled_back"}` (an ESTIMATE, never a bill),
-`kubecost_recommendation_apply_duration_seconds`. Alerts (with `prometheusRule.enabled`): `KubeCostRecommendationRolledBack`, `KubeCostRecommendationFailed`. Seen on a real cluster: the DryRun counter matched 60 objects; operator memory about 50 MiB with those 60 objects.
+Metrics (all labels are closed sets; no namespaces, names or IDs): `tareline_recommendation_phase_transitions_total{phase}`, `tareline_recommendation_estimated_savings_usd_total{outcome="kept|rolled_back"}` (an ESTIMATE, never a bill),
+`tareline_recommendation_apply_duration_seconds`. Alerts (with `prometheusRule.enabled`): `TarelineRecommendationRolledBack`, `TarelineRecommendationFailed`. Seen on a real cluster: the DryRun counter matched 60 objects; operator memory about 50 MiB with those 60 objects.
 
 ### Outages while a change is observed
 

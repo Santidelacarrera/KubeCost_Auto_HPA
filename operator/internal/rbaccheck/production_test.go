@@ -10,7 +10,7 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-const productionValues = "../../../deploy/helm/kubecost-auto-hpa/values-production.yaml"
+const productionValues = "../../../deploy/helm/tareline/values-production.yaml"
 
 func deployedPod(t *testing.T, manifest, component string) corev1.PodSpec {
 	t.Helper()
@@ -39,7 +39,7 @@ func TestProductionEngineRequiresStrictAuthTenantAndRedis(t *testing.T) {
 	manifest := render(t, "-f", productionValues)
 	engine := deployedPod(t, manifest, "engine")
 	env := podEnvironment(engine)
-	for key, want := range map[string]string{"KUBECOST_ENV": "production", "RATE_LIMIT_REQUIRE_REDIS": "true", "ENGINE_TOKEN_TENANT_ID": "default-tenant"} {
+	for key, want := range map[string]string{"TARELINE_ENV": "production", "RATE_LIMIT_REQUIRE_REDIS": "true", "ENGINE_TOKEN_TENANT_ID": "default-tenant"} {
 		if env[key].Value != want {
 			t.Errorf("%s must be %q", key, want)
 		}
@@ -61,7 +61,7 @@ func TestProductionEngineRequiresStrictAuthTenantAndRedis(t *testing.T) {
 		{"redis.persistence.appendFsync=everysec", "persistent AOF"},
 	} {
 		t.Run(test.value, func(t *testing.T) {
-			out, err := exec.Command("helm", "template", "r", "../../../deploy/helm/kubecost-auto-hpa", "-f", productionValues, "--set", test.value).CombinedOutput()
+			out, err := exec.Command("helm", "template", "r", "../../../deploy/helm/tareline", "-f", productionValues, "--set", test.value).CombinedOutput()
 			if err == nil || !strings.Contains(string(out), test.reason) {
 				t.Fatalf("unsafe production configuration accepted or wrong failure: %v\n%s", err, out)
 			}
@@ -72,7 +72,7 @@ func TestProductionEngineRequiresStrictAuthTenantAndRedis(t *testing.T) {
 func TestProductionRedisDurabilityAndSingleWriterVolume(t *testing.T) {
 	manifest := render(t, "-f", productionValues)
 	pod := deployedPod(t, manifest, "redis")
-	if !strings.HasPrefix(pod.Containers[0].Image, "ghcr.io/santidelacarrera/kubecost-auto-hpa-redis:") {
+	if !strings.HasPrefix(pod.Containers[0].Image, "ghcr.io/santidelacarrera/tareline-redis:") {
 		t.Fatal("production must select the release's patched Redis image")
 	}
 	args := strings.Join(pod.Containers[0].Args, " ")

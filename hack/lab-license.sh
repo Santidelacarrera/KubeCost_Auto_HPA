@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Licence enforcement on a REAL cluster (the disposable minikube lab): the operator image built from this checkout, installed
 # with the chart, configured to WRITE (observe-only off, applier on) and started with --enforce-license under four licences.
-# What it shows: what the running operator decided, read from its own log and its kubecost_license_info metric.
+# What it shows: what the running operator decided, read from its own log and its tareline_license_info metric.
 #   bash hack/lab-up.sh && bash hack/lab-license.sh
 set -u
 CTX="${CTX:-kubecost-lab}"; PROFILE="${PROFILE:-kubecost-lab}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; LAB="$HERE/.lab/license"; rm -rf "$LAB"; mkdir -p "$LAB"
-REL=lic; NS=kubecost-license-lab; MP="${METRICS_PORT:-18080}"
+REL=lic; NS=tareline-license-lab; MP="${METRICS_PORT:-18080}"
 PASS=0; FAILN=0
 ok()  { echo "PASS  $*"; PASS=$((PASS+1)); }
 bad() { echo "FAIL  $*"; FAILN=$((FAILN+1)); }
@@ -16,9 +16,9 @@ $K get ns >/dev/null 2>&1 || { echo "cluster not reachable"; exit 2; }
 (cd "$HERE/operator" && go build -o "$RS" ./cmd/rightsize) || exit 2
 
 echo "== images"
-docker build -q -t kubecost-auto-hpa-operator:lic --build-arg VERSION=lic --build-arg COMMIT="$(git -C "$HERE" rev-parse HEAD)" "$HERE/operator" >/dev/null || exit 2
-docker build -q -t kubecost-auto-hpa-engine:lic "$HERE/engine" >/dev/null || exit 2
-minikube -p "$PROFILE" image load kubecost-auto-hpa-operator:lic kubecost-auto-hpa-engine:lic || exit 2
+docker build -q -t tareline-operator:lic --build-arg VERSION=lic --build-arg COMMIT="$(git -C "$HERE" rev-parse HEAD)" "$HERE/operator" >/dev/null || exit 2
+docker build -q -t tareline-engine:lic "$HERE/engine" >/dev/null || exit 2
+minikube -p "$PROFILE" image load tareline-operator:lic tareline-engine:lic || exit 2
 
 echo "== vendor key and licences"
 "$RS" keygen --out "$LAB/vendor" >/dev/null || exit 2
@@ -32,7 +32,7 @@ echo "== vendor key and licences"
 $K create ns "$NS" >/dev/null 2>&1
 cat > "$LAB/values.yaml" <<EOF
 operator:
-  image: {repository: kubecost-auto-hpa-operator, tag: lic, pullPolicy: Never}
+  image: {repository: tareline-operator, tag: lic, pullPolicy: Never}
   replicas: 1
   leaderElect: false
   podDisruptionBudget: {enabled: false}
@@ -48,35 +48,35 @@ operator:
     - --license-public-key-file=/license/license.pub
     - --enforce-license
   extraVolumes:
-    - {name: license, secret: {secretName: kubecost-license, optional: true}}
+    - {name: license, secret: {secretName: tareline-license, optional: true}}
   extraVolumeMounts:
     - {name: license, mountPath: /license, readOnly: true}
 engine:
-  image: {repository: kubecost-auto-hpa-engine, tag: lic, pullPolicy: Never}
+  image: {repository: tareline-engine, tag: lic, pullPolicy: Never}
   replicas: 1
   podDisruptionBudget: {enabled: false}
 prometheus: {url: "http://prom-prometheus-server.monitoring:80"}
 kubecost: {url: ""}
 EOF
-OP="deploy/$REL-kubecost-auto-hpa-operator"
+OP="deploy/$REL-tareline-operator"
 
 # scenario NAME LICENSE_FILE(or "") -> restarts the operator with that licence and leaves its log in $LAB/NAME.log, its metric line in $LAB/NAME.metric
 scenario() {
   local name="$1" file="$2"
-  $K -n "$NS" delete secret kubecost-license >/dev/null 2>&1
+  $K -n "$NS" delete secret tareline-license >/dev/null 2>&1
   if [ -n "$file" ]; then
-    $K -n "$NS" create secret generic kubecost-license --from-file=license.json="$file" --from-file=license.pub="$LAB/vendor.pub" >/dev/null || return 1
+    $K -n "$NS" create secret generic tareline-license --from-file=license.json="$file" --from-file=license.pub="$LAB/vendor.pub" >/dev/null || return 1
   fi
   if $H status "$REL" -n "$NS" >/dev/null 2>&1; then
     $K -n "$NS" rollout restart "$OP" >/dev/null
   else
-    $H install "$REL" "$HERE/deploy/helm/kubecost-auto-hpa" -n "$NS" -f "$LAB/values.yaml" --wait --timeout 5m >/dev/null 2>"$LAB/helm.err" || { cat "$LAB/helm.err"; return 1; }
+    $H install "$REL" "$HERE/deploy/helm/tareline" -n "$NS" -f "$LAB/values.yaml" --wait --timeout 5m >/dev/null 2>"$LAB/helm.err" || { cat "$LAB/helm.err"; return 1; }
   fi
   $K -n "$NS" rollout status "$OP" --timeout=240s >/dev/null || return 1
   sleep 8
   $K -n "$NS" logs "$OP" --tail=200 > "$LAB/$name.log" 2>&1
   ($K -n "$NS" port-forward "$OP" "$MP:8080" >/dev/null 2>&1 &) ; sleep 5
-  curl -s -m 5 "http://localhost:$MP/metrics" | grep '^kubecost_license_info' > "$LAB/$name.metric"
+  curl -s -m 5 "http://localhost:$MP/metrics" | grep '^tareline_license_info' > "$LAB/$name.metric"
   # stop the forward (Git Bash: no pkill)
   powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='kubectl.exe'\" | Where-Object { \$_.CommandLine -like '*port-forward*$MP:8080*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force }" >/dev/null 2>&1
   echo "   $name: $(cat "$LAB/$name.metric")"

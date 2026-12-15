@@ -1,4 +1,4 @@
-"""GKE Helm chart validation automation for KubeCost Auto-HPA.
+"""GKE Helm chart validation automation for Tareline.
 
 Automates: chart install, upgrade, rollback, values override, and validation on GKE.
 """
@@ -24,9 +24,9 @@ class GKEValidationConfig:
     cluster_name: str
     region: str
     zone: Optional[str] = None
-    chart_path: str = "deploy/helm/kubecost-auto-hpa"
-    release_name: str = "kubecost-auto-hpa"
-    namespace: str = "kubecost-auto-hpa"
+    chart_path: str = "deploy/helm/tareline"
+    release_name: str = "tareline"
+    namespace: str = "tareline"
     values_files: List[str] = field(default_factory=lambda: ["gke/values-gke.yaml"])
     chart_version: str = "latest"
     cleanup_on_exit: bool = True
@@ -221,8 +221,8 @@ class GKEChartValidator:
         print("-" * 40)
 
         for component, label in [
-            ("operator", "app.kubernetes.io/name=kubecost-auto-hpa-operator"),
-            ("engine", "app.kubernetes.io/name=kubecost-auto-hpa-engine"),
+            ("operator", "app.kubernetes.io/name=tareline-operator"),
+            ("engine", "app.kubernetes.io/name=tareline-engine"),
             ("redis", "app.kubernetes.io/name=redis"),
         ]:
             print(f"Waiting for {component}...")
@@ -240,7 +240,7 @@ class GKEChartValidator:
         try:
             subprocess.run(
                 ["kubectl", "port-forward", "-n", self.config.namespace,
-                 "svc/kubecost-auto-hpa-engine", "8000:8000"],
+                 "svc/tareline-engine", "8000:8000"],
                 capture_output=True, text=True, timeout=10
             )
         except subprocess.TimeoutExpired:
@@ -282,7 +282,7 @@ class GKEChartValidator:
             print("Upgrade successful")
             subprocess.run(
                 ["kubectl", "wait", "--for=condition=Ready", "pod",
-                 "-l", "app.kubernetes.io/name=kubecost-auto-hpa-operator",
+                 "-l", "app.kubernetes.io/name=tareline-operator",
                  "-n", self.config.namespace, "--timeout=300s"],
                 check=True, capture_output=True
             )
@@ -310,7 +310,7 @@ class GKEChartValidator:
             print("Rollback successful")
             subprocess.run(
                 ["kubectl", "wait", "--for=condition=Ready", "pod",
-                 "-l", "app.kubernetes.io/name=kubecost-auto-hpa-operator",
+                 "-l", "app.kubernetes.io/name=tareline-operator",
                  "-n", self.config.namespace, "--timeout=300s"],
                 check=True, capture_output=True
             )
@@ -363,7 +363,7 @@ class GKEChartValidator:
         try:
             subprocess.run(
                 ["kubectl", "port-forward", "-n", self.config.namespace,
-                 "svc/kubecost-auto-hpa-engine", "8000:8000"],
+                 "svc/tareline-engine", "8000:8000"],
                 capture_output=True, text=True, timeout=10
             )
         except subprocess.TimeoutExpired:
@@ -425,9 +425,9 @@ def main():
     parser.add_argument("--cluster-name", required=True)
     parser.add_argument("--region", required=True)
     parser.add_argument("--zone", help="Zone for zonal cluster")
-    parser.add_argument("--chart-path", default="deploy/helm/kubecost-auto-hpa")
-    parser.add_argument("--release", default="kubecost-auto-hpa")
-    parser.add_argument("--namespace", default="kubecost-auto-hpa")
+    parser.add_argument("--chart-path", default="deploy/helm/tareline")
+    parser.add_argument("--release", default="tareline")
+    parser.add_argument("--namespace", default="tareline")
     parser.add_argument("--values", action="append", help="Values file")
     parser.add_argument("--chart-version", default="latest")
     parser.add_argument("--no-cleanup", action="store_true")

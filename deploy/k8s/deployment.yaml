@@ -1,32 +1,32 @@
-# Deployment for kubecost-auto-hpa engine
+# Deployment for tareline engine
 # Runs in observe-only mode by default (dry-run safety)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kubecost-auto-hpa-engine
+  name: tareline-engine
   namespace: kubecost-system
   labels:
-    app.kubernetes.io/name: kubecost-auto-hpa
+    app.kubernetes.io/name: tareline
     app.kubernetes.io/component: engine
     app.kubernetes.io/instance: default
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: kubecost-auto-hpa
+      app.kubernetes.io/name: tareline
       app.kubernetes.io/component: engine
       app.kubernetes.io/instance: default
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: kubecost-auto-hpa
+        app.kubernetes.io/name: tareline
         app.kubernetes.io/component: engine
         app.kubernetes.io/instance: default
     spec:
-      serviceAccountName: kubecost-auto-hpa-engine
+      serviceAccountName: tareline-engine
       containers:
       - name: engine
-        image: ghcr.io/santidelacarrera/kubecost-auto-hpa-engine:latest
+        image: ghcr.io/santidelacarrera/tareline-engine:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8000
@@ -34,7 +34,7 @@ spec:
           protocol: TCP
         envFrom:
         - configMapRef:
-            name: kubecost-auto-hpa-config
+            name: tareline-config
         env:
         # API endpoints (can be overridden via secrets/configmap)
         - name: KUBECOST_URL

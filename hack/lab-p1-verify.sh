@@ -8,7 +8,7 @@
 set -u
 CTX="${CTX:-kubecost-lab}"; PROM="${PROM:-http://localhost:9090}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; LAB="$HERE/.lab/p1-verify"; rm -rf "$LAB"; mkdir -p "$LAB"
-K="kubectl --context $CTX"; H="helm --kube-context $CTX"; REL=applier; NS=kubecost-auto-hpa-system
+K="kubectl --context $CTX"; H="helm --kube-context $CTX"; REL=applier; NS=tareline-system
 [ "$CTX" = "kubecost-lab" ] || [ "${ALLOW_CTX:-}" = "1" ] || { echo "refusing context '$CTX'"; exit 2; }
 curl -fs "$PROM/-/ready" >/dev/null || { echo "Prometheus not reachable"; exit 2; }
 PASS=0; FAILN=0
@@ -35,26 +35,26 @@ KID="$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['keyID'])"
 PUB="$(python -c "import base64,sys; t=open(sys.argv[1]).read(); b=''.join(l for l in t.splitlines() if '-----' not in l); print(base64.b64encode(base64.b64decode(b)[-32:]).decode())" "$LAB/approver.pub")"
 $K create ns lab >/dev/null 2>&1
 python "$HERE/hack/lab/make-copies.py" sig1 sig2 aud1 | $K apply -f - >/dev/null
-docker build -q -t kubecost-auto-hpa-operator:lab --build-arg VERSION=lab "$HERE/operator" >/dev/null || exit 2
-docker build -q -t kubecost-auto-hpa-engine:lab "$HERE/engine" >/dev/null || exit 2
-minikube -p kubecost-lab image load kubecost-auto-hpa-operator:lab kubecost-auto-hpa-engine:lab || exit 2
+docker build -q -t tareline-operator:lab --build-arg VERSION=lab "$HERE/operator" >/dev/null || exit 2
+docker build -q -t tareline-engine:lab "$HERE/engine" >/dev/null || exit 2
+minikube -p kubecost-lab image load tareline-operator:lab tareline-engine:lab || exit 2
 POLICY=$'allowNamespaces: [lab]\nmaxChangeFraction: 0.6\nmaxChanges: 9\nper: 1h\nminConfidence: Medium\nrequireSignedApproval: true\napproverKeys:\n  '"$KID: $PUB"$'\n'
 printf '%s' "$POLICY" > "$LAB/policy.yaml"
-$H upgrade --install "$REL" "$HERE/deploy/helm/kubecost-auto-hpa" -n "$NS" --create-namespace \
-  --set operator.image.repository=kubecost-auto-hpa-operator --set operator.image.tag=lab --set operator.image.pullPolicy=Never \
-  --set engine.image.repository=kubecost-auto-hpa-engine --set engine.image.tag=lab --set engine.image.pullPolicy=Never \
+$H upgrade --install "$REL" "$HERE/deploy/helm/tareline" -n "$NS" --create-namespace \
+  --set operator.image.repository=tareline-operator --set operator.image.tag=lab --set operator.image.pullPolicy=Never \
+  --set engine.image.repository=tareline-engine --set engine.image.tag=lab --set engine.image.pullPolicy=Never \
   --set operator.replicas=1 --set engine.replicas=1 --set operator.leaderElect=false \
   --set operator.podDisruptionBudget.enabled=false --set engine.podDisruptionBudget.enabled=false \
   --set prometheus.url=http://prom-prometheus-server.monitoring:80 --set kubecost.url= \
   --set operator.recommendationApplier.enabled=true --set "operator.recommendationApplier.namespaces={lab}" \
   --set operator.recommendationApplier.maxObserve=90s --set-string "operator.recommendationApplier.policy=$POLICY" \
   --set operator.observeOnly=false --wait --timeout 5m > "$LAB/helm.out" 2>&1 || { cat "$LAB/helm.out"; exit 2; }
-OP="deploy/$REL-kubecost-auto-hpa-operator"
+OP="deploy/$REL-tareline-operator"
 check "the operator runs the applier" "$K -n $NS logs $OP --tail=80 2>&1 | grep -q 'recommendation applier enabled'"
 $K apply -f "$HERE/deploy/rbac/rightsize.yaml" >/dev/null
 $K -n lab create sa rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K create clusterrolebinding rs-appr-read --clusterrole=kubecost-rightsize-read --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K -n lab create rolebinding rs-appr --clusterrole=kubecost-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K create clusterrolebinding rs-appr-read --clusterrole=tareline-rightsize-read --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K -n lab create rolebinding rs-appr --clusterrole=tareline-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
 for w in sig1 sig2 aud1; do $K -n lab rollout status deploy/$w --timeout=3m >/dev/null; done
 echo "waiting for history (14 min window, 8 min minimum)"; sleep 540
 

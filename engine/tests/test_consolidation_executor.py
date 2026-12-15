@@ -6,8 +6,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from kubecost_engine.binpacking import NodeBinPacker, NodeState, PodPlacement
-from kubecost_engine.consolidation_executor import (
+from tareline_engine.binpacking import NodeBinPacker, NodeState, PodPlacement
+from tareline_engine.consolidation_executor import (
     ConsolidationExecutor,
     ConsolidationPlan,
     ConsolidationResult,

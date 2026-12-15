@@ -24,8 +24,8 @@ spec:
           requests: {cpu: 100m, memory: 16Mi}
           limits: {cpu: 200m, memory: 32Mi}
 ---
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostAutoscaler
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostAutoscaler
 metadata:
   name: load
   namespace: kca

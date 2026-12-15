@@ -25,11 +25,11 @@ commercial support contract: none is offered yet ([COMMERCIAL.md](COMMERCIAL.md)
 What to attach to a bug:
 
 ```bash
-kubectl -n kubecost-auto-hpa-system logs deploy/kubecost-auto-hpa-operator --tail=500
+kubectl -n tareline-system logs deploy/tareline-operator --tail=500
 ```
 
 ```bash
-kubectl get kubecostautoscaler,kubecosthpa,wrec -A -o yaml
+kubectl get costautoscaler,costhpa,wrec -A -o yaml
 ```
 
 and the `rightsize` JSON output or audit lines of the operation. Review them first: they contain names from your cluster.
@@ -69,8 +69,8 @@ each is listed in the engineering report with its test.
 | Operator pod crash-loops | `kubectl logs --previous`. Most common cause: CRDs older than the operator; apply `crds/` ([TROUBLESHOOTING.md](TROUBLESHOOTING.md)) |
 | Operator killed during an apply | Nothing is lost: on restart it resumes from the object's status. A CLI apply that was killed: run `rightsize rollback` |
 | API server unavailable | The operator holds; observation time is not counted during the outage (verified for about 40 s on a lab cluster, one operator replica) |
-| Cost source down or stale | `KubeCostAutoscaler` freezes replicas (safety scale-up only if authorised); no action needed |
-| Prometheus down | The recommender abstains; `KubeCostHPA` uses the last reading for up to 15 minutes, then does nothing |
+| Cost source down or stale | `CostAutoscaler` freezes replicas (safety scale-up only if authorised); no action needed |
+| Prometheus down | The recommender abstains; `CostHPA` uses the last reading for up to 15 minutes, then does nothing |
 | Redis lost | Caches rebuild; nothing durable is stored there |
 | Cluster lost | Reinstall the chart, re-apply your custom resources and policy from Git. Shipped audit events are in your collector |
 | Bad release | `helm rollback` ([UPGRADE.md](UPGRADE.md)) |

@@ -93,7 +93,7 @@ the rejected payload and does not wait for the normal idle socket timeout.
 The static console only serves recognized asset extensions within its resolved
 web directory and never serves hidden path components.
 
-`deploy/helm/kubecost-auto-hpa/values.yaml` documents every value; `values.schema.json` rejects unknown keys.
+`deploy/helm/tareline/values.yaml` documents every value; `values.schema.json` rejects unknown keys.
 
 | Value | Default | Notes |
 |---|---|---|
@@ -103,12 +103,12 @@ web directory and never serves hidden path components.
 | `operator.recommendationApplier.enforceSeparationOfDuties` | `true` | Admission policies: the approver is the authenticated user and is not the publisher |
 | `operator.recommendationApplier.auditURL` | empty | Ship audit events to an append-only collector over https |
 | `operator.enableSpotDrain` | `false` | Opt-in; has no effect while `observeOnly` is true. Only when true does the ClusterRole grant `nodes` patch and `pods/eviction` |
-| `operator.enableCostAutoscaler` | `true` | The `KubeCostAutoscaler` controller |
+| `operator.enableCostAutoscaler` | `true` | The `CostAutoscaler` controller |
 | `operator.cpuPricePerCoreHour`, `operator.memPricePerGiBHour` | `0.031`, `0.004` | Fallback unit prices for estimates. Set your own: they are inputs, never looked up |
 | `prometheus.url` | `http://prometheus-server.monitoring:80` | Required |
 | `kubecost.url` | a Kubecost service address | Point it at OpenCost, or empty to disable budgets |
 | `redis.enabled` | `true` | Bundled cache, or `redis.external.addr` |
-| `redis.image` | `redis:7.4-alpine` for development | Production sets empty to select `ghcr.io/santidelacarrera/kubecost-auto-hpa-redis:<Chart.AppVersion>`, built from `deploy/redis` with OS security updates; override with a verified image before the release is published |
+| `redis.image` | `redis:7.4-alpine` for development | Production sets empty to select `ghcr.io/santidelacarrera/tareline-redis:<Chart.AppVersion>`, built from `deploy/redis` with OS security updates; override with a verified image before the release is published |
 | `redis.maxmemoryPolicy` | `allkeys-lru` | Production bundled Redis requires `noeviction` to retain quota counters under memory pressure |
 | `redis.persistence.*` | disabled, `1Gi`, default storage class, `appendFsync=always` | Production requires retained PVC and AOF with fsync on every write; enabling it does not migrate existing ephemeral counters |
 | `redis.resources` | requests 10m/32Mi, memory limit 128Mi | Production requests 25m/192Mi and limits memory to 512Mi; keep headroom above Redis maxmemory |
@@ -123,22 +123,22 @@ web directory and never serves hidden path components.
 
 ## Operator flags
 
-`kubecost-auto-hpa-operator --help` prints all of them. The ones that change behaviour:
+`tareline-operator --help` prints all of them. The ones that change behaviour:
 
 | Flag | Default | Notes |
 |---|---|---|
-| `--observe-only` | `false` in the binary, **`true` in the chart and the Kustomize base** | Global dry-run: `KubeCostAutoscaler`, `KubeCostHPA`, the applier and the admission webhook write nothing, and the Spot drain is not started |
+| `--observe-only` | `false` in the binary, **`true` in the chart and the Kustomize base** | Global dry-run: `CostAutoscaler`, `CostHPA`, the applier and the admission webhook write nothing, and the Spot drain is not started |
 | `--enable-recommendation-applier` | `false` | Needs `--applier-policy-configmap` (`namespace/name`) |
 | `--applier-policy-configmap` | empty | The applier's policy ConfigMap; without it the operator refuses to start the applier |
 | `--applier-max-observe` | `15m` | Upper bound of the observation window after a change |
 | `--enable-spot-drain` | `false` | Cordon and drain interrupted Spot nodes through the Eviction API. Forced off by `--observe-only` and, under `--enforce-license`, below the enterprise tier. Nodes are never deleted. Chart `operator.enableSpotDrain`; Kustomize component `operator/config/components/spot-drain`, which also grants the two permissions it needs ([RBAC.md](RBAC.md)) |
 | `--drain-timeout` | `2m` | How long one Spot drain may wait for evictions blocked by PodDisruptionBudgets |
-| `--enable-cost-autoscaler` | `true` | The `KubeCostAutoscaler` controller. Not registered without `--kubecost-url` |
+| `--enable-cost-autoscaler` | `true` | The `CostAutoscaler` controller. Not registered without `--kubecost-url` |
 | `--kubecost-max-attempts` | `3` | Attempts per cost request (exponential backoff with jitter) |
-| `--cpu-price-per-core-hour`, `--mem-price-per-gib-hour` | `0.031`, `0.004` | Fallback unit prices for `KubeCostHPA` estimates |
+| `--cpu-price-per-core-hour`, `--mem-price-per-gib-hour` | `0.031`, `0.004` | Fallback unit prices for `CostHPA` estimates |
 | `--license-file`, `--license-public-key-file` | empty | Signed licence, verified offline ([LICENSE_KEYS.md](LICENSE_KEYS.md)) |
 | `--enforce-license` | `false` | Apply the licence tier to the operating mode. Off: the licence is only reported |
-| `--prometheus-url`, `--kubecost-url`, `--engine-url`, `--redis-addr` | `http://prometheus:9090`, empty, `http://engine:8000`, empty | Backends (also `PROMETHEUS_URL`, `KUBECOST_URL`, `ENGINE_URL`, `REDIS_ADDR`). Empty `--kubecost-url` disables budgets and the `KubeCostAutoscaler` controller; empty `--redis-addr` uses an in-memory store |
+| `--prometheus-url`, `--kubecost-url`, `--engine-url`, `--redis-addr` | `http://prometheus:9090`, empty, `http://engine:8000`, empty | Backends (also `PROMETHEUS_URL`, `KUBECOST_URL`, `ENGINE_URL`, `REDIS_ADDR`). Empty `--kubecost-url` disables budgets and the `CostAutoscaler` controller; empty `--redis-addr` uses an in-memory store |
 | `--redis-password`, `--redis-db`, `--redis-tls`, `--redis-ca-file`, `--redis-client-cert`, `--redis-client-key` | `$REDIS_PASSWORD`, `0`, `false`, empty | Redis authentication and TLS |
 | `--<backend>-ca-file`, `--<backend>-client-cert`, `--<backend>-client-key`, `--<backend>-bearer-token-file` | empty | TLS, mTLS and tokens per backend (`prometheus`, `kubecost`, `engine`) |
 | `--audit-url`, `--audit-token-file`, `--audit-ca-file` | empty | Audit shipping (https only) |
@@ -154,6 +154,6 @@ Defaults: 24 h minimum window, 200 samples, CPU p95 + 15%, memory p99 + 20%, at 
 
 ## Per-resource settings
 
-`KubeCostAutoscaler` and `KubeCostHPA` carry their own `dryRun`, bounds, stabilisation windows, failure policy and budget:
+`CostAutoscaler` and `CostHPA` carry their own `dryRun`, bounds, stabilisation windows, failure policy and budget:
 [CRD.md](CRD.md). A resource's `dryRun: true` holds even when the operator is not in observe-only. The annotation
-`autoscaling.kubecost.io/pause=true` stops one autoscaler immediately.
+`autoscaling.tareline.dev/pause=true` stops one autoscaler immediately.

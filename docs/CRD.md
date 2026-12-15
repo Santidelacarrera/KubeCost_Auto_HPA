@@ -1,20 +1,20 @@
 # Custom resources
 
-API group `autoscaling.kubecost.io`, version `v1alpha1`, all namespaced. The schemas with every field, default and validation
-rule are the generated files in `deploy/helm/kubecost-auto-hpa/crds/` (identical to `operator/config/crd/bases/`).
+API group `autoscaling.tareline.dev`, version `v1alpha1`, all namespaced. The schemas with every field, default and validation
+rule are the generated files in `deploy/helm/tareline/crds/` (identical to `operator/config/crd/bases/`).
 `kubectl explain <kind>.spec` prints them from a cluster.
 
 | Kind | Short name | Purpose | Status |
 |---|---|---|---|
-| `KubeCostAutoscaler` | — | Cost-aware replica scaling of one Deployment | Available in `dryRun`; writing pending validation on production traffic |
-| `KubeCostHPA` | — | SLO- and cost-driven in-place resize of CPU and memory; optional replicas, predictive pre-warming, OOM protection | Experimental |
+| `CostAutoscaler` | — | Cost-aware replica scaling of one Deployment | Available in `dryRun`; writing pending validation on production traffic |
+| `CostHPA` | — | SLO- and cost-driven in-place resize of CPU and memory; optional replicas, predictive pre-warming, OOM protection | Experimental |
 | `WorkloadRecommendation` | `wrec` | A published rightsizing recommendation, its approval and its outcome | Available for a pilot (applier off by default) |
 
-## KubeCostAutoscaler
+## CostAutoscaler
 
 ```yaml
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostAutoscaler
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostAutoscaler
 metadata: {name: payments, namespace: production}
 spec:
   targetRef: {apiVersion: apps/v1, kind: Deployment, name: payments-api}   # same namespace, immutable
@@ -26,25 +26,25 @@ spec:
   failurePolicy: {mode: Freeze, maxMetricAge: 5m}
 ```
 
-* One writer per target: with a native HPA, another autoscaler or a `KubeCostHPA` with replicas on the same Deployment, it
+* One writer per target: with a native HPA, another autoscaler or a `CostHPA` with replicas on the same Deployment, it
   writes nothing and reports `ScalingActive=False/Conflict`.
 * Demand decides. Cost only bounds the decision: a lower cost never removes capacity by itself, and an exceeded budget never
   leaves an overloaded workload under-scaled.
 * Invalid or stale cost or demand data freezes scaling (`failurePolicy`).
 * Conditions: `Ready`, `MetricsAvailable`, `Degraded`, `ScalingActive`.
-* `autoscaling.kubecost.io/pause=true` stops all writes of that autoscaler immediately: adding or removing the annotation
+* `autoscaling.tareline.dev/pause=true` stops all writes of that autoscaler immediately: adding or removing the annotation
   triggers a reconcile.
 
 `spec.predictive`, `spec.oomProtection` and `spec.nodeBinPacking` were **removed from this kind in v0.2.0**: no code ever read
-them. Predictive pre-warming and OOM protection exist on `KubeCostHPA`. A manifest that still sets them is rejected by
+them. Predictive pre-warming and OOM protection exist on `CostHPA`. A manifest that still sets them is rejected by
 `kubectl apply` with strict validation; delete the three blocks. Full reference:
-[KUBECOST_AUTOSCALER.md](KUBECOST_AUTOSCALER.md).
+[COST_AUTOSCALER.md](COST_AUTOSCALER.md).
 
-## KubeCostHPA
+## CostHPA
 
 ```yaml
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostHPA
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostHPA
 metadata: {name: checkout, namespace: shop}
 spec:
   targetRef: {name: checkout}
@@ -64,7 +64,7 @@ spec:
   container's `resizePolicy` is `RestartContainer` (event `ResizeRefused`).
 * Never lowers CPU below `usage / 0.7` or outside `cpu.min`/`cpu.max`. Memory grows fast and shrinks slowly.
 * A frozen budget blocks growth only. Memory still grows under a frozen budget: an OOM kill costs more than the spend.
-* `replicas` follows the single-writer rule: with a native HPA (KEDA's included) or a `KubeCostAutoscaler` on the same
+* `replicas` follows the single-writer rule: with a native HPA (KEDA's included) or a `CostAutoscaler` on the same
   Deployment, horizontal scaling is off (`ReplicaOwnership=False/Conflict`) and only vertical resizing runs.
 * `predictive` can only add replicas when `replicas` is set and this resource owns them, and never above `replicas.max`.
   Otherwise the forecast is reported and nothing is written (`PredictivePrewarming=False/ReplicasNotOwned`).

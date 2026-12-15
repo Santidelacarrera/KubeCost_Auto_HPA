@@ -156,7 +156,7 @@ func main() {
 	}
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
 	endpoint := fs.String("s3-endpoint", "", "S3 endpoint host:port (required).")
-	bucket := fs.String("bucket", "kubecost-audit", "bucket with Object Lock.")
+	bucket := fs.String("bucket", "tareline-audit", "bucket with Object Lock.")
 	insecureS3 := fs.Bool("s3-plain-http", false, "talk to the S3 endpoint over plain HTTP (a lab MinIO only).")
 	listen := fs.String("listen", ":8443", "serve: listen address.")
 	cert := fs.String("tls-cert", "", "serve: TLS certificate (PEM).")

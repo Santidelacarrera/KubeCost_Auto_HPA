@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from kubecost_engine import alerts, bootstrap, finops, optimization, server
-from kubecost_engine.auth_billing import MultiTenantAuthManager, verify_stripe_webhook_signature
-from kubecost_engine.enterprise import EnterpriseService
-from kubecost_engine.persistence import SQLiteSaaSStore
-from kubecost_engine.saas import SaaSControlPlane
-from kubecost_engine.security import DistributedRateLimiter, InputValidationError, parse_body_float
+from tareline_engine import alerts, bootstrap, finops, optimization, server
+from tareline_engine.auth_billing import MultiTenantAuthManager, verify_stripe_webhook_signature
+from tareline_engine.enterprise import EnterpriseService
+from tareline_engine.persistence import SQLiteSaaSStore
+from tareline_engine.saas import SaaSControlPlane
+from tareline_engine.security import DistributedRateLimiter, InputValidationError, parse_body_float
 
 ADMIN = "audit-admin"
 SERVICE = "audit-service"
@@ -106,7 +106,7 @@ def test_sample_answers_are_labelled_on_post_too(api, path, raw):
     call, _ = api
     status, body, headers = call("POST", path, raw)
     assert status == 200, body
-    assert headers["X-KubeCost-Data-Source"] == "sample"
+    assert headers["X-Tareline-Data-Source"] == "sample"
     assert body["data_source"] == server.SAMPLE_DATA_NOTICE
 
 
@@ -115,10 +115,10 @@ def test_routes_that_declare_their_own_source_are_not_relabelled(api):
     cp.register_agent({"client_id": "t", "cluster_id": "lab"})
     status, body, headers = call("GET", "/v1/ui/cast-dashboard?client_id=t&cluster_id=lab")
     assert status == 200, body
-    assert body["data_source"] == headers["X-KubeCost-Data-Source"] == "ingested_telemetry"
+    assert body["data_source"] == headers["X-Tareline-Data-Source"] == "ingested_telemetry"
     status, body, headers = call("GET", "/v1/cluster/topology?client_id=t&cluster_id=lab")
     assert status == 200, body
-    assert body["data_source"] == headers["X-KubeCost-Data-Source"] == "not_collected"
+    assert body["data_source"] == headers["X-Tareline-Data-Source"] == "not_collected"
     assert body["nodes"] == []
 
 
@@ -129,7 +129,7 @@ def _server_route_literals():
 
 
 def test_every_dispatched_route_is_in_the_openapi_document():
-    from kubecost_engine.openapi import specification
+    from tareline_engine.openapi import specification
 
     documented = set(specification()["paths"])
     missing = sorted(_server_route_literals() - documented)
@@ -137,7 +137,7 @@ def test_every_dispatched_route_is_in_the_openapi_document():
 
 
 def test_every_documented_operation_is_served(api):
-    from kubecost_engine.openapi import specification
+    from tareline_engine.openapi import specification
 
     call, _ = api
     for path, operations in specification()["paths"].items():
@@ -166,7 +166,7 @@ def test_stripe_signature_accepts_any_current_secret_and_rejects_ambiguous_heade
 
 
 def test_durably_recorded_webhook_is_not_reapplied_after_a_restart(tmp_path, monkeypatch):
-    from kubecost_engine import stripe_checkout
+    from tareline_engine import stripe_checkout
 
     secret = "whsec_audit"
     store = SQLiteSaaSStore(str(tmp_path / "hooks.db"))
@@ -242,7 +242,7 @@ def test_alert_delivery_failure_then_success_is_recorded(tmp_path, monkeypatch):
         assert delivery._deliver_one(key, _alert()) is True
         record = store.get_object("t", "alert_delivery", key)
         assert record["status"] == "delivered" and record["version"] == 2
-        body_signature = sent[-1][1]["X-kubecost-alert-signature"]
+        body_signature = sent[-1][1]["X-tareline-alert-signature"]
         assert re.fullmatch(r"[0-9a-f]{64}", body_signature)
         delivery.queue(_alert())
         assert delivery._pending == {}  # delivered alerts are not queued again
@@ -324,7 +324,7 @@ class _FakePgConnection:
 
 
 def _postgres_store(connection):
-    from kubecost_engine.postgres import PostgreSQLSaaSStore, _Connection
+    from tareline_engine.postgres import PostgreSQLSaaSStore, _Connection
 
     store = PostgreSQLSaaSStore.__new__(PostgreSQLSaaSStore)  # no network: the connection is a test double
     store.backend, store.db_path, store._lock = "postgresql", None, threading.Lock()
@@ -385,11 +385,11 @@ def test_engine_answers_5xx_when_its_database_fails(api, monkeypatch):
 
 
 def test_openapi_documents_the_sample_provenance_header_and_fields():
-    from kubecost_engine.openapi import specification
+    from tareline_engine.openapi import specification
 
     paths = specification()["paths"]
     for path, method in (("/v1/gpu/optimize", "post"), ("/v1/pricing/lookup", "get"), ("/v1/cast/full-suite", "get")):
         response = paths[path][method]["responses"]["200"]
-        assert response["headers"]["X-KubeCost-Data-Source"]["schema"]["enum"] == ["sample"]
+        assert response["headers"]["X-Tareline-Data-Source"]["schema"]["enum"] == ["sample"]
         assert "data_source" in response["content"]["application/json"]["schema"]["properties"]
     assert "headers" not in paths["/v1/evaluate"]["post"]["responses"]["200"]

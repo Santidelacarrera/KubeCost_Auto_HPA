@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# REAL two-node minikube cluster (profile kubecost-multi): checks that `rightsize nodes` predictions match what the scheduler really does
+# REAL two-node minikube cluster (profile tareline-multi): checks that `rightsize nodes` predictions match what the scheduler really does
 # when a node is drained. The cluster is disposable: the script drains and uncordons the worker. No Prometheus is needed.
 set -u
-PROFILE="${PROFILE:-kubecost-multi}"
+PROFILE="${PROFILE:-tareline-multi}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; LAB="$HERE/.lab"; mkdir -p "$LAB"
 K="kubectl --context $PROFILE"
 PASS=0; FAILN=0
 ok()  { echo "PASS  $*"; PASS=$((PASS+1)); }
 bad() { echo "FAIL  $*"; FAILN=$((FAILN+1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
-[ "$PROFILE" = "kubecost-multi" ] || [ "${ALLOW_CTX:-}" = "1" ] || { echo "refusing profile '$PROFILE'"; exit 2; }
+[ "$PROFILE" = "tareline-multi" ] || [ "${ALLOW_CTX:-}" = "1" ] || { echo "refusing profile '$PROFILE'"; exit 2; }
 if ! minikube profile list 2>/dev/null | grep -q "$PROFILE"; then
   minikube start -p "$PROFILE" --driver=docker --kubernetes-version=v1.33.4 --nodes=2 --cpus=2 --memory=2400 --wait=all || exit 2
 fi
 (cd "$HERE/operator" && go build -o "$LAB/rightsize.exe" ./cmd/rightsize) || exit 2
 RS="$LAB/rightsize.exe"
-W=kubecost-multi-m02; CP=kubecost-multi
+W=tareline-multi-m02; CP=tareline-multi
 $K uncordon "$W" >/dev/null 2>&1
 $K create ns mn >/dev/null 2>&1
 

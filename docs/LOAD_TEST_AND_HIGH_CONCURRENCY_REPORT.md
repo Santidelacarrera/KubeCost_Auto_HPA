@@ -8,7 +8,7 @@
 > about the product's behaviour in a cluster. The word "certification" that this document used to carry was wrong; the title was corrected on 2026-12-14 and any remaining use is kept only so the
 > history is readable. Real-cluster evidence is in [LAB.md](LAB.md).
 
-Este informe registra cómo respondió el servidor HTTP del motor de **KubeCost Auto-HPA**, en una sola máquina, a una ráfaga de **500 clientes sintéticos concurrentes** (no usuarios reales ni operaciones sobre un clúster).
+Este informe registra cómo respondió el servidor HTTP del motor de **Tareline**, en una sola máquina, a una ráfaga de **500 clientes sintéticos concurrentes** (no usuarios reales ni operaciones sobre un clúster).
 
 ---
 
@@ -89,7 +89,7 @@ La prueba se ejecutó mediante la herramienta de simulación [`scripts/simulate_
 
 ## 5. Optimizaciones de Arquitectura Aplicadas al Código
 
-Para asegurar resistencia absoluta ante picos de tráfico en entornos de producción, se aplicaron las siguientes optimizaciones en [`engine/kubecost_engine/server.py`](../engine/kubecost_engine/server.py):
+Para asegurar resistencia absoluta ante picos de tráfico en entornos de producción, se aplicaron las siguientes optimizaciones en [`engine/tareline_engine/server.py`](../engine/tareline_engine/server.py):
 
 1. **Backlog de Sockets Ampliado a 2.048 Conexiones:**
    - La cola TCP (`socket.listen(2048)`) permite retener cientos de paquetes SYN entrantes sin saturar el stack de red del kernel.

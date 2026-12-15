@@ -29,7 +29,7 @@ import (
 )
 
 // Version prefixes every signed payload so a signature can never be replayed as another kind of message.
-const Version = "kubecost-rightsize-approval/v1"
+const Version = "tareline-rightsize-approval/v1"
 
 // Digest is the SHA-256 (hex) of the recommendation record as encoding/json writes it. Go's encoder is deterministic for a struct,
 // so the CLI that signs and the operator that verifies compute the same digest from the same record.

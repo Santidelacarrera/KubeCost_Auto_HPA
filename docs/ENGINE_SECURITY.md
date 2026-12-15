@@ -1,6 +1,6 @@
 # Engine HTTP API security
 
-This page describes the security controls of the Python engine's HTTP API (`engine/kubecost_engine`). It moves here, in
+This page describes the security controls of the Python engine's HTTP API (`engine/tareline_engine`). It moves here, in
 English, the detail that used to live in the top-level README. It is a description of the code, not a penetration test or a
 certification. Threats and residual risks: [THREAT_MODEL.md](THREAT_MODEL.md). Reporting a vulnerability:
 [../SECURITY.md](../SECURITY.md).
@@ -10,11 +10,11 @@ certification. Threats and residual risks: [THREAT_MODEL.md](THREAT_MODEL.md). R
 * Every private route under `/v1/*` (`GET` and `POST`) requires authentication with one of:
   * `ENGINE_TOKEN`: the machine-to-machine token used by the Go operator;
   * `ENGINE_ADMIN_TOKEN`;
-  * a tenant API key `kc_live_*` or `kch_live_*`, managed by `MultiTenantAuthManager` (`engine/kubecost_engine/auth_billing.py`):
+  * a tenant API key `kc_live_*` or `kch_live_*`, managed by `MultiTenantAuthManager` (`engine/tareline_engine/auth_billing.py`):
     stored as a SHA-256 hash and compared in constant time, with expiry, revocation and rotation. Keys issued through
     `POST /v1/auth/keys` expire after 90 days by default (1 to 365 days accepted); user credentials issued through the users
     API default to 30 days.
-* With `KUBECOST_ENV=production`, a missing `ENGINE_TOKEN` never silently enables the unauthenticated demo mode.
+* With `TARELINE_ENV=production`, a missing `ENGINE_TOKEN` never silently enables the unauthenticated demo mode.
 * Public routes are limited to `/healthz`, `/health`, `/readyz` and the static assets of `web/`.
 * `POST /v1/billing/stripe-webhook` requires a valid `Stripe-Signature` (HMAC-SHA256; any of the `v1` entries Stripe sends
   during a secret rotation may match, and exactly one `t` is required) with a 300-second anti-replay window and idempotency
@@ -31,7 +31,7 @@ access returns HTTP 403.
 
 ## Distributed rate limiting and quotas
 
-`DistributedRateLimiter` (`engine/kubecost_engine/security.py`) keeps atomic counters in Redis (`REDIS_URL`) with Lua scripts.
+`DistributedRateLimiter` (`engine/tareline_engine/security.py`) keeps atomic counters in Redis (`REDIS_URL`) with Lua scripts.
 In multi-replica production it fails closed (HTTP 503) when Redis is unavailable.
 
 | Route category | Default limit | Variable |
@@ -64,4 +64,4 @@ Over the limit, the engine answers HTTP 429 with `Retry-After`, `X-RateLimit-Lim
 * Every environment variable, without real secrets: [`.env.example`](../.env.example).
 * TLS / mTLS: `TLS_CERT` / `TLS_KEY` and `TLS_CLIENT_CA` on the engine; `--<backend>-ca-file`, `--<backend>-client-cert` /
   `--<backend>-client-key` and `--<backend>-bearer-token-file` on the Go operator; and
-  `deploy/helm/kubecost-auto-hpa/values-production.yaml` in Helm ([INSTALL.md](INSTALL.md#production-values)).
+  `deploy/helm/tareline/values-production.yaml` in Helm ([INSTALL.md](INSTALL.md#production-values)).

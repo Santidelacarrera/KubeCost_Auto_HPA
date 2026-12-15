@@ -14,10 +14,10 @@ K="kubectl --context $CTX"
 RS="$LAB/rightsize.exe"; AUDIT="$LAB/audit-crash.jsonl"; : > "$AUDIT"
 POL="$HERE/hack/lab/policy.yaml"
 req() { $K -n lab get deploy api -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}/{.spec.template.spec.containers[0].resources.requests.memory}'; }
-ann() { $K -n lab get deploy api -o jsonpath="{.metadata.annotations.autoscaling\\.kubecost\\.io/$1}"; }
+ann() { $K -n lab get deploy api -o jsonpath="{.metadata.annotations.autoscaling\\.tareline\\.dev/$1}"; }
 
 $K apply -f "$HERE/hack/lab/api.yaml" >/dev/null
-$K -n lab annotate deploy api autoscaling.kubecost.io/approved-recommendation- autoscaling.kubecost.io/approved-by- autoscaling.kubecost.io/approved-at- autoscaling.kubecost.io/last-applied-at- autoscaling.kubecost.io/rolled-back-recommendation- autoscaling.kubecost.io/applied-recommendation- autoscaling.kubecost.io/previous-resources- >/dev/null 2>&1
+$K -n lab annotate deploy api autoscaling.tareline.dev/approved-recommendation- autoscaling.tareline.dev/approved-by- autoscaling.tareline.dev/approved-at- autoscaling.tareline.dev/last-applied-at- autoscaling.tareline.dev/rolled-back-recommendation- autoscaling.tareline.dev/applied-recommendation- autoscaling.tareline.dev/previous-resources- >/dev/null 2>&1
 $K -n lab rollout status deploy/api --timeout=180s >/dev/null
 BEFORE="$(req)"; echo "requests before: $BEFORE"
 "$RS" plan --context "$CTX" --prometheus-url "$PROM" --namespace lab --workload api --container app --window 14m --step 15s --min-window 8m --min-samples 40 > "$LAB/rec-crash.json" 2>"$LAB/plan-crash.err" || { cat "$LAB/plan-crash.err"; exit 2; }

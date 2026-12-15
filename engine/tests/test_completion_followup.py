@@ -6,10 +6,10 @@ import time
 
 import pytest
 
-from kubecost_engine.enterprise import EnterpriseService
-from kubecost_engine.optimization import backtest
-from kubecost_engine.saas import SaaSControlPlane
-from kubecost_engine.security import AuthorizationError
+from tareline_engine.enterprise import EnterpriseService
+from tareline_engine.optimization import backtest
+from tareline_engine.saas import SaaSControlPlane
+from tareline_engine.security import AuthorizationError
 
 
 def test_backtest_does_not_leak_future_and_reports_coverage():
@@ -89,7 +89,7 @@ def test_persisted_telemetry_forecast_restart_isolation_and_conflicts(tmp_path):
 
 
 def test_inventory_quotas_use_durable_inventory(tmp_path, monkeypatch):
-    from kubecost_engine.enterprise import PLANS
+    from tareline_engine.enterprise import PLANS
 
     monkeypatch.setenv("REQUIRE_LICENSE", "true")
     monkeypatch.setitem(PLANS, "Starter", {**PLANS["Starter"], "nodes": 1, "workloads": 1})

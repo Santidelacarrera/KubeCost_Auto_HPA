@@ -1,4 +1,4 @@
-"""Pilot runner orchestrator for KubeCost Auto-HPA.
+"""Pilot runner orchestrator for Tareline.
 
 Runs the 14-day pilot validation loop, collects daily evidence,
 and generates final pilot report.
@@ -22,8 +22,8 @@ import yaml
 @dataclass
 class PilotRunConfig:
     pilot_days: int = 14
-    namespace: str = "kubecost-auto-hpa"
-    release_name: str = "kubecost-auto-hpa"
+    namespace: str = "tareline"
+    release_name: str = "tareline"
     api_url: str = "http://localhost:8000"
     token: Optional[str] = None
     output_dir: str = "/tmp/pilot-runner"
@@ -46,7 +46,7 @@ class PilotRunner:
     def run(self) -> Dict[str, Any]:
         """Run the full pilot validation loop."""
         print("=" * 60)
-        print("KubeCost Auto-HPA Pilot Runner")
+        print("Tareline Pilot Runner")
         print("=" * 60)
         print(f"Pilot duration: {self.config.pilot_days} days")
         print(f"Output directory: {self.config.output_dir}")
@@ -127,7 +127,7 @@ class PilotRunner:
         print("Checking cluster health...")
         try:
             result = subprocess.run(
-                ["kubectl", "get", "pods", "-n", "kubecost-auto-hpa", "--no-headers"],
+                ["kubectl", "get", "pods", "-n", "tareline", "--no-headers"],
                 capture_output=True, text=True, check=True
             )
             pods = result.stdout.strip().splitlines()
@@ -228,10 +228,10 @@ class PilotRunner:
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="KubeCost Auto-HPA Pilot Runner")
+    parser = argparse.ArgumentParser(description="Tareline Pilot Runner")
     parser.add_argument("--days", type=int, default=14, help="Pilot duration in days")
-    parser.add_argument("--namespace", default="kubecost-auto-hpa")
-    parser.add_argument("--release", default="kubecost-auto-hpa")
+    parser.add_argument("--namespace", default="tareline")
+    parser.add_argument("--release", default="tareline")
     parser.add_argument("--api-url", default="http://localhost:8000")
     parser.add_argument("--token", help="API token")
     parser.add_argument("--output", default="/tmp/pilot-runner")

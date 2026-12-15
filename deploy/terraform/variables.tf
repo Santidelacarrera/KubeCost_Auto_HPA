@@ -1,7 +1,7 @@
 variable "namespace" {
   type        = string
-  default     = "kubecost-auto-hpa-system"
-  description = "Target Kubernetes namespace for KubeCost Auto-HPA components."
+  default     = "tareline-system"
+  description = "Target Kubernetes namespace for Tareline components."
 }
 
 variable "create_namespace" {
@@ -12,14 +12,14 @@ variable "create_namespace" {
 
 variable "release_name" {
   type        = string
-  default     = "kubecost-auto-hpa"
+  default     = "tareline"
   description = "Helm release name."
 }
 
 variable "chart_version" {
   type        = string
-  default     = "0.1.0"
-  description = "Version of the KubeCost Auto-HPA Helm OCI chart."
+  default     = "0.5.0"
+  description = "Version of the Tareline Helm OCI chart."
 }
 
 variable "chart_path" {

@@ -5,13 +5,13 @@ import hmac
 import time
 import pytest
 
-from kubecost_engine.auth_billing import (
+from tareline_engine.auth_billing import (
     MultiTenantAuthManager,
     generate_stripe_billing_invoice,
     verify_stripe_webhook_signature,
 )
-from kubecost_engine.persistence import generate_timescaledb_migrations
-from kubecost_engine.pricing import lookup_instance_pricing
+from tareline_engine.persistence import generate_timescaledb_migrations
+from tareline_engine.pricing import lookup_instance_pricing
 
 
 def test_lookup_instance_pricing_aws_gcp_azure_and_regions():

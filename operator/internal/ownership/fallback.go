@@ -24,7 +24,7 @@ import (
 var ErrNotOurs = errors.New("an object with the fallback HPA name exists and is not owned by this autoscaler")
 
 // ManagedByLabel marks fallback HPAs created by this operator.
-const ManagedByLabel = "autoscaling.kubecost.io/managed-by"
+const ManagedByLabel = "autoscaling.tareline.dev/managed-by"
 
 // Fallback manages the native HPA used while KubeCost data is unavailable.
 type Fallback struct {
@@ -45,7 +45,7 @@ func HPAName(autoscaler string) string {
 // Ensure creates or updates the fallback HPA. The HPA is controlled by the
 // autoscaler (garbage-collected with it). It scales on CPU utilisation within
 // the autoscaler's replica bounds.
-func (f *Fallback) Ensure(ctx context.Context, owner *v1alpha1.KubeCostAutoscaler, cpuPercent int32) (created bool, err error) {
+func (f *Fallback) Ensure(ctx context.Context, owner *v1alpha1.CostAutoscaler, cpuPercent int32) (created bool, err error) {
 	desired := f.desired(owner, cpuPercent)
 	var cur autoscalingv2.HorizontalPodAutoscaler
 	err = f.Client.Get(ctx, client.ObjectKeyFromObject(desired), &cur)
@@ -73,7 +73,7 @@ func (f *Fallback) Ensure(ctx context.Context, owner *v1alpha1.KubeCostAutoscale
 }
 
 // Get returns the fallback HPA when it exists and is controlled by the autoscaler.
-func (f *Fallback) Get(ctx context.Context, owner *v1alpha1.KubeCostAutoscaler) (*autoscalingv2.HorizontalPodAutoscaler, bool, error) {
+func (f *Fallback) Get(ctx context.Context, owner *v1alpha1.CostAutoscaler) (*autoscalingv2.HorizontalPodAutoscaler, bool, error) {
 	var cur autoscalingv2.HorizontalPodAutoscaler
 	key := client.ObjectKey{Namespace: owner.Namespace, Name: HPAName(owner.Name)}
 	if err := f.Client.Get(ctx, key, &cur); err != nil {
@@ -86,7 +86,7 @@ func (f *Fallback) Get(ctx context.Context, owner *v1alpha1.KubeCostAutoscaler) 
 }
 
 // Remove deletes the fallback HPA if (and only if) the autoscaler controls it.
-func (f *Fallback) Remove(ctx context.Context, owner *v1alpha1.KubeCostAutoscaler) (removed bool, err error) {
+func (f *Fallback) Remove(ctx context.Context, owner *v1alpha1.CostAutoscaler) (removed bool, err error) {
 	var cur autoscalingv2.HorizontalPodAutoscaler
 	key := client.ObjectKey{Namespace: owner.Namespace, Name: HPAName(owner.Name)}
 	if err := f.Client.Get(ctx, key, &cur); err != nil {
@@ -101,12 +101,12 @@ func (f *Fallback) Remove(ctx context.Context, owner *v1alpha1.KubeCostAutoscale
 	return true, nil
 }
 
-func (f *Fallback) desired(owner *v1alpha1.KubeCostAutoscaler, cpuPercent int32) *autoscalingv2.HorizontalPodAutoscaler {
+func (f *Fallback) desired(owner *v1alpha1.CostAutoscaler, cpuPercent int32) *autoscalingv2.HorizontalPodAutoscaler {
 	return &autoscalingv2.HorizontalPodAutoscaler{
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: owner.Namespace,
 			Name:      HPAName(owner.Name),
-			Labels:    map[string]string{ManagedByLabel: "kubecost-auto-hpa"},
+			Labels:    map[string]string{ManagedByLabel: "tareline"},
 		},
 		Spec: autoscalingv2.HorizontalPodAutoscalerSpec{
 			ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{APIVersion: "apps/v1", Kind: "Deployment", Name: owner.Spec.TargetRef.Name},

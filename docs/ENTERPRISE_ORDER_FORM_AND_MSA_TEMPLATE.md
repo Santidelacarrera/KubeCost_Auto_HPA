@@ -6,7 +6,7 @@
 > ([COMMERCIAL.md](COMMERCIAL.md), [SUPPORT.md](SUPPORT.md)). The software is Beta; observe-only is the supported use
 > ([STATUS.md](STATUS.md)). It asserts no SOC 2, ISO 27001, HIPAA or GDPR certification or compliance.
 
-This document provides the standard legal and procurement agreement template for **KubeCost Auto-HPA** commercial licenses, enterprise support subscriptions, and assisted Proof of Concept (POC) agreements.
+This document provides the standard legal and procurement agreement template for **Tareline** commercial licenses, enterprise support subscriptions, and assisted Proof of Concept (POC) agreements.
 
 ---
 
@@ -30,7 +30,7 @@ This document provides the standard legal and procurement agreement template for
 ## Part 2: Master Services & Software License Agreement (MSA)
 
 ### 1. Definitions
-- **"Software"** means the KubeCost Auto-HPA software system, including the Kubernetes Operator, the Python engine API, associated Helm charts and container images.
+- **"Software"** means the Tareline software system, including the Kubernetes Operator, the Python engine API, associated Helm charts and container images.
 - **"Customer Environment"** means the private cloud VPCs, Kubernetes clusters, and compute nodes owned or managed by Customer.
 - **"Node"** means any virtual machine or bare-metal server registered as a worker node within a Kubernetes cluster managed by the Software.
 

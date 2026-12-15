@@ -27,33 +27,33 @@ package_chart() {
     --digests "$WORK/build" --destination "$1"
 }
 package_chart "$WORK" >/dev/null
-PKG="$WORK/kubecost-auto-hpa-$VERSION.tgz"; [[ -f $PKG ]] || fail "chart package $PKG not produced"
+PKG="$WORK/tareline-$VERSION.tgz"; [[ -f $PKG ]] || fail "chart package $PKG not produced"
 CHART_META=$(helm show chart "$PKG")
 grep -q "^version: $VERSION$" <<<"$CHART_META" || fail "chart version is not $VERSION"
 grep -q "^appVersion: \"\?$VERSION\"\?$" <<<"$CHART_META" || fail "chart appVersion is not $VERSION"
-ok "chart packaged as kubecost-auto-hpa-$VERSION.tgz with version and appVersion $VERSION"
+ok "chart packaged as tareline-$VERSION.tgz with version and appVersion $VERSION"
 
 # 2. Check the default images, production profile and explicit overrides.
 helm lint "$PKG" >/dev/null
 RENDER=$(helm template r "$PKG")
 grep -Fq 'image: "redis:7.4-alpine"' <<<"$RENDER" || fail "development Redis image changed"
-tar -xOzf "$PKG" kubecost-auto-hpa/values-production.yaml > "$WORK/production.yaml"
+tar -xOzf "$PKG" tareline/values-production.yaml > "$WORK/production.yaml"
 PRODUCTION=$(helm template r "$PKG" -f "$WORK/production.yaml")
 for c in operator engine redis; do
   digest=$(cat "$WORK/build/release-digest-$c/image-digest")
-  image="image: \"ghcr.io/$OWNER_LC/kubecost-auto-hpa-$c@$digest\""
+  image="image: \"ghcr.io/$OWNER_LC/tareline-$c@$digest\""
   grep -Fq "$image" <<<"$PRODUCTION" || fail "$c production digest missing"
   if [[ $c != redis ]]; then grep -Fq "$image" <<<"$RENDER" || fail "$c default digest missing"; fi
 done
 OVERRIDES=$(helm template r "$PKG" -f "$WORK/production.yaml" --set-string operator.image.tag=custom \
   --set-string engine.image.repository=example.test/engine --set-string redis.image=example.test/redis:custom)
-for image in ghcr.io/santidelacarrera/kubecost-auto-hpa-operator:custom "example.test/engine:$VERSION" example.test/redis:custom; do
+for image in ghcr.io/santidelacarrera/tareline-operator:custom "example.test/engine:$VERSION" example.test/redis:custom; do
   grep -Fq "image: \"$image\"" <<<"$OVERRIDES" || fail "image override missing: $image"
 done
 echo invalid > "$WORK/build/release-digest-engine/image-digest"
 if package_chart "$WORK/invalid" >"$WORK/rejected.log" 2>&1; then fail "accepted invalid engine digest"; fi
 grep -Fq 'invalid engine build digest' "$WORK/rejected.log" || fail "unexpected rejection reason"
-[[ ! -e "$WORK/invalid/kubecost-auto-hpa-$VERSION.tgz" ]] || fail "packaged an invalid digest"
+[[ ! -e "$WORK/invalid/tareline-$VERSION.tgz" ]] || fail "packaged an invalid digest"
 ok "three pinned production images, explicit overrides and invalid digest rejection"
 
 # 3. the OCI reference the chart job pushes to is syntactically valid (lower-case) and the mixed-case one is not

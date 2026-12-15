@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from kubecost_auto_hpa.config import Config, load_config
+from tareline.config import Config, load_config
 
 
 class TestConfig:

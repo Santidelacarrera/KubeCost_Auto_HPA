@@ -13,7 +13,7 @@ import (
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/policy"
 )
 
-// Settings is a KubeCostAutoscalerSpec resolved into validated runtime values.
+// Settings is a CostAutoscalerSpec resolved into validated runtime values.
 type Settings struct {
 	Cfg        policy.Config
 	Resources  []corev1.ResourceName
@@ -61,7 +61,7 @@ func boolOr(b *bool, def bool) bool {
 
 // Resolve applies the same defaults as the CRD (typed clients serialise zero
 // values, which would otherwise bypass API-server defaulting) and validates.
-func Resolve(spec *v1alpha1.KubeCostAutoscalerSpec) (Settings, error) {
+func Resolve(spec *v1alpha1.CostAutoscalerSpec) (Settings, error) {
 	s := Settings{
 		Interval:        dur(spec.EvaluationInterval, 30*time.Second),
 		MaxMetricAge:    dur(spec.FailurePolicy.MaxMetricAge, 5*time.Minute),

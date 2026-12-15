@@ -1,4 +1,4 @@
-# KubeCost Auto-HPA
+# Tareline
 
 [![ci](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/ci.yml/badge.svg)](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/ci.yml)
 [![release](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/release.yml/badge.svg)](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/release.yml)
@@ -9,10 +9,13 @@
 
 [English](README.md) | **Español**
 
-> **Aviso de marca.** Not affiliated with, endorsed by or sponsored by IBM or Kubecost. Kubecost is a trademark of IBM. This
-> project can read cost data from Kubecost or OpenCost APIs.
-> (Este proyecto no está afiliado a IBM ni a Kubecost, ni respaldado o patrocinado por ellos. Kubecost es una marca de IBM.
-> Este proyecto puede leer datos de costo de las APIs de Kubecost u OpenCost.)
+**Tareline: rightsizing con criterio de costo para Kubernetes** (*cost-aware rightsizing for Kubernetes*). Antes se llamaba
+*KubeCost Auto-HPA*: para migrar una instalación existente, ver [docs/UPGRADE.md](docs/UPGRADE.md#renamed-to-tareline-v050).
+
+> **Aviso de marca.** Tareline is not affiliated with, endorsed by or sponsored by IBM or Kubecost. Kubecost is a trademark
+> of IBM. Tareline can read cost data from the Kubecost or OpenCost APIs.
+> (Tareline no está afiliado a IBM ni a Kubecost, ni respaldado o patrocinado por ellos. Kubecost es una marca de IBM.
+> Tareline puede leer datos de costo de las APIs de Kubecost u OpenCost.)
 
 Operador de Kubernetes y CLI para **rightsizing y escalado de réplicas con criterio de costo**: mide, recomienda con la
 evidencia a la vista, aplica solo bajo una política y (por defecto) una aprobación humana, observa y revierte automáticamente.
@@ -50,8 +53,8 @@ Documentación: [`docs/README.md`](docs/README.md) · Instalación: [`docs/INSTA
 | Política fail-closed, aprobaciones con identidad, firma opcional, separación de funciones | Verificado | Disponible |
 | Aplicar con estado previo guardado y rollback automático (Deployment, StatefulSet) | Verificado en GKE y AKS | Piloto supervisado |
 | Modo automatizado (sin aprobación por cambio) | Implementado, apagado por defecto | Experimental |
-| `KubeCostAutoscaler`: réplicas con criterio de costo, un solo escritor, congelación ante datos inválidos | Verificado en kind/envtest y contra OpenCost real | Disponible en `dryRun` |
-| `KubeCostHPA`: resize in-place por SLO y costo; pre-calentamiento predictivo; protección OOM | Verificado en kind; lo predictivo y OOM solo con pruebas unitarias | Experimental |
+| `CostAutoscaler`: réplicas con criterio de costo, un solo escritor, congelación ante datos inválidos | Verificado en kind/envtest y contra OpenCost real | Disponible en `dryRun` |
+| `CostHPA`: resize in-place por SLO y costo; pre-calentamiento predictivo; protección OOM | Verificado en kind; lo predictivo y OOM solo con pruebas unitarias | Experimental |
 | Análisis de nodos (taints, zonas, PDB, afinidad) | Comparado con un drain real (solo requests); restricciones con pruebas unitarias | Disponible / experimental. **Nunca elimina nodos**; el único drain es el de Spot ante interrupción, opcional (`--enable-spot-drain`, apagado por defecto y anulado por observe-only) |
 | Costos por namespace y workload, presupuestos, desviaciones | Verificado contra OpenCost | Disponible |
 | Conciliación con facturación (FOCUS de Google y Azure) | Google: un día real. Azure: solo fixtures | Pendiente de validación |
@@ -85,11 +88,11 @@ Reglas y tratamiento de moneda, periodo, impuestos, descuentos, créditos y comp
 
 | Ruta | Qué es |
 |---|---|
-| `engine/` | Motor de decisión de `KubeCostHPA` (Python 3.12): API HTTP `POST /v1/evaluate`, predicción y protección OOM (experimentales). Otros endpoints responden con datos de ejemplo y lo dicen (`docs/API.md`). |
-| `operator/` | Operador Go (controller-runtime): CRDs `KubeCostAutoscaler` y `KubeCostHPA`, reconciliadores, actuadores in-place, clientes de Prometheus y de la API de costos (Kubecost u OpenCost como fuente de datos). |
-| `operator/internal/{policy,kubecost,money,infra,ownership,resmetrics}` | Motor de decisión puro (Go), cliente de la API de asignación de costos (Kubecost/OpenCost), dinero exacto, clasificación Spot, propiedad de réplicas y métricas de recursos del `KubeCostAutoscaler`. |
+| `engine/` | Motor de decisión de `CostHPA` (Python 3.12): API HTTP `POST /v1/evaluate`, predicción y protección OOM (experimentales). Otros endpoints responden con datos de ejemplo y lo dicen (`docs/API.md`). |
+| `operator/` | Operador Go (controller-runtime): CRDs `CostAutoscaler` y `CostHPA`, reconciliadores, actuadores in-place, clientes de Prometheus y de la API de costos (Kubecost u OpenCost como fuente de datos). |
+| `operator/internal/{policy,kubecost,money,infra,ownership,resmetrics}` | Motor de decisión puro (Go), cliente de la API de asignación de costos (Kubecost/OpenCost), dinero exacto, clasificación Spot, propiedad de réplicas y métricas de recursos del `CostAutoscaler`. |
 | `operator/config/` | Kustomize: `default` (CRD, RBAC, operador, motor, Redis) y `overlays/local` (+ workload demo). |
-| `deploy/helm/kubecost-auto-hpa/` | Chart de Helm equivalente. |
+| `deploy/helm/tareline/` | Chart de Helm equivalente. |
 | `operator/cmd/recommend`, `operator/internal/recommend/` | Recomendador de solo lectura (historial de Prometheus): [`docs/RECOMMENDER.md`](docs/RECOMMENDER.md). |
 | `operator/internal/{safety,execute,cost,capacity}`, `operator/cmd/rightsize` | Política fail-closed, aplicación con rollback y auditoría, asignación de costos, análisis de capacidad (ver más abajo). |
 | `web/` | Página y consola conectada a la API (`index.html`, `app.html`). La simulación está en `upstream-demo.html`. |
@@ -98,18 +101,18 @@ Reglas y tratamiento de moneda, periodo, impuestos, descuentos, créditos y comp
 
 ## Flujo de reconciliación
 
-1. Lee `KubeCostHPA` y el Deployment objetivo (CPU/memoria solicitadas, pods en ejecución).
+1. Lee `CostHPA` y el Deployment objetivo (CPU/memoria solicitadas, pods en ejecución).
 2. Métricas: RPS, p99 y uso de CPU desde Prometheus (consultas PromQL configurables en `internal/metrics`),
    con caché en Redis (30 s) y respaldo a la última lectura (15 min) si Prometheus cae.
 3. Gasto mensual del namespace desde la API de asignación de costos (Kubecost u OpenCost como fuente de datos; si hay `budget`).
 4. Llama al motor: decide `shrink`/`grow`/`hold`, calcula `$/request`, congelación por presupuesto y elegibilidad Spot.
 5. Actúa: resize **in-place** vía subrecurso `pods/resize` (sin reinicio) y converge también los pods nuevos.
    El estado temporal (cooldown, última decisión) vive en Redis; `status` del CR es la fuente de verdad.
-6. Publica estado/condiciones/eventos y métricas Prometheus (`kubecost_hpa_*`).
+6. Publica estado/condiciones/eventos y métricas Prometheus (`tareline_hpa_*`).
 
 Un segundo controlador (`--enable-spot-drain`) hace **cordon + drain** de nodos Spot con señal de interrupción
 (taint `cloud.google.com/impending-node-termination` en GKE, `kubernetes.azure.com/scalesetpreempted` en AKS, o la anotación
-`autoscaling.kubecost.io/spot-interruption=true`), usando la Eviction API (respeta PDBs).
+`autoscaling.tareline.dev/spot-interruption=true`), usando la Eviction API (respeta PDBs).
 
 ### Reglas de seguridad
 
@@ -122,7 +125,7 @@ Un segundo controlador (`--enable-spot-drain`) hace **cordon + drain** de nodos 
 
 ### Ciclo de vida
 
-Borrar un `KubeCostHPA` **devuelve los pods a los recursos del template** (finalizer, con un límite de 2 min para no bloquear nunca el borrado).
+Borrar un `CostHPA` **devuelve los pods a los recursos del template** (finalizer, con un límite de 2 min para no bloquear nunca el borrado).
 Las queries PromQL se pueden sobrescribir por recurso con `spec.metrics`. Guía completa de operación, alertas y fallos: [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 ### Anti-flapping asimétrico
@@ -147,7 +150,7 @@ importes no numéricos o negativos y `onSpendUnavailable` desconocido. El motor 
 
 Versión en inglés y mantenida de esta sección: [`docs/ENGINE_SECURITY.md`](docs/ENGINE_SECURITY.md).
 
-- **Autenticación Unificada (`/v1/*`):** Todas las rutas privadas bajo `/v1/*` (`GET` y `POST`) exigen autenticación mediante `ENGINE_TOKEN` (operador Go M2M), `ENGINE_ADMIN_TOKEN` o API Keys multi-tenant `kc_live_*` / `kch_live_*` gestionadas por `MultiTenantAuthManager` (hash SHA-256 en tiempo constante, expiración por defecto de **90 días** `expires_in_days=90`, revocación y rotación atómica). Con `KUBECOST_ENV=production`, la ausencia de `ENGINE_TOKEN` **nunca** habilita silenciosamente el modo demo.
+- **Autenticación Unificada (`/v1/*`):** Todas las rutas privadas bajo `/v1/*` (`GET` y `POST`) exigen autenticación mediante `ENGINE_TOKEN` (operador Go M2M), `ENGINE_ADMIN_TOKEN` o API Keys multi-tenant `kc_live_*` / `kch_live_*` gestionadas por `MultiTenantAuthManager` (hash SHA-256 en tiempo constante, expiración por defecto de **90 días** `expires_in_days=90`, revocación y rotación atómica). Con `TARELINE_ENV=production`, la ausencia de `ENGINE_TOKEN` **nunca** habilita silenciosamente el modo demo.
 - **Excepciones Públicas Explícitas:** Solo `/healthz`, `/health`, `/readyz` y los activos estáticos de `web/` son públicos. `POST /v1/billing/stripe-webhook` exige firma criptográfica `Stripe-Signature` HMAC-SHA256 con ventana anti-replay de 300 s e idempotencia por `event_id` (sin secretos fallback por defecto; si `STRIPE_WEBHOOK_SECRET` no está configurado, falla cerrado con `HTTP 503`).
 - **Prevención BOLA / IDOR (`_verify_tenant_access`):** `X-Tenant-ID` nunca se acepta como prueba de identidad por sí solo. El tenant efectivo proviene de la credencial autenticada (`kc_live_*` / `kch_live_*` o `ENGINE_TOKEN_TENANT_ID`) y se valida frente a `client_id`, `tenant_id` y la propiedad de recursos (`cluster_id`, `command_id`, `event_id`, `decision_id`), devolviendo `HTTP 403 Forbidden` ante cualquier intento de acceso cruzado.
 - **Rate Limiting Distribuido (`REDIS_URL`) y Cuotas Diarias:** `DistributedRateLimiter` ejecuta contadores atómicos con scripts Lua en Redis (`REDIS_URL`) y falla cerrado (`HTTP 503`) en producción multi-réplica si Redis no está disponible:
@@ -162,26 +165,26 @@ Versión en inglés y mantenida de esta sección: [`docs/ENGINE_SECURITY.md`](do
 
 ### Métricas del operador
 
-`kubecost_hpa_cost_per_request_usd`, `kubecost_hpa_desired_cpu_millicores`, `kubecost_hpa_estimated_savings_usd_per_hour`,
-`kubecost_hpa_savings_usd_total` (ahorro acumulado), `kubecost_hpa_budget_frozen`, `kubecost_hpa_resizes_total`, `kubecost_spot_drains_total`.
+`tareline_hpa_cost_per_request_usd`, `tareline_hpa_desired_cpu_millicores`, `tareline_hpa_estimated_savings_usd_per_hour`,
+`tareline_hpa_savings_usd_total` (ahorro acumulado), `tareline_hpa_budget_frozen`, `tareline_hpa_resizes_total`, `tareline_spot_drains_total`.
 Dashboard de Grafana en `deploy/compose/grafana/dashboards/`.
 
-Para `KubeCostAutoscaler` el chart incluye un dashboard de Grafana (réplicas actuales/deseadas, costo vs presupuesto,
+Para `CostAutoscaler` el chart incluye un dashboard de Grafana (réplicas actuales/deseadas, costo vs presupuesto,
 edad de la muestra de costos, fallback, errores de la API por clase, decisiones y escrituras): actívalo con
 `--set grafanaDashboard.enabled=true` (ConfigMap con la etiqueta `grafana_dashboard` que lee el sidecar de Grafana).
 Se validó que el JSON y la plantilla se renderizan; no se ha cargado en un Grafana real. Los valores del chart se validan
 con `values.schema.json` (una clave mal escrita falla en `helm install` en vez de ignorarse).
 
-## KubeCostAutoscaler: escalado horizontal consciente del costo
+## CostAutoscaler: escalado horizontal consciente del costo
 
-Recurso namespaced `autoscaling.kubecost.io/v1alpha1 KubeCostAutoscaler` que gestiona las **réplicas** de un Deployment.
+Recurso namespaced `autoscaling.tareline.dev/v1alpha1 CostAutoscaler` que gestiona las **réplicas** de un Deployment.
 La demanda (utilización vía `metrics.k8s.io`) decide; el costo leído de la API de Kubecost u OpenCost es una señal de optimización **acotada**:
 un costo menor nunca elimina capacidad por sí solo y un presupuesto excedido nunca deja sub-escalada una carga sobrecargada.
-Documentación completa (auditoría, algoritmo, modelo de costos, políticas de fallo, seguridad): [`docs/KUBECOST_AUTOSCALER.md`](docs/KUBECOST_AUTOSCALER.md).
+Documentación completa (auditoría, algoritmo, modelo de costos, políticas de fallo, seguridad): [`docs/COST_AUTOSCALER.md`](docs/COST_AUTOSCALER.md).
 
 ```yaml
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostAutoscaler
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostAutoscaler
 metadata: {name: payments-autoscaler, namespace: production}
 spec:
   targetRef: {apiVersion: apps/v1, kind: Deployment, name: payments-api}   # mismo namespace, inmutable
@@ -195,7 +198,7 @@ spec:
 ```
 
 **Modelo de propiedad (un solo escritor).** Un reconciliador dedicado es el único que escribe `spec.replicas`. Antes de cada
-evaluación detecta HPAs nativos, otros `KubeCostAutoscaler` y `KubeCostHPA` con `spec.replicas` sobre el mismo Deployment y, si
+evaluación detecta HPAs nativos, otros `CostAutoscaler` y `CostHPA` con `spec.replicas` sobre el mismo Deployment y, si
 los hay, **no escribe** (`ScalingActive=False/Conflict`). En modo `ResourceMetricsFallback` crea un HPA nativo propio (con
 `ownerReference`) y deja de escribir réplicas mientras exista.
 
@@ -209,10 +212,10 @@ un HPA de CPU y se recupera tras `recoveryDelay`. Cada escenario tiene un test (
 
 ```mermaid
 flowchart TD
-    CR["KubeCostAutoscaler (CR)"] -->|watch| REC
+    CR["CostAutoscaler (CR)"] -->|watch| REC
     API["Kubernetes API server"] -->|Deployment, Pods, Nodes cached| REC
     subgraph OP["Operator (controller-runtime)"]
-        REC["Reconcile loop (one per CR)"] --> OWN{"Single-writer check<br/>HPA / peers / KubeCostHPA"}
+        REC["Reconcile loop (one per CR)"] --> OWN{"Single-writer check<br/>HPA / peers / CostHPA"}
         OWN -- conflict --> STC["Status: ScalingActive=False/Conflict"]
         OWN -- ok --> OBS["Observe"]
         OBS --> NODE["Node classification (spot / on-demand / unknown)"]
@@ -248,8 +251,8 @@ flowchart TD
 ## Uso
 
 ```yaml
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostHPA
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostHPA
 metadata: {name: checkout, namespace: shop}
 spec:
   targetRef: {name: checkout}
@@ -282,7 +285,7 @@ kubectl apply -k operator/config/default
 kubectl apply -k operator/config/overlays/local      # imágenes locales + workload demo
 
 # Helm
-helm install kch deploy/helm/kubecost-auto-hpa -n kubecost-auto-hpa-system --create-namespace \
+helm install kch deploy/helm/tareline -n tareline-system --create-namespace \
   --set prometheus.url=http://prometheus-server.monitoring:80
 ```
 
@@ -307,7 +310,7 @@ cd operator && make test           # unitarias (clientes fake, miniredis, httpte
 cd operator && make integration    # E2E con el motor Python real + Redis + Prometheus/KubeCost simulados
 cd operator && make envtest        # contra un kube-apiserver 1.33 + etcd REALES (KUBEBUILDER_ASSETS)
 make -C operator e2e-kind          # clúster kind 1.33 real, imágenes reales (necesita docker + kind)
-hack/e2e-kca.sh                    # kind + metrics-server: KubeCostAutoscaler (necesita docker + kind + kubectl)
+hack/e2e-kca.sh                    # kind + metrics-server: CostAutoscaler (necesita docker + kind + kubectl)
 cd operator && make manifests      # regenera deepcopy, CRD, RBAC y copia el CRD al chart (requiere controller-gen)
 ```
 
@@ -318,10 +321,10 @@ cd operator && make manifests      # regenera deepcopy, CRD, RBAC y copia el CRD
 | Unitarias Python / Go | motor, clientes, resizer, drainer, reconciler | ✅ ejecutadas |
 | E2E con motor real | reconciler + motor Python + Redis (miniredis) + Prometheus/KubeCost simulados | ✅ ejecutado |
 | **envtest (kube-apiserver 1.33.4 + etcd reales)** | defaults del CRD, `pods/resize`, subrecurso `scale`, Eviction + PDB, y el **binario real del manager** | ✅ ejecutado |
-| **`KubeCostAutoscaler` en envtest** | defaults/validación CEL del CRD (17 formas inválidas rechazadas), `/scale` con compare-and-swap, HPA nativo real (conflicto y fallback), el binario real del manager con un KubeCost simulado | ✅ ejecutado |
+| **`CostAutoscaler` en envtest** | defaults/validación CEL del CRD (17 formas inválidas rechazadas), `/scale` con compare-and-swap, HPA nativo real (conflicto y fallback), el binario real del manager con un KubeCost simulado | ✅ ejecutado |
 | `-race` | `go test -race -p 2 ./...` | ✅ ejecutado |
 | kind 1.33 (`hack/e2e-kind.sh`) | kubelet real: resize sin reinicio, pods sin recrear, imágenes Docker de operador y motor | ✅ pasa en CI de GitHub (job `e2e-kind`) |
-| kind 1.33 + metrics-server real (`hack/e2e-kca.sh`) | `KubeCostAutoscaler`: una carga que consume CPU se escala por `/scale` y el estado publica la decisión; KubeCost simulado (su respuesta se validó con el cliente real) | ✅ pasa en CI de GitHub (job `e2e-kca`). **Sin KubeCost real**: el formato se verificó contra el código de OpenCost, no contra una instalación |
+| kind 1.33 + metrics-server real (`hack/e2e-kca.sh`) | `CostAutoscaler`: una carga que consume CPU se escala por `/scale` y el estado publica la decisión; KubeCost simulado (su respuesta se validó con el cliente real) | ✅ pasa en CI de GitHub (job `e2e-kca`). **Sin KubeCost real**: el formato se verificó contra el código de OpenCost, no contra una instalación |
 | `release.yml` | build multi-arch y publicación en GHCR (chart OCI en tags `v*`) | ✅ imágenes publicadas tras el merge a `main`; en GHCR existen las versiones del chart OCI `0.1.0`, `0.2.0` y `0.2.1-rc.1` (consultado el 2026-12-14) |
 | Helm / Kustomize / Compose | `lint`, `template`, `build`, `config` | ✅ ejecutados (sin instalar en un clúster) |
 
@@ -331,7 +334,7 @@ asumen `http_requests_total` / `http_request_duration_seconds` (configurables en
 
 ### Parada de emergencia y comparación sintética
 
-`kubectl annotate kubecostautoscaler <nombre> autoscaling.kubecost.io/pause=true` detiene todas las escrituras de ese
+`kubectl annotate costautoscaler <nombre> autoscaling.tareline.dev/pause=true` detiene todas las escrituras de ese
 autoscaler al instante (sigue calculando y explicando decisiones; no cambia réplicas ni crea/borra el HPA de respaldo);
 quitar la anotación reanuda sin reiniciar. `docs/BENCHMARKS.md` compara, con un simulador determinista y supuestos
 explícitos, el HPA nativo frente al motor de decisión (no son mediciones de un clúster real);

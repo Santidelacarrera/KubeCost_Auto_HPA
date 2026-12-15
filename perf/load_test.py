@@ -1,4 +1,4 @@
-"""API load testing for KubeCost Auto-HPA engine.
+"""API load testing for Tareline engine.
 
 Generates load with configurable RPS, collects latency percentiles and error rates.
 Standard library only - no external dependencies.

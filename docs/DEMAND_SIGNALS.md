@@ -1,14 +1,14 @@
 # Demand signals beyond CPU and memory (analysis; NOT implemented)
 
-**Status: PENDING.** This file analyses whether and how `KubeCostAutoscaler` can use request rate, latency or custom signals. No
+**Status: PENDING.** This file analyses whether and how `CostAutoscaler` can use request rate, latency or custom signals. No
 code for it exists; nothing below has been run.
 
 ## Today
 
-* `KubeCostAutoscaler` demand = CPU/memory utilisation (`usage / request`) from `metrics.k8s.io` (`internal/resmetrics`), freshness-checked
+* `CostAutoscaler` demand = CPU/memory utilisation (`usage / request`) from `metrics.k8s.io` (`internal/resmetrics`), freshness-checked
   (`maxMetricAge`), requiring at least 50% of ready pods to report. With several `demand.resources` it uses the **most utilised one** (the
   HPA's "highest recommendation wins" rule).
-* The legacy `KubeCostHPA` controller already reads request rate, p99 latency and per-pod CPU from Prometheus, but for **vertical** resize
+* The legacy `CostHPA` controller already reads request rate, p99 latency and per-pod CPU from Prometheus, but for **vertical** resize
   and a separate engine; it is not the horizontal signal path.
 * The decision engine (`internal/policy`) takes one number: `Demand.Utilization`, where 1.0 means "at 100% of the target capacity". Everything
   downstream (target, ceiling, safety replicas, stabilisation) is expressed in that unit.

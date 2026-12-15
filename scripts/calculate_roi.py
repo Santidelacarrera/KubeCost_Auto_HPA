@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-KubeCost Auto-HPA — Enterprise FinOps ROI & Cloud Savings Calculator
+Tareline — Enterprise FinOps ROI & Cloud Savings Calculator
 
 Usage:
     python scripts/calculate_roi.py --nodes 100 --node-cost-hour 0.38 --avg-cpu-util 0.20
@@ -14,7 +14,7 @@ import sys
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Calculate enterprise cloud savings and ROI for KubeCost Auto-HPA."
+        description="Calculate enterprise cloud savings and ROI for Tareline."
     )
     parser.add_argument(
         "--nodes",
@@ -51,7 +51,7 @@ def parse_args():
         "--target-util",
         type=float,
         default=0.60,
-        help="Target CPU utilization with KubeCost Auto-HPA dynamic sizing (default: 0.60 = 60%%).",
+        help="Target CPU utilization with Tareline dynamic sizing (default: 0.60 = 60%%).",
     )
     parser.add_argument(
         "--output",
@@ -144,7 +144,7 @@ def calculate_finops_roi(nodes: int, node_cost_hour: float, avg_cpu_util: float,
 def format_terminal(data):
     s = []
     s.append("=" * 72)
-    s.append("   KUBECOST AUTO-HPA --- ENTERPRISE FINOPS ROI & SAVINGS ASSESSMENT")
+    s.append("   TARELINE --- ENTERPRISE FINOPS ROI & SAVINGS ASSESSMENT")
     s.append("=" * 72)
     s.append(f"  Cluster Worker Nodes:         {data['nodes']}")
     s.append(f"  Average Node Cost:            ${data['hourly_node_cost']:.2f} / hr")
@@ -181,7 +181,7 @@ def format_terminal(data):
 
 def format_markdown(data):
     s = []
-    s.append("# FinOps Business Case & ROI Assessment: KubeCost Auto-HPA")
+    s.append("# FinOps Business Case & ROI Assessment: Tareline")
     s.append("")
     s.append("## Executive Summary")
     s.append(f"- **Fleet Profile:** {data['nodes']} nodes @ ${data['hourly_node_cost']:.2f}/hour average cost.")
@@ -202,7 +202,7 @@ def format_markdown(data):
     s.append(f"| **Support SLA** | Internal On-Call | Business Hours (4h SLA) | 24/7/365 (<1h SLA) |")
     s.append("")
     s.append("## Proposed Action Plan")
-    s.append("1. **Day 1-7:** Deploy KubeCost Auto-HPA in `spec.dryRun: true` mode on staging/production.")
+    s.append("1. **Day 1-7:** Deploy Tareline in `spec.dryRun: true` mode on staging/production.")
     s.append("2. **Day 8-12:** Verify live calculated savings in Grafana dashboard without pod disruption.")
     s.append("3. **Day 14:** Review realized FinOps metrics with executive committee and activate enterprise subscription.")
     return "\n".join(s)

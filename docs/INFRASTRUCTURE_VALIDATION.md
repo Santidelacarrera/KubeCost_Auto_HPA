@@ -22,8 +22,8 @@ Tras autorización explícita del propietario, añadir `--authorized-context CON
 Renderizar sin instalar:
 
 ```text
-helm template pilot deploy/helm/kubecost-auto-hpa -f deploy/helm/kubecost-auto-hpa/values-production.yaml -f deploy/validation/gke.yaml
-helm template pilot deploy/helm/kubecost-auto-hpa -f deploy/helm/kubecost-auto-hpa/values-production.yaml -f deploy/validation/aks.yaml
+helm template pilot deploy/helm/tareline -f deploy/helm/tareline/values-production.yaml -f deploy/validation/gke.yaml
+helm template pilot deploy/helm/tareline -f deploy/helm/tareline/values-production.yaml -f deploy/validation/aks.yaml
 ```
 
 Antes de instalar: acordar namespace/ventana, secretos TLS y bearer ya creados, fuente Prometheus y Kubecost, StorageClass autorizada, respaldo SQLite consistente y procedimiento de restauración. Mantener `enableSpotDrain=false` y CRs `dryRun: true`. Nunca usar snapshots SQLite con WAL abierto mediante una simple copia del archivo: usar la API backup de SQLite o detener la instancia y copiar todos los archivos necesarios.

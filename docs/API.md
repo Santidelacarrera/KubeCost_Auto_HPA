@@ -32,12 +32,12 @@ Output is JSON on stdout, errors on stderr, non-zero exit on failure. `recommend
 
 ## Engine HTTP API
 
-The engine (`engine/`, Python) serves the operator's `KubeCostHPA` decisions. It listens on port 8000 inside the cluster; the
+The engine (`engine/`, Python) serves the operator's `CostHPA` decisions. It listens on port 8000 inside the cluster; the
 chart does not expose it outside.
 
 ### Authentication
 
-Every `/v1/*` route needs a bearer credential when `ENGINE_TOKEN` is set (always, with `KUBECOST_ENV=production`): the engine
+Every `/v1/*` route needs a bearer credential when `ENGINE_TOKEN` is set (always, with `TARELINE_ENV=production`): the engine
 token (operator to engine), the admin token, or a tenant API key. Public routes: `/healthz`, `/health`, `/readyz`. Bodies are
 limited to 1 MiB; `NaN` and `Infinity` are rejected; rate limits return `429` with `Retry-After`. TLS and mTLS:
 `TLS_CERT`/`TLS_KEY`, `TLS_CLIENT_CA`. Environment reference: `.env.example`.
@@ -53,7 +53,7 @@ recommending request reductions and rejects non-boolean OOM signals.
 
 | Route | Purpose |
 |---|---|
-| `POST /v1/evaluate` | The decision for one `KubeCostHPA`: shrink, grow or hold, with cost per request, budget freeze, Spot eligibility, and the optional predictive and OOM-protection results. This is the route the operator uses |
+| `POST /v1/evaluate` | The decision for one `CostHPA`: shrink, grow or hold, with cost per request, budget freeze, Spot eligibility, and the optional predictive and OOM-protection results. This is the route the operator uses |
 | `POST /v1/cluster/binpack` | Bin-packing computation on a topology you send. Analysis only; nothing is drained |
 | `GET`/`POST /v1/finops/guardrail` | Budget burn-rate check on the figures you send |
 | `GET /v1/audit/decisions`, `GET /v1/telemetry/events` | Decisions and events the engine recorded for the authenticated tenant |
@@ -78,7 +78,7 @@ Missing, invalid, expired, and revoked credentials return `401`. A conflicting t
 
 These compute from built-in example inputs, static reference tables, or figures in the request. They never read a
 connected cluster or a provider bill. Every successful answer, `GET` or `POST`, carries the header
-`X-KubeCost-Data-Source: sample`, a `data_source` field that starts with `sample:`, and `evidence_kind: model_or_simulation`.
+`X-Tareline-Data-Source: sample`, a `data_source` field that starts with `sample:`, and `evidence_kind: model_or_simulation`.
 
 `/v1/pricing/lookup`, `/v1/billing/invoice`, `/v1/gpu/optimize`, `/v1/greenops/report`, `/v1/gameday/simulate`, `/v1/cast/*`.
 
@@ -99,8 +99,8 @@ Two related routes state their own source instead, in the body and in the same h
 
 ## Metrics
 
-Operator metrics (`:8080/metrics`): `kubecost_autoscaler_*`, `kubecost_hpa_*`, `kubecost_recommendation_*`,
-`kubecost_spot_drains_total`. Meaning and alerts: [OBSERVABILITY.md](OBSERVABILITY.md).
+Operator metrics (`:8080/metrics`): `tareline_autoscaler_*`, `tareline_hpa_*`, `tareline_recommendation_*`,
+`tareline_spot_drains_total`. Meaning and alerts: [OBSERVABILITY.md](OBSERVABILITY.md).
 
 ## Stability
 

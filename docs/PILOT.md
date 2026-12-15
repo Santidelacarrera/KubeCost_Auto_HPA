@@ -1,6 +1,6 @@
 # Pilot guide
 
-This guide is for a platform team that wants to evaluate KubeCost_Auto_HPA in a **non-production** cluster first.
+This guide is for a platform team that wants to evaluate Tareline in a **non-production** cluster first.
 It states what is verified, what is not, and the exit criteria before anyone should rely on it.
 
 **Status:** the operator is not validated against a live KubeCost installation and has not been run on a real
@@ -8,7 +8,7 @@ workload cluster. Treat any pilot as an evaluation until the checks in §8 are c
 
 ## 1. Architecture (short)
 
-* `KubeCostAutoscaler` (cluster-scoped operator controller) reads demand from `metrics.k8s.io`, cost from the KubeCost
+* `CostAutoscaler` (cluster-scoped operator controller) reads demand from `metrics.k8s.io`, cost from the KubeCost
   allocation API (`GET /model/allocation`, aggregated per controller), and writes replicas through the
   `deployments/scale` subresource. Optional in-place memory and CPU resize goes through `pods/resize`.
 * The decision engine is pure Go (`internal/policy`): given demand, cost, bounds and history it returns one decision
@@ -18,7 +18,7 @@ workload cluster. Treat any pilot as an evaluation until the checks in §8 are c
 * Failure states freeze scaling. A native HPA can be installed as a fallback only when resource metrics work, and it
   is removed on recovery.
 
-Details: `docs/KUBECOST_AUTOSCALER.md`. Threats: `docs/THREAT_MODEL.md`.
+Details: `docs/COST_AUTOSCALER.md`. Threats: `docs/THREAT_MODEL.md`.
 
 ## 2. Requirements and compatibility
 
@@ -36,22 +36,22 @@ Details: `docs/KUBECOST_AUTOSCALER.md`. Threats: `docs/THREAT_MODEL.md`.
 
 ```bash
 # 1. Create the namespace and the KubeCost token secret (key: token). Do not commit it.
-kubectl create namespace kubecost-auto-hpa
-kubectl -n kubecost-auto-hpa create secret generic kubecost-token --from-file=token=./kubecost-token.txt
+kubectl create namespace tareline
+kubectl -n tareline create secret generic kubecost-token --from-file=token=./kubecost-token.txt
 
 # 2. Install with the optional controllers you need. Values are validated by values.schema.json.
-helm upgrade --install kubecost-auto-hpa deploy/helm/kubecost-auto-hpa -n kubecost-auto-hpa \
+helm upgrade --install tareline deploy/helm/tareline -n tareline \
   --set kubecost.url=http://kubecost-cost-analyzer.kubecost:9090 \
   --set auth.kubecost.secretName=kubecost-token   # key defaults to "token"
 
 # 3. Confirm the RBAC you actually granted before going further.
-helm template kubecost-auto-hpa deploy/helm/kubecost-auto-hpa | less   # review ClusterRole rules
+helm template tareline deploy/helm/tareline | less   # review ClusterRole rules
 ```
 
-The chart key names above are taken from `deploy/helm/kubecost-auto-hpa/values.yaml`; verify them against your chart
+The chart key names above are taken from `deploy/helm/tareline/values.yaml`; verify them against your chart
 version with `helm template` before installing. `docs/RBAC.md` lists every verb and why it exists.
 
-Start every target with `spec.dryRun: true` (as in `operator/config/samples/autoscaling_v1alpha1_kubecostautoscaler.yaml`)
+Start every target with `spec.dryRun: true` (as in `operator/config/samples/autoscaling_v1alpha1_costautoscaler.yaml`)
 and read `status.lastDecision` for at least two full cost windows before setting it to `false`.
 
 ## 4. KubeCost configuration
@@ -89,14 +89,14 @@ when demand is already past the safety ceiling (`TestFreezeStillAllowsAuthorised
 
 ## 7. Pause, recovery and rollback
 
-* **Pause:** `kubectl annotate kubecostautoscaler <name> autoscaling.kubecost.io/pause=true`. The controller keeps
+* **Pause:** `kubectl annotate costautoscaler <name> autoscaling.tareline.dev/pause=true`. The controller keeps
   computing and reporting decisions, forces dry-run, and writes nothing. Verified by unit and envtest tests.
   **Pause does not undo earlier scaling.** Replicas stay where they are.
 * **Resume:** remove the annotation. No restart is needed. Stabilisation state is kept in status, so a resume
   does not bypass cooldowns.
-* **Rollback of a single target:** delete the `KubeCostAutoscaler`. The finalizer restores the template resources of
+* **Rollback of a single target:** delete the `CostAutoscaler`. The finalizer restores the template resources of
   the target (requests and limits changed by in-place resize). Then set the Deployment's replicas as needed.
-* **Rollback of the operator:** `helm rollback kubecost-auto-hpa <revision>`; CRDs are not removed by Helm, so
+* **Rollback of the operator:** `helm rollback tareline <revision>`; CRDs are not removed by Helm, so
   objects survive a rollback.
 * **Emergency stop of the whole operator:** scale the operator Deployment to zero. Targets keep their last replica
   count; no controller writes during that time.
@@ -125,7 +125,7 @@ when demand is already past the safety ceiling (`TestFreezeStillAllowsAuthorised
 ## 10. Support
 
 Report vulnerabilities as described in `SECURITY.md`. For functional issues, open a GitHub issue with the operator
-version, the KubeCost version, the `KubeCostAutoscaler` status and the controller logs with secrets removed.
+version, the KubeCost version, the `CostAutoscaler` status and the controller logs with secrets removed.
 
 ## 11. Live KubeCost validation (staging) — procedure
 

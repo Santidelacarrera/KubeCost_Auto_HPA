@@ -18,9 +18,9 @@ $K apply -f "$HERE/deploy/rbac/rightsize.yaml" >/dev/null
 $K -n lab create sa rs-reader --dry-run=client -o yaml | $K apply -f - >/dev/null
 $K -n lab create sa rs-applier --dry-run=client -o yaml | $K apply -f - >/dev/null
 # reader: read role only. applier: read role cluster-wide + apply role in namespace lab only.
-$K create clusterrolebinding rs-reader --clusterrole=kubecost-rightsize-read --serviceaccount=lab:rs-reader --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K create clusterrolebinding rs-applier-read --clusterrole=kubecost-rightsize-read --serviceaccount=lab:rs-applier --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K -n lab create rolebinding rs-applier-apply --clusterrole=kubecost-rightsize-apply --serviceaccount=lab:rs-applier --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K create clusterrolebinding rs-reader --clusterrole=tareline-rightsize-read --serviceaccount=lab:rs-reader --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K create clusterrolebinding rs-applier-read --clusterrole=tareline-rightsize-read --serviceaccount=lab:rs-applier --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K -n lab create rolebinding rs-applier-apply --clusterrole=tareline-rightsize-apply --serviceaccount=lab:rs-applier --dry-run=client -o yaml | $K apply -f - >/dev/null
 
 echo "== 1. what each identity may do (kubectl auth can-i)"
 can() { $K auth can-i "$@" 2>/dev/null; }
@@ -57,6 +57,6 @@ fi
 
 $K delete clusterrolebinding rs-reader rs-applier-read --ignore-not-found >/dev/null 2>&1
 $K -n lab delete rolebinding rs-applier-apply sa/rs-reader sa/rs-applier --ignore-not-found >/dev/null 2>&1
-$K delete clusterrole kubecost-rightsize-read kubecost-rightsize-apply --ignore-not-found >/dev/null 2>&1
+$K delete clusterrole tareline-rightsize-read tareline-rightsize-apply --ignore-not-found >/dev/null 2>&1
 echo; echo "RESULT: $PASS passed, $FAILN failed"
 [ "$FAILN" -eq 0 ]

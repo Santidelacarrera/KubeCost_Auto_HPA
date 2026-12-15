@@ -1,5 +1,8 @@
-KubeCost Auto-HPA
+Tareline
 Copyright 2026 Santiago de la Carrera López
 
 This product includes software developed by Santiago de la Carrera López
 (https://github.com/Santidelacarrera/KubeCost_Auto_HPA).
+
+Tareline is not affiliated with, endorsed by or sponsored by IBM or Kubecost. Kubecost is a trademark
+of IBM. Tareline can read cost data from the Kubecost or OpenCost APIs.

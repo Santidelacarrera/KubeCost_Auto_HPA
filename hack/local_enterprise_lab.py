@@ -91,7 +91,7 @@ def main():
                     "docker",
                     "build",
                     "-t",
-                    f"kubecost-auto-hpa-{component}:dev",
+                    f"tareline-{component}:dev",
                     component,
                 ],
                 timeout=1200,
@@ -103,17 +103,17 @@ def main():
                 "docker-image",
                 "--name",
                 name,
-                "kubecost-auto-hpa-operator:dev",
-                "kubecost-auto-hpa-engine:dev",
+                "tareline-operator:dev",
+                "tareline-engine:dev",
             ]
         )
         values = [
             "--set",
-            "operator.image.repository=kubecost-auto-hpa-operator",
+            "operator.image.repository=tareline-operator",
             "--set",
             "operator.image.tag=dev",
             "--set",
-            "engine.image.repository=kubecost-auto-hpa-engine",
+            "engine.image.repository=tareline-engine",
             "--set",
             "engine.image.tag=dev",
             "--set",
@@ -121,7 +121,7 @@ def main():
             "--set",
             "engine.persistence.enabled=true",
         ]
-        chart = "deploy/helm/kubecost-auto-hpa"
+        chart = "deploy/helm/tareline"
         previous_chart = output / "previous-chart"
         archive = output / "previous-chart.tar"
         run(["git", "archive", "--output", str(archive), "v0.1.0", chart])
@@ -145,7 +145,7 @@ def main():
         run(["kubectl", "apply", "-f", str(Path(chart) / "crds")])
         run([
             "kubectl", "wait", "--for=condition=Established", "--timeout=60s",
-            "crd/workloadrecommendations.autoscaling.kubecost.io",
+            "crd/workloadrecommendations.autoscaling.tareline.dev",
         ])
         # Helm 4 SSA retains the old API-defaulted rollingUpdate fields unless
         # they are removed in the same operation that switches the strategy.
@@ -155,7 +155,7 @@ def main():
         }), encoding="utf-8")
         run([
             "kubectl", "-n", "helm-lab", "patch", "deployment",
-            "rehearsal-kubecost-auto-hpa-engine",
+            "rehearsal-tareline-engine",
             "--type=merge", "--patch-file", str(strategy_patch),
         ])
         run(
@@ -174,7 +174,7 @@ def main():
                 "4m",
             ]
         )
-        pvc_cmd = ["kubectl", "-n", "helm-lab", "get", "pvc", "rehearsal-kubecost-auto-hpa-engine", "-o", "json"]
+        pvc_cmd = ["kubectl", "-n", "helm-lab", "get", "pvc", "rehearsal-tareline-engine", "-o", "json"]
         pvc = json.loads(run(pvc_cmd, capture=True))
         if pvc["status"].get("phase") != "Bound":
             raise RuntimeError("engine storage did not bind after upgrade")
@@ -202,22 +202,22 @@ def main():
                     "wait",
                     "--for=condition=Established",
                     "--timeout=60s",
-                    "crd/kubecosthpas.autoscaling.kubecost.io",
-                    "crd/kubecostautoscalers.autoscaling.kubecost.io",
+                    "crd/costhpas.autoscaling.tareline.dev",
+                    "crd/costautoscalers.autoscaling.tareline.dev",
                 ]
             )
             run(["kubectl", "apply", "-k", "operator/config/overlays/e2e"])
             for deployment in (
-                "kubecost-auto-hpa-operator",
-                "kubecost-auto-hpa-engine",
-                "kubecost-auto-hpa-redis",
+                "tareline-operator",
+                "tareline-engine",
+                "tareline-redis",
                 "fake-prometheus",
             ):
                 run(
                     [
                         "kubectl",
                         "-n",
-                        "kubecost-auto-hpa-system",
+                        "tareline-system",
                         "rollout",
                         "status",
                         "deploy/" + deployment,

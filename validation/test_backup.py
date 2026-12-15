@@ -8,9 +8,9 @@ import subprocess
 import sys
 
 import pytest
-from kubecost_engine.auth_billing import MultiTenantAuthManager
-from kubecost_engine.persistence import SQLiteSaaSStore
-from kubecost_engine.security import AuthenticationError
+from tareline_engine.auth_billing import MultiTenantAuthManager
+from tareline_engine.persistence import SQLiteSaaSStore
+from tareline_engine.security import AuthenticationError
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-"""Competitive benchmark harness for KubeCost Auto-HPA vs CAST AI.
+"""Competitive benchmark harness for Tareline vs CAST AI.
 
 Orchestrates benchmark scenarios, collects metrics, and generates comparison reports.
 """
@@ -191,7 +191,7 @@ class BenchmarkHarness:
             pass
 
         # Get tool-specific metrics
-        if tool_name == "kubecost-auto-hpa":
+        if tool_name == "tareline":
             metrics.update(self._get_kubecost_metrics())
         elif tool_name == "cast-ai":
             metrics.update(self._get_cast_ai_metrics())
@@ -199,7 +199,7 @@ class BenchmarkHarness:
         return metrics
 
     def _get_kubecost_metrics(self) -> Dict:
-        """Get metrics from KubeCost Auto-HPA engine."""
+        """Get metrics from Tareline engine."""
         try:
             import urllib.request
             import json
@@ -249,7 +249,7 @@ class BenchmarkHarness:
     ) -> Dict:
         """Run full comparison between tools across all scenarios."""
         scenarios = scenarios or SCENARIOS
-        tools = tools or ["kubecost-auto-hpa"]
+        tools = tools or ["tareline"]
 
         all_results = []
 
@@ -314,7 +314,7 @@ def main():
     import argparse
     parser = argparse.ArgumentParser(description="Competitive Benchmark Harness")
     parser.add_argument("--scenario", choices=[s.name for s in SCENARIOS], help="Single scenario to run")
-    parser.add_argument("--tool", choices=["kubecost-auto-hpa", "cast-ai"], help="Tool to benchmark")
+    parser.add_argument("--tool", choices=["tareline", "cast-ai"], help="Tool to benchmark")
     parser.add_argument("--all", action="store_true", help="Run all scenarios against all tools")
     parser.add_argument("--output", default="/tmp/benchmark")
     args = parser.parse_args()

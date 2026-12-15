@@ -21,7 +21,7 @@ import (
 )
 
 func wrec(ns, name, phase string) *unstructured.Unstructured {
-	u := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "WorkloadRecommendation",
+	u := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "WorkloadRecommendation",
 		"metadata": map[string]any{"namespace": ns, "name": name}}}
 	if phase != "" {
 		u.Object["status"] = map[string]any{"phase": phase}

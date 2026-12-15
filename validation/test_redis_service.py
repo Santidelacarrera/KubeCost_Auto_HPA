@@ -3,7 +3,7 @@
 import os
 import uuid
 
-from kubecost_engine.security import DistributedRateLimiter
+from tareline_engine.security import DistributedRateLimiter
 
 
 def test_real_redis_atomic_limit_across_instances(monkeypatch):

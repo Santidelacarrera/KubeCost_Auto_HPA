@@ -30,10 +30,10 @@ import (
 )
 
 // ConsolidationAnnotation marks a node being consolidated.
-const ConsolidationAnnotation = "autoscaling.kubecost.io/consolidation-plan"
+const ConsolidationAnnotation = "autoscaling.tareline.dev/consolidation-plan"
 
 // ConsolidationStatusAnnotation tracks the execution status.
-const ConsolidationStatusAnnotation = "autoscaling.kubecost.io/consolidation-status"
+const ConsolidationStatusAnnotation = "autoscaling.tareline.dev/consolidation-status"
 
 // ConsolidationExecutorReconciler executes approved consolidation plans
 // by cordoning and draining candidate nodes via the Eviction API. It never
@@ -201,13 +201,13 @@ func (r *ConsolidationExecutorReconciler) predriveCheck(ctx context.Context, nod
 
 		// Check PDB/safe-to-evict
 		if p.Annotations["cluster-autoscaler.kubernetes.io/safe-to-evict"] == "false" ||
-			p.Annotations["autoscaling.kubecost.io/safe-to-evict"] == "false" {
+			p.Annotations["autoscaling.tareline.dev/safe-to-evict"] == "false" {
 			return fmt.Errorf("pod %s/%s is protected by PDB or safe-to-evict=false", p.Namespace, p.Name)
 		}
 
 		// Check StatefulSet
 		if owner := metav1.GetControllerOf(&p); owner != nil && owner.Kind == "StatefulSet" {
-			if p.Annotations["autoscaling.kubecost.io/safe-to-evict"] != "true" {
+			if p.Annotations["autoscaling.tareline.dev/safe-to-evict"] != "true" {
 				return fmt.Errorf("pod %s/%s is owned by StatefulSet without explicit opt-in", p.Namespace, p.Name)
 			}
 		}
@@ -215,7 +215,7 @@ func (r *ConsolidationExecutorReconciler) predriveCheck(ctx context.Context, nod
 		// Check local storage
 		for _, vol := range p.Spec.Volumes {
 			if vol.HostPath != nil || vol.EmptyDir != nil || vol.PersistentVolumeClaim != nil {
-				if p.Annotations["autoscaling.kubecost.io/safe-to-evict"] != "true" {
+				if p.Annotations["autoscaling.tareline.dev/safe-to-evict"] != "true" {
 					return fmt.Errorf("pod %s/%s uses local/persistent storage without explicit opt-in", p.Namespace, p.Name)
 				}
 			}
@@ -252,7 +252,7 @@ func (r *ConsolidationExecutorReconciler) executeEvacuation(ctx context.Context,
 			continue
 		}
 		if p.Annotations["cluster-autoscaler.kubernetes.io/safe-to-evict"] == "false" ||
-			p.Annotations["autoscaling.kubecost.io/safe-to-evict"] == "false" {
+			p.Annotations["autoscaling.tareline.dev/safe-to-evict"] == "false" {
 			continue // already checked in predrive
 		}
 		toEvict = append(toEvict, p)
@@ -344,7 +344,7 @@ func (r *ConsolidationExecutorReconciler) patchStatus(ctx context.Context, node 
 		node.Annotations = map[string]string{}
 	}
 	node.Annotations[ConsolidationStatusAnnotation] = status
-	node.Annotations["autoscaling.kubecost.io/consolidation-message"] = message
+	node.Annotations["autoscaling.tareline.dev/consolidation-message"] = message
 	if err := r.Patch(ctx, node, patch); err != nil {
 		return ctrl.Result{}, err
 	}

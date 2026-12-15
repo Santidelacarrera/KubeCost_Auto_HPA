@@ -276,7 +276,7 @@ def collect(args) -> dict:
     for key, q in queries(args.namespace, args.tool_namespace).items():
         series[key] = query_range(args.prom, q, args.start, args.end, args.step, args.token)
     return {
-        "schema": "kubecost-auto-hpa/benchmark-result/v1",
+        "schema": "tareline/benchmark-result/v1",
         "kind": "MEASURED",
         "tool": args.tool, "tool_version": args.tool_version, "scenario": args.scenario,
         "environment": {"cluster": args.cluster, "kubernetes": args.kubernetes, "provider": args.provider, "node_type": args.node_type,

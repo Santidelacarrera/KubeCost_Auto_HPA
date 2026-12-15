@@ -43,7 +43,7 @@ echo "apply exit $?: $(tail -c 300 "$LAB/apply.out" | tr '\n' ' ')" | tee "$LAB/
 NOW="$(date -u +%s)"; LEFT=$((START + MINUTES * 60 + 120 - NOW)); [ "$LEFT" -gt 0 ] && sleep "$LEFT"
 END="$(date -u +%s)"; pf
 NODE="$($K get nodes -o jsonpath='{.items[0].status.nodeInfo.kubeletVersion}')"
-for pair in "none:bench-none:" "kubecost-auto-hpa:bench-tool:$VERSION"; do
+for pair in "none:bench-none:" "tareline:bench-tool:$VERSION"; do
   tool="${pair%%:*}"; rest="${pair#*:}"; ns="${rest%%:*}"; ver="${rest#*:}"
   python "$HERE/benchmarks/bench.py" collect --prom "http://localhost:$PP" --namespace "$ns" --start "$START" --end "$END" --event-time "$EVENT" \
     --scenario "$SCENARIO" --tool "$tool" --tool-version "$ver" --run 1 --cluster "$CTX (minikube, one node, laptop)" --kubernetes "$NODE" \
@@ -51,6 +51,6 @@ for pair in "none:bench-none:" "kubecost-auto-hpa:bench-tool:$VERSION"; do
     --notes "Both namespaces ran at the same time on the same node. Tool column: rightsize plan/approve/apply through the CLI at minute $APPLY_AT with relaxed minimums (window ${W}m, 40 samples), policy minConfidence Low; product defaults ask for 24 h. $(cat "$LAB/plan.txt" | tr '\n' ' ') $(cat "$LAB/apply.txt")" \
     > "$OUT/local-$SCENARIO-$tool-1.json" || echo "collect failed for $tool"
 done
-python "$HERE/benchmarks/bench.py" compare "$OUT/local-$SCENARIO-none-1.json" "$OUT/local-$SCENARIO-kubecost-auto-hpa-1.json" | tee "$OUT/local-$SCENARIO-1.md"
+python "$HERE/benchmarks/bench.py" compare "$OUT/local-$SCENARIO-none-1.json" "$OUT/local-$SCENARIO-tareline-1.json" | tee "$OUT/local-$SCENARIO-1.md"
 [ "${KEEP:-}" = 1 ] || $K delete ns bench-none bench-tool --wait=false >/dev/null
 echo "done"

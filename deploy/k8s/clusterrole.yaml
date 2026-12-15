@@ -1,11 +1,11 @@
-# ClusterRole for kubecost-auto-hpa engine
+# ClusterRole for tareline engine
 # Least-privilege read-only access for cost-aware HPA evaluation
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: kubecost-auto-hpa-engine-reader
+  name: tareline-engine-reader
   labels:
-    app.kubernetes.io/name: kubecost-auto-hpa
+    app.kubernetes.io/name: tareline
     app.kubernetes.io/component: engine
 rules:
 # Read metrics for utilization data
@@ -21,10 +21,10 @@ rules:
   verbs: ["get", "list", "watch"]
 # Read HPA-related resources
 - apiGroups: ["autoscaling.k8s.io"]
-  resources: ["kubecostautoscalers", "kubecosthpas"]
+  resources: ["costautoscalers", "costhpas"]
   verbs: ["get", "list", "watch"]
 - apiGroups: ["autoscaling.k8s.io"]
-  resources: ["kubecosthpas/finalizers"]
+  resources: ["costhpas/finalizers"]
   verbs: ["update"]
 - apiGroups: ["policy"]
   resources: ["poddisruptionbudgets"]

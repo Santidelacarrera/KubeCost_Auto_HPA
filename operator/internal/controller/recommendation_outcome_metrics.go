@@ -40,18 +40,18 @@ type OutcomeCollector struct {
 func NewOutcomeCollector(reader client.Reader) *OutcomeCollector {
 	return &OutcomeCollector{
 		Reader: reader, Timeout: 5 * time.Second,
-		byPhase: prometheus.NewDesc("kubecost_recommendations",
+		byPhase: prometheus.NewDesc("tareline_recommendations",
 			"WorkloadRecommendation objects by current phase (cluster-wide count).", []string{"phase"}, nil),
-		acceptance: prometheus.NewDesc("kubecost_recommendation_acceptance_ratio",
+		acceptance: prometheus.NewDesc("tareline_recommendation_acceptance_ratio",
 			"Applied / (applied + denied) over current WorkloadRecommendation objects; absent until one was decided.", nil, nil),
-		rollback: prometheus.NewDesc("kubecost_recommendation_rollback_ratio",
+		rollback: prometheus.NewDesc("tareline_recommendation_rollback_ratio",
 			"RolledBack / (Verified + RolledBack) over current WorkloadRecommendation objects; absent until one finished.", nil, nil),
-		reduction: prometheus.NewDesc("kubecost_recommendation_kept_request_reduction",
+		reduction: prometheus.NewDesc("tareline_recommendation_kept_request_reduction",
 			"Sum of request reductions per pod template kept after verification (cpu_cores, memory_bytes). A spec change, not a measured bill.",
 			[]string{"resource"}, nil),
-		estimated: prometheus.NewDesc("kubecost_recommendation_kept_estimated_monthly_usd",
+		estimated: prometheus.NewDesc("tareline_recommendation_kept_estimated_monthly_usd",
 			"ESTIMATED monthly saving of verified decreases (requests delta x supplied unit prices). Not a bill and not an observed saving.", nil, nil),
-		ok: prometheus.NewDesc("kubecost_recommendation_outcome_collect_success",
+		ok: prometheus.NewDesc("tareline_recommendation_outcome_collect_success",
 			"1 if the WorkloadRecommendation objects could be listed for this scrape, 0 otherwise (the other outcome gauges are then absent).", nil, nil),
 	}
 }

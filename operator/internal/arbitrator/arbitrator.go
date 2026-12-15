@@ -42,7 +42,7 @@ func (o OwnershipContext) HorizontalBlocked() (bool, string) {
 		return true, fmt.Sprintf("external controller %q owns spec.replicas", o.ExternalControllerName)
 	}
 	if o.HasConflictingAutoscaler {
-		return true, fmt.Sprintf("conflicting KubeCostAutoscaler %q owns spec.replicas", o.ConflictingAutoscaler)
+		return true, fmt.Sprintf("conflicting CostAutoscaler %q owns spec.replicas", o.ConflictingAutoscaler)
 	}
 	return false, ""
 }

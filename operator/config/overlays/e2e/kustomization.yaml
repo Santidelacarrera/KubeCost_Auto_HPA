@@ -4,7 +4,7 @@ resources:
 - fake-prometheus.yaml
 - workload.yaml
 patches:
-- target: {kind: Deployment, name: kubecost-auto-hpa-operator}
+- target: {kind: Deployment, name: tareline-operator}
   patch: |-
     - {op: replace, path: /spec/replicas, value: 1}
     - {op: replace, path: /spec/template/spec/containers/0/imagePullPolicy, value: IfNotPresent}
@@ -12,18 +12,18 @@ patches:
     - {op: replace, path: /spec/template/spec/containers/0/env/0/value, value: "http://fake-prometheus:9090"}
     - {op: replace, path: /spec/template/spec/containers/0/env/1/value, value: ""}
     - {op: replace, path: /spec/template/spec/containers/0/resources/requests/cpu, value: 10m}
-- target: {kind: Deployment, name: kubecost-auto-hpa-engine}
+- target: {kind: Deployment, name: tareline-engine}
   patch: |-
     - {op: replace, path: /spec/replicas, value: 1}
     - {op: replace, path: /spec/template/spec/containers/0/imagePullPolicy, value: IfNotPresent}
     - {op: replace, path: /spec/template/spec/containers/0/resources/requests/cpu, value: 10m}
-- target: {kind: Deployment, name: kubecost-auto-hpa-redis}
+- target: {kind: Deployment, name: tareline-redis}
   patch: |-
     - {op: replace, path: /spec/template/spec/containers/0/resources/requests/cpu, value: 10m}
 images:
-- name: ghcr.io/santidelacarrera/kubecost-auto-hpa-operator
-  newName: kubecost-auto-hpa-operator
+- name: ghcr.io/santidelacarrera/tareline-operator
+  newName: tareline-operator
   newTag: dev
-- name: ghcr.io/santidelacarrera/kubecost-auto-hpa-engine
-  newName: kubecost-auto-hpa-engine
+- name: ghcr.io/santidelacarrera/tareline-engine
+  newName: tareline-engine
   newTag: dev

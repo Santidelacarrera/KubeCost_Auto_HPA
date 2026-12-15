@@ -18,7 +18,7 @@ def stamp_artifacthub_annotations(chart_yaml, version, registry_namespace):
     artifacthub.io/prerelease is "true" exactly when the version has a semver pre-release part.
     """
     text = chart_yaml.read_text(encoding="utf-8")
-    text, count = re.subn(r"(?m)^(\s+image: )ghcr\.io/santidelacarrera/(kubecost-auto-hpa-(?:operator|engine|redis)):\S+$",
+    text, count = re.subn(r"(?m)^(\s+image: )ghcr\.io/santidelacarrera/(tareline-(?:operator|engine|redis)):\S+$",
                           lambda m: f"{m.group(1)}{registry_namespace}/{m.group(2)}:{version}", text)
     if count != 3:
         raise ValueError("Chart.yaml artifacthub.io/images must list the operator, engine and redis images")
@@ -41,7 +41,7 @@ def package(chart, version, registry_namespace, digest_dir, destination):
         digest = (digest_dir / f"release-digest-{component}" / "image-digest").read_text(encoding="utf-8").strip()
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
             raise ValueError(f"invalid {component} build digest")
-        name = "kubecost-auto-hpa-" + component
+        name = "tareline-" + component
         repository = registry_namespace + "/" + name
         references[component] = repository + "@" + digest
         # Match only the exact version rendered by the source chart, including
@@ -49,7 +49,7 @@ def package(chart, version, registry_namespace, digest_dir, destination):
         pins[f"ghcr.io/santidelacarrera/{name}:{version}"] = references[component]
         pins[f"{repository}:{version}"] = references[component]
     destination.mkdir(parents=True, exist_ok=True)
-    filename = f"kubecost-auto-hpa-{version}.tgz"
+    filename = f"tareline-{version}.tgz"
     with tempfile.TemporaryDirectory(dir=destination) as tmp:
         work = Path(tmp)
         staged = work / chart.name
@@ -74,7 +74,7 @@ def main():
     parser.add_argument("--digests", required=True, type=Path)
     parser.add_argument("--destination", required=True, type=Path)
     args = parser.parse_args()
-    chart = Path(__file__).resolve().parents[1] / "deploy/helm/kubecost-auto-hpa"
+    chart = Path(__file__).resolve().parents[1] / "deploy/helm/tareline"
     print(json.dumps(package(chart, args.version, args.registry_namespace, args.digests, args.destination), indent=2))
 
 

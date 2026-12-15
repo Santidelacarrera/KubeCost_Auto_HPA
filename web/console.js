@@ -3,7 +3,7 @@ const byId = id => document.getElementById(id);
 let credential = '', tenant = '', base = '', view = 'overview', offset = 0, nextOffset = null, rows = [], requestGeneration = 0, sessionGeneration = 0;
 // On the public static site (GitHub Pages) there is no engine at the page's origin: leave the field for the user.
 byId('api').value = location.protocol.startsWith('http') && !location.hostname.endsWith('github.io') ? location.origin : '';
-// Answers the engine computes from built-in example inputs (header X-KubeCost-Data-Source: sample, body data_source
+// Answers the engine computes from built-in example inputs (header X-Tareline-Data-Source: sample, body data_source
 // starting with "sample", or evidence_kind model_or_simulation) are remembered here so the UI can label them.
 const sampleAnswers = new WeakSet();
 function isSample(data){ return typeof data === 'object' && data !== null && sampleAnswers.has(data); }
@@ -26,7 +26,7 @@ async function api(path, payload){
   try{ data=text?JSON.parse(text):{}; }
   catch{ throw new Error(`${response.status}: la respuesta no es JSON. ¿La dirección apunta al motor de la API?`); }
   if(!response.ok) throw new Error(`${response.status}: ${(data&&data.error)||'La operación falló'}`);
-  if(data && typeof data==='object' && (response.headers.get('X-KubeCost-Data-Source')==='sample'
+  if(data && typeof data==='object' && (response.headers.get('X-Tareline-Data-Source')==='sample'
       || String(data.data_source||'').startsWith('sample') || data.evidence_kind==='model_or_simulation')) sampleAnswers.add(data);
   return data;
 }

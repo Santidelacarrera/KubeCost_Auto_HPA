@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 CLUSTER=${CLUSTER:-kca-demo}
 NODE_IMAGE=${NODE_IMAGE:-kindest/node:v1.33.4}
 REL=${REL:-kch}
-NS=${NS:-kubecost-auto-hpa-system}
+NS=${NS:-tareline-system}
 CTX="kind-$CLUSTER"
 TAG=demo
 
@@ -43,16 +43,16 @@ helm repo update prometheus-community >/dev/null
   --wait --timeout 8m
 
 echo "== 3. operator and engine images from this checkout"
-docker build -t "kubecost-auto-hpa-operator:$TAG" --build-arg VERSION="$TAG" \
+docker build -t "tareline-operator:$TAG" --build-arg VERSION="$TAG" \
   --build-arg COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)" operator
-docker build -t "kubecost-auto-hpa-engine:$TAG" engine
-kind load docker-image --name "$CLUSTER" "kubecost-auto-hpa-operator:$TAG" "kubecost-auto-hpa-engine:$TAG"
+docker build -t "tareline-engine:$TAG" engine
+kind load docker-image --name "$CLUSTER" "tareline-operator:$TAG" "tareline-engine:$TAG"
 
 echo "== 4. chart (observe-only, no cost source)"
-"${H[@]}" upgrade --install "$REL" deploy/helm/kubecost-auto-hpa -n "$NS" --create-namespace \
-  --set operator.image.repository=kubecost-auto-hpa-operator --set operator.image.tag="$TAG" \
+"${H[@]}" upgrade --install "$REL" deploy/helm/tareline -n "$NS" --create-namespace \
+  --set operator.image.repository=tareline-operator --set operator.image.tag="$TAG" \
   --set operator.image.pullPolicy=Never \
-  --set engine.image.repository=kubecost-auto-hpa-engine --set engine.image.tag="$TAG" \
+  --set engine.image.repository=tareline-engine --set engine.image.tag="$TAG" \
   --set engine.image.pullPolicy=Never \
   --set operator.replicas=1 --set operator.leaderElect=false \
   --set operator.podDisruptionBudget.enabled=false --set engine.podDisruptionBudget.enabled=false \
@@ -60,7 +60,7 @@ echo "== 4. chart (observe-only, no cost source)"
   --set prometheus.url=http://prom-prometheus-server.monitoring:80 \
   --set kubecost.url= \
   --wait --timeout 5m
-logs=$("${K[@]}" -n "$NS" logs "deploy/$REL-kubecost-auto-hpa-operator" --tail=200)
+logs=$("${K[@]}" -n "$NS" logs "deploy/$REL-tareline-operator" --tail=200)
 grep -q "observe-only mode" <<<"$logs" || { echo "the operator did not report observe-only mode" >&2; exit 1; }
 echo "operator is running in observe-only mode"
 

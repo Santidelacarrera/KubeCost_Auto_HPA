@@ -58,14 +58,14 @@ func TestReconcileExposesTheOperationalMetrics(t *testing.T) {
 	e := newKCAEnv(t, a, 6)
 	ns, name := a.Namespace, a.Name
 
-	before := histogramCount(t, "kubecost_autoscaler_reconcile_duration_seconds", map[string]string{"result": "ok"})
+	before := histogramCount(t, "tareline_autoscaler_reconcile_duration_seconds", map[string]string{"result": "ok"})
 	reasonBefore := value(mReasons.WithLabelValues("WithinTolerance", ns, name))
-	costReqBefore := histogramCount(t, "kubecost_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "ok"})
+	costReqBefore := histogramCount(t, "tareline_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "ok"})
 	e.mustReconcile()
-	if histogramCount(t, "kubecost_autoscaler_reconcile_duration_seconds", map[string]string{"result": "ok"}) != before+1 {
+	if histogramCount(t, "tareline_autoscaler_reconcile_duration_seconds", map[string]string{"result": "ok"}) != before+1 {
 		t.Fatal("reconcile duration was not observed")
 	}
-	if histogramCount(t, "kubecost_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "ok"}) <= costReqBefore {
+	if histogramCount(t, "tareline_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "ok"}) <= costReqBefore {
 		t.Fatal("the KubeCost query latency was not observed")
 	}
 	// every decision is explained by a stable reason, so a refused reduction is visible
@@ -111,21 +111,21 @@ func TestPauseIsCountedOncePerActivation(t *testing.T) {
 func TestRecoveryAndFailureLatenciesAreObserved(t *testing.T) {
 	a := baseAutoscaler()
 	e := newKCAEnv(t, a, 6)
-	recBefore := histogramCount(t, "kubecost_autoscaler_recovery_duration_seconds", nil)
-	failBefore := histogramCount(t, "kubecost_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "transient"})
+	recBefore := histogramCount(t, "tareline_autoscaler_recovery_duration_seconds", nil)
+	failBefore := histogramCount(t, "tareline_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "transient"})
 
 	e.costErr = transientErr()
 	for i := 0; i < 4; i++ {
 		e.advance(30 * time.Second)
 		e.mustReconcile()
 	}
-	if histogramCount(t, "kubecost_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "transient"}) <= failBefore {
+	if histogramCount(t, "tareline_autoscaler_kubecost_request_duration_seconds", map[string]string{"outcome": "transient"}) <= failBefore {
 		t.Fatal("a failed KubeCost query must be observed under its error class")
 	}
 	e.costErr = nil
 	e.advance(30 * time.Second)
 	e.mustReconcile()
-	if histogramCount(t, "kubecost_autoscaler_recovery_duration_seconds", nil) != recBefore+1 {
+	if histogramCount(t, "tareline_autoscaler_recovery_duration_seconds", nil) != recBefore+1 {
 		t.Fatal("recovery time was not observed exactly once")
 	}
 }

@@ -18,7 +18,7 @@ def test_console_authentication_and_state_survive_container_recreation():
     project = "kca-compose-" + uuid.uuid4().hex[:10]
     token = secrets.token_urlsafe(32)
     env = {**os.environ, "ENGINE_PORT": "0", "REDIS_PORT": "0", "ENGINE_TOKEN": token,
-           "ENGINE_ADMIN_TOKEN": "", "ENGINE_TOKEN_TENANT_ID": "compose-lab", "KUBECOST_ENV": "development"}
+           "ENGINE_ADMIN_TOKEN": "", "ENGINE_TOKEN_TENANT_ID": "compose-lab", "TARELINE_ENV": "development"}
 
     def compose(*args, timeout=120):
         return subprocess.run(["docker", "compose", "--project-name", project, "--file",

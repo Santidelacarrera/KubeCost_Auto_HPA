@@ -2,15 +2,15 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kubecost-auto-hpa-redis
-  labels: {app.kubernetes.io/name: kubecost-auto-hpa, app.kubernetes.io/component: redis}
+  name: tareline-redis
+  labels: {app.kubernetes.io/name: tareline, app.kubernetes.io/component: redis}
 spec:
   replicas: 1
   selector:
-    matchLabels: {app.kubernetes.io/name: kubecost-auto-hpa, app.kubernetes.io/component: redis}
+    matchLabels: {app.kubernetes.io/name: tareline, app.kubernetes.io/component: redis}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: kubecost-auto-hpa, app.kubernetes.io/component: redis}
+      labels: {app.kubernetes.io/name: tareline, app.kubernetes.io/component: redis}
     spec:
       containers:
       - name: redis
@@ -25,7 +25,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: kubecost-auto-hpa-redis
+  name: tareline-redis
 spec:
-  selector: {app.kubernetes.io/name: kubecost-auto-hpa, app.kubernetes.io/component: redis}
+  selector: {app.kubernetes.io/name: tareline, app.kubernetes.io/component: redis}
   ports: [{name: redis, port: 6379, targetPort: redis}]

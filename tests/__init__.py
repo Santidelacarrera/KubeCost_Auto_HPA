@@ -1,1 +1,1 @@
-"""Tests for kubecost-auto-hpa package."""
+"""Tests for tareline package."""

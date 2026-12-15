@@ -1,6 +1,6 @@
 import math
 import pytest
-from kubecost_engine import (
+from tareline_engine import (
     BudgetGuardrail, SpotCandidate, cost_per_request, cost_per_request_from_pod,
     is_spot_eligible, recommend_resize,
 )
@@ -39,7 +39,7 @@ def test_spot():
     assert not is_spot_eligible(SpotCandidate(True, 3, True, stateful=True))
 
 
-from kubecost_engine import recommend_memory, recommend_replicas  # noqa: E402
+from tareline_engine import recommend_memory, recommend_replicas  # noqa: E402
 
 
 def test_memory_asymmetric():
@@ -75,7 +75,7 @@ def test_replicas_in_requires_headroom():
         recommend_replicas(1, 0, 1, low)
 
 
-from kubecost_engine.economics import (  # noqa: E402
+from tareline_engine.economics import (  # noqa: E402
     audit_counterfactual_savings,
     calculate_commercial_billing,
     compute_workload_cost_breakdown,

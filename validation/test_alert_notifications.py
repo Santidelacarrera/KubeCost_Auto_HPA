@@ -20,7 +20,7 @@ import pytest
 def test_chart_webhook_sends_firing_and_resolved(tmp_path):
     import yaml
 
-    chart = Path(__file__).resolve().parents[1] / "deploy" / "helm" / "kubecost-auto-hpa"
+    chart = Path(__file__).resolve().parents[1] / "deploy" / "helm" / "tareline"
     rendered = subprocess.check_output([
         "helm", "template", "smoke", str(chart), "--namespace", "lab",
         "--set", "prometheusRule.enabled=true", "--set", "alertNotifications.enabled=true",
@@ -32,7 +32,7 @@ def test_chart_webhook_sends_firing_and_resolved(tmp_path):
     webhook = routing["receivers"][0]["webhookConfigs"][0]
     assert webhook["urlSecret"] == {"name": "test-secret", "key": "url"}
     rule = next(rule for group in objects["PrometheusRule"]["spec"]["groups"] for rule in group["rules"]
-                if rule["alert"] == "KubeCostNotificationTest")
+                if rule["alert"] == "TarelineNotificationTest")
     received = queue.Queue()
 
     class Receiver(BaseHTTPRequestHandler):
@@ -89,13 +89,13 @@ def test_chart_webhook_sends_firing_and_resolved(tmp_path):
             with urllib.request.urlopen(req, timeout=5):
                 pass
 
-        send(now + timedelta(minutes=2), {**labels, "kubecost_release": "other"})
+        send(now + timedelta(minutes=2), {**labels, "tareline_release": "other"})
         send(now + timedelta(minutes=2), labels)
         assert received.get(timeout=15)["status"] == "firing"
         send(datetime.now(timezone.utc), labels)
         resolved = received.get(timeout=15)
         assert resolved["status"] == "resolved"
-        assert all(alert["labels"]["kubecost_release"] == "smoke" for alert in resolved["alerts"])
+        assert all(alert["labels"]["tareline_release"] == "smoke" for alert in resolved["alerts"])
         assert received.empty()
     finally:
         server.shutdown()

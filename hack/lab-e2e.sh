@@ -27,7 +27,7 @@ RS="$LAB/rightsize.exe"; RC="$LAB/recommend.exe"
 AUDIT="$LAB/audit.jsonl"; : > "$AUDIT"
 
 $K apply -f "$HERE/hack/lab/api.yaml" >/dev/null
-$K -n lab annotate deploy api autoscaling.kubecost.io/approved-recommendation- autoscaling.kubecost.io/last-applied-at- autoscaling.kubecost.io/rolled-back-recommendation- autoscaling.kubecost.io/applied-recommendation- autoscaling.kubecost.io/previous-resources- >/dev/null 2>&1
+$K -n lab annotate deploy api autoscaling.tareline.dev/approved-recommendation- autoscaling.tareline.dev/last-applied-at- autoscaling.tareline.dev/rolled-back-recommendation- autoscaling.tareline.dev/applied-recommendation- autoscaling.tareline.dev/previous-resources- >/dev/null 2>&1
 $K -n lab rollout status deploy/api --timeout=180s >/dev/null || { echo "workload not ready"; exit 2; }
 
 req() { $K -n lab get deploy api -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}/{.spec.template.spec.containers[0].resources.requests.memory}'; }
@@ -51,7 +51,7 @@ newrec() {
   done
   echo "kube-state-metrics never matched the live request"; return 1
 }
-approve() { $K -n lab annotate deploy api --overwrite "autoscaling.kubecost.io/approved-recommendation=$1" >/dev/null; }
+approve() { $K -n lab annotate deploy api --overwrite "autoscaling.tareline.dev/approved-recommendation=$1" >/dev/null; }
 POLICY="$HERE/hack/lab/policy.yaml"
 # ra POLICY [extra flags]: run "rightsize apply" for the current $LAB/rec.json
 ra() { local pol="$1"; shift; "$RS" apply --recommendation "$LAB/rec.json" --policy "$pol" --context "$CTX" --audit-file "$AUDIT" --actor lab-e2e "$@"; }
@@ -135,7 +135,7 @@ if scenario_rec; then
   check "degradation detected (restart)"       "grep -q 'restart' $LAB/fault.out"
   check "rolled back automatically"            "grep -q '\"rolledBack\": true' $LAB/fault.out"
   check "previous requests are back"           "[ \"\$(req)\" = \"$STATE\" ]"
-  check "rolled-back marker recorded"          "[ \"\$($K -n lab get deploy api -o jsonpath='{.metadata.annotations.autoscaling\.kubecost\.io/rolled-back-recommendation}')\" = \"$ID2\" ]"
+  check "rolled-back marker recorded"          "[ \"\$($K -n lab get deploy api -o jsonpath='{.metadata.annotations.autoscaling\.tareline\.dev/rolled-back-recommendation}')\" = \"$ID2\" ]"
   OUT="$(ra "$POLICY" 2>/dev/null)"
   check "rolled-back recommendation is not retried" "echo '$OUT' | grep -q 'rolled back before'"
 fi

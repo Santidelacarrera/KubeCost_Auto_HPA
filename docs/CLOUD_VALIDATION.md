@@ -18,7 +18,7 @@ provider's current documentation before running it. Nothing here can be declared
 | Need | Why | Check |
 |---|---|---|
 | Prometheus scraping cAdvisor (kubelet) and kube-state-metrics, 7+ days of history for real conclusions | the recommender reads history | the script checks the series exist and counts samples |
-| `metrics.k8s.io` (metrics-server) | the KubeCostAutoscaler demand source | `kubectl top pods` |
+| `metrics.k8s.io` (metrics-server) | the CostAutoscaler demand source | `kubectl top pods` |
 | A workload with real traffic and a latency/error metric | to compare equivalent periods and drive an SLO query | your own app metrics |
 | A user/role with `deploy/rbac/rightsize.yaml` (read, and apply per namespace only if you will change something) | least privilege | `kubectl auth can-i` |
 

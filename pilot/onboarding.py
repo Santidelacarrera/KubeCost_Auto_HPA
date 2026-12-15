@@ -1,4 +1,4 @@
-"""Interactive pilot setup wizard for KubeCost Auto-HPA.
+"""Interactive pilot setup wizard for Tareline.
 
 Guides user through: cluster connection, permissions validation, namespace creation,
 Helm chart installation, and initial configuration.
@@ -22,8 +22,8 @@ import yaml
 class PilotConfig:
     cluster_name: str
     cluster_provider: str  # gke, aks, eks, kind
-    namespace: str = "kubecost-auto-hpa"
-    release_name: str = "kubecost-auto-hpa"
+    namespace: str = "tareline"
+    release_name: str = "tareline"
     chart_version: str = "latest"
     values_file: Optional[str] = None
     dry_run: bool = False
@@ -40,7 +40,7 @@ class PilotOnboarding:
     def run(self) -> Dict[str, Any]:
         """Execute full onboarding flow."""
         print("=" * 60)
-        print("KubeCost Auto-HPA Pilot Setup Wizard")
+        print("Tareline Pilot Setup Wizard")
         print("=" * 60)
 
         if not self._collect_cluster_info():
@@ -157,8 +157,8 @@ class PilotOnboarding:
             "metadata": {
                 "name": self.config.namespace,
                 "labels": {
-                    "kubecost-auto-hpa/pilot": "true",
-                    "kubecost-auto-hpa/cluster": self.config.cluster_name,
+                    "tareline/pilot": "true",
+                    "tareline/cluster": self.config.cluster_name,
                 },
             },
         }
@@ -218,7 +218,7 @@ class PilotOnboarding:
 
         cmd = [
             "helm", "upgrade", "--install", self.config.release_name,
-            "deploy/helm/kubecost-auto-hpa",
+            "deploy/helm/tareline",
             "--namespace", self.config.namespace,
             "--create-namespace",
             "--values", values_file,
@@ -251,10 +251,10 @@ class PilotOnboarding:
         print("-" * 40)
 
         checks = [
-            ("Operator pods ready", f"kubectl get pods -n {self.config.namespace} -l app.kubernetes.io/name=kubecost-auto-hpa-operator --field-selector=status.phase=Running --no-headers | wc -l"),
-            ("Engine pods ready", f"kubectl get pods -n {self.config.namespace} -l app.kubernetes.io/name=kubecost-auto-hpa-engine --field-selector=status.phase=Running --no-headers | wc -l"),
+            ("Operator pods ready", f"kubectl get pods -n {self.config.namespace} -l app.kubernetes.io/name=tareline-operator --field-selector=status.phase=Running --no-headers | wc -l"),
+            ("Engine pods ready", f"kubectl get pods -n {self.config.namespace} -l app.kubernetes.io/name=tareline-engine --field-selector=status.phase=Running --no-headers | wc -l"),
             ("Redis ready", f"kubectl get pods -n {self.config.namespace} -l app.kubernetes.io/name=redis --field-selector=status.phase=Running --no-headers | wc -l"),
-            ("CRDs installed", "kubectl get crd | grep -c kubecost"),
+            ("CRDs installed", "kubectl get crd | grep -c tareline"),
         ]
 
         all_passed = True
@@ -311,11 +311,11 @@ class PilotOnboarding:
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="KubeCost Auto-HPA Pilot Onboarding")
+    parser = argparse.ArgumentParser(description="Tareline Pilot Onboarding")
     parser.add_argument("--cluster-name", help="Cluster name")
     parser.add_argument("--provider", choices=["gke", "aks", "eks", "kind"], help="Cloud provider")
-    parser.add_argument("--namespace", default="kubecost-auto-hpa", help="Namespace")
-    parser.add_argument("--release", default="kubecost-auto-hpa", help="Release name")
+    parser.add_argument("--namespace", default="tareline", help="Namespace")
+    parser.add_argument("--release", default="tareline", help="Release name")
     parser.add_argument("--values", help="Path to values file")
     parser.add_argument("--dry-run", action="store_true", help="Dry run mode")
     parser.add_argument("--chart-version", default="latest", help="Chart version")

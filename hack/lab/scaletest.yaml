@@ -1,4 +1,4 @@
-# Lab workload for the KubeCostAutoscaler: 4 replicas that do almost nothing, so utilisation is far below target
+# Lab workload for the CostAutoscaler: 4 replicas that do almost nothing, so utilisation is far below target
 # and the controller will want to scale down. In observe-only mode it must only REPORT that.
 apiVersion: apps/v1
 kind: Deployment
@@ -17,8 +17,8 @@ spec:
           requests: {cpu: 100m, memory: 32Mi}
           limits: {memory: 64Mi}
 ---
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostAutoscaler
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostAutoscaler
 metadata: {name: scaletest, namespace: lab}
 spec:
   targetRef: {apiVersion: apps/v1, kind: Deployment, name: scaletest}

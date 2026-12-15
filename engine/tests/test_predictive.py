@@ -1,6 +1,6 @@
 import math
 import pytest
-from kubecost_engine.predictive import (
+from tareline_engine.predictive import (
     HybridTimeSeriesForecaster,
     PredictiveAutoscaler,
     compute_error_metrics,

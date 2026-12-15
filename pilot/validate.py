@@ -1,4 +1,4 @@
-"""Automated pilot validation suite for KubeCost Auto-HPA.
+"""Automated pilot validation suite for Tareline.
 
 Runs daily validation checks during 2-week pilot period:
 - Cluster connectivity and health
@@ -34,8 +34,8 @@ class ValidationResult:
 
 @dataclass
 class PilotValidationConfig:
-    namespace: str = "kubecost-auto-hpa"
-    release_name: str = "kubecost-auto-hpa"
+    namespace: str = "tareline"
+    release_name: str = "tareline"
     api_base_url: str = "http://localhost:8000"
     token: Optional[str] = None
     min_recommendations: int = 1
@@ -55,7 +55,7 @@ class PilotValidator:
     def run_all(self) -> Dict[str, Any]:
         """Run all validation checks."""
         print("=" * 60)
-        print("KubeCost Auto-HPA Pilot Validation")
+        print("Tareline Pilot Validation")
         print("=" * 60)
 
         self._check_cluster_connectivity()
@@ -96,7 +96,7 @@ class PilotValidator:
         # Check namespace exists
         try:
             result = subprocess.run(
-                ["kubectl", "get", "namespace", "kubecost-auto-hpa"],
+                ["kubectl", "get", "namespace", "tareline"],
                 capture_output=True, text=True, check=True
             )
             self._add_result("namespace_exists", True, "Namespace exists")
@@ -106,13 +106,13 @@ class PilotValidator:
 
         # Check pods running
         for label, name in [
-            ("app.kubernetes.io/name=kubecost-auto-hpa-operator", "Operator"),
-            ("app.kubernetes.io/name=kubecost-auto-hpa-engine", "Engine"),
+            ("app.kubernetes.io/name=tareline-operator", "Operator"),
+            ("app.kubernetes.io/name=tareline-engine", "Engine"),
             ("app.kubernetes.io/name=redis", "Redis"),
         ]:
             try:
                 result = subprocess.run(
-                    ["kubectl", "get", "pods", "-n", "kubecost-auto-hpa", "-l", label,
+                    ["kubectl", "get", "pods", "-n", "tareline", "-l", label,
                      "--field-selector=status.phase=Running", "--no-headers"],
                     capture_output=True, text=True, check=True
                 )
@@ -133,8 +133,8 @@ class PilotValidator:
         # Port-forward to engine API
         try:
             result = subprocess.run(
-                ["kubectl", "port-forward", "-n", "kubecost-auto-hpa",
-                 "svc/kubecost-auto-hpa-engine", "8000:8000"],
+                ["kubectl", "port-forward", "-n", "tareline",
+                 "svc/tareline-engine", "8000:8000"],
                 capture_output=True, text=True, timeout=10
             )
         except subprocess.TimeoutExpired:
@@ -311,7 +311,7 @@ class PilotValidator:
             for binding in bindings.get("items", []):
                 subjects = binding.get("subjects", [])
                 for subj in subjects:
-                    if subj.get("kind") == "ServiceAccount" and "kubecost" in subj.get("name", ""):
+                    if subj.get("kind") == "ServiceAccount" and "tareline" in subj.get("name", ""):
                         # Check role
                         role_ref = binding.get("roleRef", {})
                         if role_ref.get("name") in ["cluster-admin", "admin"]:
@@ -320,7 +320,7 @@ class PilotValidator:
             self._add_result(
                 "rbac_least_privilege",
                 broad_count == 0,
-                f"Overly broad bindings for kubecost SA: {broad_count}"
+                f"Overly broad bindings for tareline SA: {broad_count}"
             )
         except Exception as e:
             self._add_result("rbac_least_privilege", False, f"Failed: {e}")
@@ -328,7 +328,7 @@ class PilotValidator:
         # Check network policies
         try:
             result = subprocess.run(
-                ["kubectl", "get", "networkpolicy", "-n", "kubecost-auto-hpa"],
+                ["kubectl", "get", "networkpolicy", "-n", "tareline"],
                 capture_output=True, text=True, check=True
             )
             self._add_result("network_policies", True, "Network policies exist")
@@ -338,7 +338,7 @@ class PilotValidator:
         # Check pod security
         try:
             result = subprocess.run(
-                ["kubectl", "get", "pods", "-n", "kubecost-auto-hpa", "-o", "json"],
+                ["kubectl", "get", "pods", "-n", "tareline", "-o", "json"],
                 capture_output=True, text=True, check=True
             )
             pods = json.loads(result.stdout)
@@ -399,9 +399,9 @@ class PilotValidator:
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="KubeCost Auto-HPA Pilot Validation")
-    parser.add_argument("--namespace", default="kubecost-auto-hpa")
-    parser.add_argument("--release", default="kubecost-auto-hpa")
+    parser = argparse.ArgumentParser(description="Tareline Pilot Validation")
+    parser.add_argument("--namespace", default="tareline")
+    parser.add_argument("--release", default="tareline")
     parser.add_argument("--api-url", default="http://localhost:8000")
     parser.add_argument("--token", help="API token")
     parser.add_argument("--output", default="/tmp/pilot-validation")

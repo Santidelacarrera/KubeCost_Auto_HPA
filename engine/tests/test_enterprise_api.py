@@ -6,10 +6,10 @@ import urllib.request
 
 import pytest
 
-from kubecost_engine import server
-from kubecost_engine.auth_billing import MultiTenantAuthManager
-from kubecost_engine.saas import SaaSControlPlane
-from kubecost_engine.security import DistributedRateLimiter
+from tareline_engine import server
+from tareline_engine.auth_billing import MultiTenantAuthManager
+from tareline_engine.saas import SaaSControlPlane
+from tareline_engine.security import DistributedRateLimiter
 
 
 @pytest.fixture
@@ -256,7 +256,7 @@ def test_personal_rotation_serializes_and_preserves_account_updates(api):
     assert request("users", {**base, "role": "operator", "display_name": "Ops"})[0] == 200
     issued = request("users/credentials", base)[1]
     assert request("auth/credential-expiry", key=issued["api_key"])[1]["expires_at"] == issued["expires_at"]
-    from kubecost_engine.users import ROLES
+    from tareline_engine.users import ROLES
     limited = auth.issue_api_key("a", scopes=["users:manage", *ROLES["viewer"]])["api_key"]
     assert request("users/update", {**base, "role": "viewer", "version": 1}, limited)[0] == 403
     assert request("users/update", {**base, "role": "viewer", "version": 1})[0] == 200
@@ -282,7 +282,7 @@ def test_personal_rotation_serializes_and_preserves_account_updates(api):
 
 def test_decision_telemetry_uses_authenticated_tenant(api, monkeypatch):
     from unittest.mock import Mock
-    from kubecost_engine import telemetry
+    from tareline_engine import telemetry
 
     request, auth, _ = api
     key = auth.issue_api_key("a", scopes=["compute:evaluate"])["api_key"]
@@ -486,7 +486,7 @@ def test_disabled_ui_execution_has_only_error_contract(contract_api):
 def test_signed_webhook_wire_contract_and_replay(contract_api, monkeypatch):
     import hashlib
     import hmac
-    from kubecost_engine import bootstrap
+    from tareline_engine import bootstrap
 
     request, specification, _ = contract_api
     secret = "contract-test-webhook-secret"

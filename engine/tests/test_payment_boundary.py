@@ -1,8 +1,8 @@
 import pytest
 
-from kubecost_engine.enterprise import PLANS
-from kubecost_engine.persistence import SQLiteSaaSStore
-from kubecost_engine.subscriptions import transition, LocalSandboxProvider
+from tareline_engine.enterprise import PLANS
+from tareline_engine.persistence import SQLiteSaaSStore
+from tareline_engine.subscriptions import transition, LocalSandboxProvider
 
 
 @pytest.mark.parametrize("change", [{"status": "declined"}, {"live_transaction": True}, {"organization": "other"}, {"amount": "999"}, {"currency": "EUR"}])

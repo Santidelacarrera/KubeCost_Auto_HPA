@@ -8,7 +8,7 @@ Only what was actually run is listed as verified. Everything else is **not valid
 |---|---|---|
 | Kubernetes | v1.33.4 (minikube v1.39.0, docker driver, containerd 2.3.4, one node, Docker Desktop 29.8.0 on Windows 11/WSL2) | rightsize pipeline end to end (docs/LAB.md); Helm chart install (see LAB.md for the exact result) |
 | Prometheus | chart `prometheus-community/prometheus` 29.46.0 (Prometheus v3.16.0) with its bundled kube-state-metrics 2.20.0, cAdvisor via kubelet | `cmd/recommend` read real series |
-| metrics-server | v0.9.0 (minikube addon) | `kubectl top`, KubeCostAutoscaler demand source (autoscaler tests use fakes; see LAB.md) |
+| metrics-server | v0.9.0 (minikube addon) | `kubectl top`, CostAutoscaler demand source (autoscaler tests use fakes; see LAB.md) |
 | Helm | v3.16.3 | `helm lint`, `helm template`, install on the lab |
 | OpenCost | chart `opencost/opencost` 2.5.33, app 1.121.3, default pricing, behind the OpenCost UI service | the KubeCost client's live contract test passed against it (this is OpenCost, not Kubecost) |
 | VerticalPodAutoscaler CRD | `autoscaling.k8s.io/v1` from kubernetes/autoscaler master (CRD only, no VPA controller) | detection of an Auto-mode VPA |

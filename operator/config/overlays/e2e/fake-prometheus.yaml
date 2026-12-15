@@ -3,7 +3,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: fake-prometheus
-  namespace: kubecost-auto-hpa-system
+  namespace: tareline-system
 data:
   server.py: |
     import json, urllib.parse
@@ -26,7 +26,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: fake-prometheus
-  namespace: kubecost-auto-hpa-system
+  namespace: tareline-system
 spec:
   replicas: 1
   selector: {matchLabels: {app: fake-prometheus}}
@@ -45,7 +45,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: fake-prometheus
-  namespace: kubecost-auto-hpa-system
+  namespace: tareline-system
 spec:
   selector: {app: fake-prometheus}
   ports: [{port: 9090}]

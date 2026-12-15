@@ -8,13 +8,13 @@
 Este **Acuerdo de Tratamiento de Datos** (*Data Processing Addendum* o "DPA") complementa el Contrato Marco de Licencia y Servicios (*Master Services Agreement* o "MSA") celebrado entre:
 
 - **El Cliente:** `[Nombre Legal de la Empresa del Cliente]`, con domicilio en `[Dirección de la Empresa]`, actuando en calidad de **Responsable del Tratamiento** (*Data Controller*).
-- **El Proveedor:** **KubeCost Auto-HPA Project / Santiago de la Carrera**, actuando en calidad de **Encargado del Tratamiento** (*Data Processor*).
+- **El Proveedor:** **Tareline Project / Santiago de la Carrera**, actuando en calidad de **Encargado del Tratamiento** (*Data Processor*).
 
 ---
 
 ## 1. Objeto y Ámbito de Aplicación
 
-1.1. Este DPA regula los términos bajo los cuales el Proveedor pudiera tener acceso incidental a sistemas o telemetría del Cliente durante la prestación de servicios de soporte técnico enterprise, consultoría de arquitectura o mantenimiento del software **KubeCost Auto-HPA**.
+1.1. Este DPA regula los términos bajo los cuales el Proveedor pudiera tener acceso incidental a sistemas o telemetría del Cliente durante la prestación de servicios de soporte técnico enterprise, consultoría de arquitectura o mantenimiento del software **Tareline**.
 
 1.2. Las partes documentarán las normas aplicables al servicio contratado. En Chile, revisar la Ley 19.628 y su texto modificado por la Ley 21.719 con vigencia desde el 1 de diciembre de 2026.
 
@@ -63,7 +63,7 @@ Las partes verificarán los siguientes controles y anexarán evidencia correspon
 5.2. La notificación incluirá:
 - Descripción técnica de la vulnerabilidad o incidente.
 - Cargas de trabajo o versiones potencialmente afectadas.
-- Medidas de mitigación inmediatas (por ejemplo, activación de `autoscaling.kubecost.io/pause="true"` o parche de actualización de imagen).
+- Medidas de mitigación inmediatas (por ejemplo, activación de `autoscaling.tareline.dev/pause="true"` o parche de actualización de imagen).
 
 ---
 
@@ -87,7 +87,7 @@ Cargo: ____________________________________________________
 Fecha: ____________________________________________________  
 
 **Por el Proveedor (Encargado del Tratamiento):**  
-Razón Social: KubeCost Auto-HPA Project / Santiago de la Carrera  
+Razón Social: Tareline Project / Santiago de la Carrera  
 Firma: ____________________________________________________  
 Nombre: Santiago de la Carrera  
 Cargo: Lead Maintainer & Arquitecto Comercial  

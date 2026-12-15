@@ -2,8 +2,8 @@ import time
 
 import pytest
 
-from kubecost_engine.maintenance import retain
-from kubecost_engine.saas import SaaSControlPlane
+from tareline_engine.maintenance import retain
+from tareline_engine.saas import SaaSControlPlane
 
 
 def test_retention_preview_boundary_tenant_and_restart_dedup(tmp_path):
@@ -50,8 +50,8 @@ def test_configured_retention_runs_on_ingestion(monkeypatch):
 
 
 def test_scheduled_retention_cleans_idle_tenants_and_stops(tmp_path, monkeypatch):
-    from kubecost_engine import server
-    from kubecost_engine.maintenance import RetentionWorker
+    from tareline_engine import server
+    from tareline_engine.maintenance import RetentionWorker
     import threading
 
     cp = SaaSControlPlane(str(tmp_path / "idle.db"))
@@ -80,8 +80,8 @@ def test_scheduled_retention_cleans_idle_tenants_and_stops(tmp_path, monkeypatch
 
 
 def test_worker_isolates_failed_tenant_and_invalid_settings(monkeypatch):
-    from kubecost_engine.maintenance import RetentionWorker, configured_worker
-    from kubecost_engine.enterprise import EnterpriseService
+    from tareline_engine.maintenance import RetentionWorker, configured_worker
+    from tareline_engine.enterprise import EnterpriseService
 
     cp = SaaSControlPlane()
     for tenant in ("a", "b"):
@@ -99,7 +99,7 @@ def test_worker_isolates_failed_tenant_and_invalid_settings(monkeypatch):
 
 def test_worker_repeats_after_idle_initial_scan_and_transient_failure(monkeypatch):
     import threading
-    from kubecost_engine.maintenance import RetentionWorker
+    from tareline_engine.maintenance import RetentionWorker
 
     cp = SaaSControlPlane()
     worker = RetentionWorker(cp, 2, interval_seconds=1)

@@ -1,5 +1,5 @@
 import pytest
-from kubecost_engine.saas import SaaSControlPlane
+from tareline_engine.saas import SaaSControlPlane
 
 
 def test_backward_compatible_section_13_1_telemetry_ingest():

@@ -1,21 +1,21 @@
-# Enterprise Terraform Module for KubeCost Auto-HPA
+# Enterprise Terraform Module for Tareline
 
-This module installs **KubeCost Auto-HPA** on standard Kubernetes, GKE or AKS. AWS/EKS is outside the supported scope. It defaults to observe-only, one engine replica and no required Prometheus Operator CRDs. Without a local chart path, it uses the published OCI chart:
-`oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa:0.1.0`
+This module installs **Tareline** on standard Kubernetes, GKE or AKS. AWS/EKS is outside the supported scope. It defaults to observe-only, one engine replica and no required Prometheus Operator CRDs. Without a local chart path, it uses the published OCI chart:
+`oci://ghcr.io/santidelacarrera/charts/tareline:0.5.0` (the first release under the name Tareline; earlier releases were published as `charts/kubecost-auto-hpa`, see docs/UPGRADE.md)
 
 ---
 
 ## Usage Example
 
 ```hcl
-module "kubecost_auto_hpa" {
+module "tareline" {
   source = "./deploy/terraform"
 
-  namespace           = "kubecost-auto-hpa-system"
+  namespace           = "tareline-system"
   create_namespace    = true
-  chart_version       = "0.1.0"
+  chart_version       = "0.5.0"
   # Use the checkout for new features; omit chart_path to select the published version.
-  chart_path          = abspath("${path.root}/deploy/helm/kubecost-auto-hpa")
+  chart_path          = abspath("${path.root}/deploy/helm/tareline")
   dry_run             = true # Maps to operator.observeOnly
   operator_replicas   = 2
   engine_replicas     = 1
@@ -35,9 +35,9 @@ module "kubecost_auto_hpa" {
 
 | Name | Type | Default | Description |
 |---|---|:---:|---|
-| `namespace` | string | `"kubecost-auto-hpa-system"` | Target Kubernetes namespace. |
+| `namespace` | string | `"tareline-system"` | Target Kubernetes namespace. |
 | `create_namespace` | bool | `true` | Create namespace with restricted Pod Security Standards. |
-| `chart_version` | string | `"0.1.0"` | OCI chart version. |
+| `chart_version` | string | `"0.5.0"` | OCI chart version. |
 | `chart_path` | string | empty | Optional local chart; takes precedence over the OCI chart/version. |
 | `dry_run` | bool | `true` | Observe-only; false explicitly permits policy-gated workload changes. |
 | `operator_replicas` | number | `2` | Number of operator controller replicas. |

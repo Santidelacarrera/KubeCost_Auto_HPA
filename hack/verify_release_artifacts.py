@@ -39,8 +39,8 @@ def verify_report(path, kind, image_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default=".local-validation/release-artifacts")
-    parser.add_argument("--operator-image", default="kubecost-auto-hpa-operator:dev")
-    parser.add_argument("--engine-image", default="kubecost-auto-hpa-engine:dev")
+    parser.add_argument("--operator-image", default="tareline-operator:dev")
+    parser.add_argument("--engine-image", default="tareline-engine:dev")
     parser.add_argument("--redis-image", help="Also verify the production Redis image")
     parser.add_argument("--cache-dir", help="Reuse a scanner cache outside the immutable evidence directory")
     parser.add_argument("--scanner-image", default=(

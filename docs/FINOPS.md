@@ -10,7 +10,7 @@ A saving is always printed with its level. A lower level is never reworded into 
 | Level | What stands behind it | Where it comes from | What it is not |
 |---|---|---|---|
 | **1. Estimated** | A recommendation. Requests delta x a unit price you supplied x 730 h | Every recommendation (`PotentialMonthlyUSD`) | Nothing was changed. It assumes the freed requests are reclaimed |
-| **2. Projected** | The change was applied and kept (verified, not rolled back) | `rightsize report`, metric `kubecost_recommendation_kept_estimated_monthly_usd` | No cost was measured. A node may not have been released |
+| **2. Projected** | The change was applied and kept (verified, not rolled back) | `rightsize report`, metric `tareline_recommendation_kept_estimated_monthly_usd` | No cost was measured. A node may not have been released |
 | **3. Observed** | Cost measured in two equivalent windows, before and after, on one basis: allocated cost, or node-hours at list price | `rightsize cost --baseline-report`, the node-hours measurement of the validation scripts | Not an invoice. List price ignores discounts, credits and commitments |
 | **4. Reconciled** | Two provider billing exports for equivalent periods, in one currency, show the invoiced (or amortised) usage fell | `rightsize reconcile` | It does not prove the cause: demand must have been equivalent in both periods |
 
@@ -27,13 +27,13 @@ Where the project stands today:
 |---|---|---|
 | Cost by namespace, by workload; idle and unallocated | `rightsize cost` | Estimated (node price x time) or billed (billing file) |
 | Cost per replica, per CPU core, per GiB | OpenCost allocation through the operator; unit prices are chart values | Estimated |
-| Cost per request / per 1k requests | `kubecost_hpa_cost_per_request_usd`; `rightsize cost` with request counts | Estimated |
+| Cost per request / per 1k requests | `tareline_hpa_cost_per_request_usd`; `rightsize cost` with request counts | Estimated |
 | Budgets per namespace, and status against them | `rightsize cost --budget ns=usd,...` | Estimated or billed |
 | Deviation alerts between two periods | `rightsize cost --baseline-report <report> --deviation-pct` | Same basis in both |
 | Waste: requested and unused capacity, stranded capacity on nodes that cannot be removed | Recommendations (requests vs usage), `rightsize nodes` | Requests |
 | Before / after an optimisation | `rightsize cost --baseline-report` (observed), `rightsize reconcile` (bills) | Observed / reconciled |
-| Acceptance, rollback ratio, kept reductions | `rightsize report`, `kubecost_recommendation_*` | Process metrics + level 2 |
-| Spend trend and spend forecast | **Not implemented.** Graph `kubecost_autoscaler_hourly_cost_usd` in your own Prometheus | — |
+| Acceptance, rollback ratio, kept reductions | `rightsize report`, `tareline_recommendation_*` | Process metrics + level 2 |
+| Spend trend and spend forecast | **Not implemented.** Graph `tareline_autoscaler_hourly_cost_usd` in your own Prometheus | — |
 
 ## Reconciling with the bill
 

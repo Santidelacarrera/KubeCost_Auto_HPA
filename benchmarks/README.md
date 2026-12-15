@@ -24,7 +24,7 @@ A result file has `kind: MEASURED` only when `collect` produced it from a real c
 autoscaler with a native HPA is in [docs/BENCHMARKS.md](../docs/BENCHMARKS.md) and is not stored here, so a simulation can
 never sit next to a measurement by accident.
 
-Result schema (`kubecost-auto-hpa/benchmark-result/v1`):
+Result schema (`tareline/benchmark-result/v1`):
 
 | Field | Meaning |
 |---|---|

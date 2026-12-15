@@ -2,7 +2,7 @@ package main
 
 // writerModes is what each writer of the operator may do once the flags and the licence are resolved.
 type writerModes struct {
-	// AutoscalersObserveOnly: KubeCostAutoscaler and KubeCostHPA compute and report decisions but write nothing.
+	// AutoscalersObserveOnly: CostAutoscaler and CostHPA compute and report decisions but write nothing.
 	AutoscalersObserveOnly bool
 	// WebhookObserve: the Pod admission webhook never mutates.
 	WebhookObserve bool
@@ -24,7 +24,7 @@ func resolveWriters(observeOnly, spotDrain bool, lic licenseState) writerModes {
 	if lic.Enforced && lic.Effective.ForceApproval && !observeOnly {
 		m.AutoscalersObserveOnly, m.WebhookObserve = true, true
 		m.Reasons = append(m.Reasons, "the "+string(lic.Effective.Tier)+" tier does not license changes without a human approval: "+
-			"KubeCostAutoscaler and KubeCostHPA report decisions without writing")
+			"CostAutoscaler and CostHPA report decisions without writing")
 		if m.SpotDrain {
 			m.SpotDrain = false
 			m.Reasons = append(m.Reasons, "the "+string(lic.Effective.Tier)+" tier does not license changes without a human approval: the Spot drain is not started")

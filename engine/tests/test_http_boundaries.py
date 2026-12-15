@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from kubecost_engine.server import make_server
+from tareline_engine.server import make_server
 
 
 BODY = json.dumps({"cpu_millicores": 1000, "p99_ms": 50, "slo_p99_ms": 200,
@@ -147,7 +147,7 @@ def test_incomplete_body_times_out_without_evaluation(monkeypatch):
 
 
 def test_saturated_server_refuses_excess_connections_and_recovers(monkeypatch):
-    from kubecost_engine.server import Handler
+    from tareline_engine.server import Handler
 
     entered = threading.Event()
     handle = Handler.handle_one_request

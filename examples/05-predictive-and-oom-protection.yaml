@@ -1,7 +1,7 @@
-# KubeCostHPA with the two EXPERIMENTAL features: predictive pre-warming and OOM protection.
+# CostHPA with the two EXPERIMENTAL features: predictive pre-warming and OOM protection.
 # Both are unit-tested and were never validated on production traffic (docs/STATUS.md). Start in dryRun and read the decisions.
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostHPA
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostHPA
 metadata:
   name: checkout
   namespace: production

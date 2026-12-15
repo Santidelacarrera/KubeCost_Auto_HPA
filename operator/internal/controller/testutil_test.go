@@ -51,7 +51,7 @@ func (f *fakeEngine) Evaluate(_ context.Context, r engine.Request) (engine.Decis
 }
 
 type env struct {
-	r  *KubeCostHPAReconciler
+	r  *CostHPAReconciler
 	cs *fake.Clientset
 	m  *fakeMetrics
 	e  *fakeEngine
@@ -81,10 +81,10 @@ func newPod(name string) *corev1.Pod {
 	}
 }
 
-func newHPA() *v1alpha1.KubeCostHPA {
-	return &v1alpha1.KubeCostHPA{
+func newHPA() *v1alpha1.CostHPA {
+	return &v1alpha1.CostHPA{
 		ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "shop", Generation: 1},
-		Spec: v1alpha1.KubeCostHPASpec{
+		Spec: v1alpha1.CostHPASpec{
 			TargetRef: v1alpha1.TargetRef{Kind: "Deployment", Name: "api"},
 			SLO:       v1alpha1.SLO{P99LatencyMs: 200},
 			CPU:       v1alpha1.CPUBounds{Min: resource.MustParse("100m"), Max: resource.MustParse("4")},
@@ -94,7 +94,7 @@ func newHPA() *v1alpha1.KubeCostHPA {
 	}
 }
 
-func newEnv(hpa *v1alpha1.KubeCostHPA, objs ...runtime.Object) *env {
+func newEnv(hpa *v1alpha1.CostHPA, objs ...runtime.Object) *env {
 	s := runtime.NewScheme()
 	_ = clientgoscheme.AddToScheme(s)
 	_ = v1alpha1.AddToScheme(s)
@@ -102,11 +102,11 @@ func newEnv(hpa *v1alpha1.KubeCostHPA, objs ...runtime.Object) *env {
 	for _, o := range objs {
 		cobjs = append(cobjs, o.(client.Object))
 	}
-	c := crfake.NewClientBuilder().WithScheme(s).WithObjects(cobjs...).WithStatusSubresource(&v1alpha1.KubeCostHPA{}).Build()
+	c := crfake.NewClientBuilder().WithScheme(s).WithObjects(cobjs...).WithStatusSubresource(&v1alpha1.CostHPA{}).Build()
 	var kobjs []runtime.Object
 	for _, o := range objs {
 		switch o.(type) {
-		case *v1alpha1.KubeCostAutoscaler, *v1alpha1.KubeCostHPA: // CRs are not known to the typed clientset
+		case *v1alpha1.CostAutoscaler, *v1alpha1.CostHPA: // CRs are not known to the typed clientset
 			continue
 		}
 		kobjs = append(kobjs, o.DeepCopyObject())
@@ -120,7 +120,7 @@ func newEnv(hpa *v1alpha1.KubeCostHPA, objs ...runtime.Object) *env {
 		e: &fakeEngine{dec: engine.Decision{Action: "shrink", CPUMillicores: 800, Reason: "slack"}}}
 	store := cache.NewMemory()
 	store.Now = func() time.Time { return e.t }
-	e.r = &KubeCostHPAReconciler{Client: c, Resizer: &actuator.Resizer{Client: cs}, Metrics: e.m, Engine: e.e,
+	e.r = &CostHPAReconciler{Client: c, Resizer: &actuator.Resizer{Client: cs}, Metrics: e.m, Engine: e.e,
 		Store: store, Recorder: record.NewFakeRecorder(50), Defaults: config.Defaults{CPUPricePerCoreHour: 0.03, MemPricePerGiBHour: 0.004},
 		Now: func() time.Time { return e.t }}
 	return e

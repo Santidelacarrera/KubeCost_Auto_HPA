@@ -156,7 +156,7 @@ class MVPLoop:
 
     def _phase_coverage(self) -> Dict:
         result = self._run_cmd(
-            [sys.executable, "-m", "pytest", "tests", "-q", "--tb=no", "--cov=kubecost_engine", "--cov-report=term", "--cov-fail-under=0"],
+            [sys.executable, "-m", "pytest", "tests", "-q", "--tb=no", "--cov=tareline_engine", "--cov-report=term", "--cov-fail-under=0"],
             cwd=self.repo_root / "engine",
             timeout=900,
         )

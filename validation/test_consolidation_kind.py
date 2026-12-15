@@ -12,8 +12,8 @@ import uuid
 
 import pytest
 
-from kubecost_engine import server
-from kubecost_engine.saas import SaaSControlPlane
+from tareline_engine import server
+from tareline_engine.saas import SaaSControlPlane
 
 
 @pytest.mark.skipif(os.getenv("KCA_KIND_CONSOLIDATION") != "1", reason="requires Docker and Kind")

@@ -2,8 +2,8 @@
 # Strictly bounds cloud spend for non-critical internal tools or dev/staging environments.
 # Will scale up during traffic up to the max budget; once reached, scale-out is capped
 # unless the CPU utilization breaches the emergency ceiling (preventing catastrophic crashes).
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostAutoscaler
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostAutoscaler
 metadata:
   name: internal-analytics-scaler
   namespace: analytics

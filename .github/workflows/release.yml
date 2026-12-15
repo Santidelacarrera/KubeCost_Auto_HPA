@@ -38,7 +38,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           # metadata-action lower-cases the repository (GHCR requires it).
-          images: ghcr.io/${{ github.repository_owner }}/kubecost-auto-hpa-${{ matrix.name }}
+          images: ghcr.io/${{ github.repository_owner }}/tareline-${{ matrix.name }}
           tags: |
             type=sha
             type=semver,pattern={{version}}
@@ -54,7 +54,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Version and commit are baked into the operator binary (--version, kubecost_auto_hpa_build_info).
+          # Version and commit are baked into the operator binary (--version, tareline_build_info).
           build-args: |
             VERSION=${{ steps.meta.outputs.version }}
             COMMIT=${{ github.sha }}
@@ -74,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kubecost-auto-hpa-$COMPONENT"
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tareline-$COMPONENT"
           python3 hack/verify_release_attestations.py "$IMAGE@$DIGEST" | tee "$RUNNER_TEMP/platforms.json"
           printf '%s\n' "$DIGEST" > "$RUNNER_TEMP/image-digest"
       - uses: actions/upload-artifact@v7
@@ -119,7 +119,7 @@ jobs:
             manifest=$(jq -er --arg p "$PLATFORM" '.platforms[$p].manifest' "$metadata")
             config=$(jq -er --arg p "$PLATFORM" '.platforms[$p].config' "$metadata")
             [[ "$manifest" =~ ^sha256:[0-9a-f]{64}$ && "$config" =~ ^sha256:[0-9a-f]{64}$ ]]
-            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kubecost-auto-hpa-$component@$manifest"
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tareline-$component@$manifest"
             docker run --rm -v "${DOCKER_CONFIG:-$HOME/.docker}/config.json:/root/.docker/config.json:ro" \
               -v "$RUNNER_TEMP/trivy-cache:/root/.cache" -v "$reports:/out" \
               aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
@@ -145,7 +145,7 @@ jobs:
           for component in operator engine redis; do
             digest=$(cat "$RUNNER_TEMP/release-images/release-digest-$component/image-digest")
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/kubecost-auto-hpa-$component@$digest"
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tareline-$component@$digest"
             docker pull --platform "$PLATFORM" "$image"
             python3 hack/smoke_release_platform.py "$component" "$image" --platform "$PLATFORM" \
               --version "${GITHUB_REF_NAME#v}" --commit "$GITHUB_SHA"
@@ -177,7 +177,7 @@ jobs:
         run: |
           set -euo pipefail
           OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
-          IMAGE="ghcr.io/$OWNER/kubecost-auto-hpa-$NAME"
+          IMAGE="ghcr.io/$OWNER/tareline-$NAME"
           VERSION=${GITHUB_REF_NAME#v}
           DIGEST=$(cat "$RUNNER_TEMP/build-output/image-digest")
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
@@ -234,7 +234,7 @@ jobs:
           VERSION=${GITHUB_REF_NAME#v}
           python hack/package_release_chart.py --version "$VERSION" --registry-namespace "$KCA_PRODUCTION_RELEASE_NAMESPACE" \
             --digests "$KCA_PRODUCTION_RELEASE_DIGESTS" --destination "$RUNNER_TEMP/chart"
-          export KCA_PRODUCTION_RELEASE_PACKAGE="$RUNNER_TEMP/chart/kubecost-auto-hpa-$VERSION.tgz"
+          export KCA_PRODUCTION_RELEASE_PACKAGE="$RUNNER_TEMP/chart/tareline-$VERSION.tgz"
           python -m pytest -q validation/test_production_profile.py --junitxml="$RUNNER_TEMP/chart-profile.xml"
           jq -e '.status == "passed" and ([.images[].name] | unique == ["engine","operator","redis"])
             and ([.release_revisions[].revision] == [1,2,3])' \
@@ -286,14 +286,14 @@ jobs:
           OWNER=${GITHUB_REPOSITORY_OWNER,,}
           VERSION=${GITHUB_REF_NAME#v}
           [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  %s\n' "$EXPECTED" "$RUNNER_TEMP/chart/kubecost-auto-hpa-$VERSION.tgz" | sha256sum --check --strict
+          printf '%s  %s\n' "$EXPECTED" "$RUNNER_TEMP/chart/tareline-$VERSION.tgz" | sha256sum --check --strict
           printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          OUT=$(helm push "$RUNNER_TEMP/chart/kubecost-auto-hpa-$VERSION.tgz" "oci://ghcr.io/$OWNER/charts" 2>&1)
+          OUT=$(helm push "$RUNNER_TEMP/chart/tareline-$VERSION.tgz" "oci://ghcr.io/$OWNER/charts" 2>&1)
           echo "$OUT"
           DIGEST=$(echo "$OUT" | awk '/^Digest:/ {print $2; exit}')
           echo "Resolved chart digest: $DIGEST"
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          CHART="ghcr.io/$OWNER/charts/kubecost-auto-hpa@$DIGEST"
+          CHART="ghcr.io/$OWNER/charts/tareline@$DIGEST"
           cosign sign --yes "$CHART"
           cosign verify "$CHART" \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
@@ -304,6 +304,6 @@ jobs:
         run: |
           set -euo pipefail
           OWNER=${GITHUB_REPOSITORY_OWNER,,}
-          oras push "ghcr.io/$OWNER/charts/kubecost-auto-hpa:artifacthub.io" \
+          oras push "ghcr.io/$OWNER/charts/tareline:artifacthub.io" \
             --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
             artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml

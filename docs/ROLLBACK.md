@@ -9,8 +9,8 @@ operator, a database or the audit log being available.
 |---|---|---|
 | A workload's requests, by `rightsize apply` or the applier | During the observation window, on: container restarts, OOM kills, lost availability, fewer ready replicas, the SLO query firing, rollout timeout | `rightsize rollback --context <ctx> --namespace <ns> --workload <name>` |
 | A recommendation that was approved but not yet applied | — | Remove the approval, or set `killSwitch: true` in the policy |
-| Pod resources resized in place by a `KubeCostHPA` | The controller converges back when the SLO is at risk | Delete the `KubeCostHPA`: its finalizer returns the pods to the template's resources. Or set `dryRun: true` |
-| Replicas set by a `KubeCostAutoscaler` | Stabilisation and safety scale-up | `autoscaling.kubecost.io/pause=true`, then `kubectl scale` |
+| Pod resources resized in place by a `CostHPA` | The controller converges back when the SLO is at risk | Delete the `CostHPA`: its finalizer returns the pods to the template's resources. Or set `dryRun: true` |
+| Replicas set by a `CostAutoscaler` | Stabilisation and safety scale-up | `autoscaling.tareline.dev/pause=true`, then `kubectl scale` |
 | A change proposed through GitOps | Your GitOps controller | Revert the commit or close the pull request |
 | The chart | — | `helm rollback` ([UPGRADE.md](UPGRADE.md)) |
 
@@ -52,7 +52,7 @@ For a multi-container recommendation, all containers of the record are rolled ba
 |---|---|---|
 | All applies | `killSwitch: true` in the policy ConfigMap | Next evaluation, no restart |
 | All writes of the operator | `helm upgrade --set operator.observeOnly=true` | After the rollout |
-| One autoscaler | `kubectl annotate kubecostautoscaler <name> autoscaling.kubecost.io/pause=true` | Immediately |
+| One autoscaler | `kubectl annotate costautoscaler <name> autoscaling.tareline.dev/pause=true` | Immediately |
 | One workload, permanently | The opt-out label, or `denyLabels` / `denyWorkloads` in the policy | Next evaluation |
 
 Stopping does not undo. Changes already kept stay until you roll them back.
