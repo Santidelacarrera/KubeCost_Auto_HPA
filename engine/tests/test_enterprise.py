@@ -7,13 +7,13 @@ import time
 
 import pytest
 
-from kubecost_engine.binpacking import NodeBinPacker, parse_nodes
-from kubecost_engine.enterprise import EnterpriseService, verify_license
-from kubecost_engine.finops import normalize_records, reconcile, summarize
-from kubecost_engine.optimization import forecast, rightsizing
-from kubecost_engine.persistence import SQLiteSaaSStore
-from kubecost_engine.saas import SaaSControlPlane
-from kubecost_engine.security import AuthorizationError
+from tareline_engine.binpacking import NodeBinPacker, parse_nodes
+from tareline_engine.enterprise import EnterpriseService, verify_license
+from tareline_engine.finops import normalize_records, reconcile, summarize
+from tareline_engine.optimization import forecast, rightsizing
+from tareline_engine.persistence import SQLiteSaaSStore
+from tareline_engine.saas import SaaSControlPlane
+from tareline_engine.security import AuthorizationError
 
 
 def inventory():
@@ -326,8 +326,8 @@ def test_unsupported_postgres_does_not_claim_to_be_connected():
 
 
 def test_subscription_sandbox_lifecycle_and_idempotency(tmp_path):
-    from kubecost_engine.subscriptions import transition
-    from kubecost_engine.enterprise import PLANS
+    from tareline_engine.subscriptions import transition
+    from tareline_engine.enterprise import PLANS
 
     store = SQLiteSaaSStore(str(tmp_path / "subscription.db"))
     request = {
@@ -409,7 +409,7 @@ def test_expired_plan_and_observe_mode_cannot_be_approved(monkeypatch):
         )
         if mode == "assisted":
             monkeypatch.setattr(
-                "kubecost_engine.enterprise.time.time", lambda: plan["expires_at"] + 1
+                "tareline_engine.enterprise.time.time", lambda: plan["expires_at"] + 1
             )
         with pytest.raises(ValueError):
             service.post(

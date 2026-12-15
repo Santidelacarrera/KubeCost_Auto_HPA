@@ -21,7 +21,7 @@ import (
 )
 
 // LabelExclude opts a workload out: the planner abstains for it.
-const LabelExclude = "autoscaling.kubecost.io/exclude"
+const LabelExclude = "autoscaling.tareline.dev/exclude"
 
 func readRecommendation(path string) (recommend.Recommendation, error) {
 	var rec recommend.Recommendation

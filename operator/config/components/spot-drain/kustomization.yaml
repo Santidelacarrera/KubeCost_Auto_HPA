@@ -13,6 +13,6 @@ kind: Component
 resources:
 - spot_drain_role.yaml
 patches:
-- target: {kind: Deployment, name: kubecost-auto-hpa-operator}
+- target: {kind: Deployment, name: tareline-operator}
   patch: |-
     - {op: add, path: /spec/template/spec/containers/0/args/-, value: --enable-spot-drain}

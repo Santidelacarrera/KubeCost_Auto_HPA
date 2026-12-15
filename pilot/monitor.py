@@ -1,4 +1,4 @@
-"""Real-time pilot monitoring dashboard for KubeCost Auto-HPA.
+"""Real-time pilot monitoring dashboard for Tareline.
 
 Generates Grafana-compatible dashboards, Prometheus alerts, and Slack/email notifications.
 """
@@ -40,7 +40,7 @@ class PilotMonitor:
     ALERT_RULES = [
         AlertRule(
             name="PilotEngineDown",
-            expr='up{job="kubecost-auto-hpa-engine"} == 0',
+            expr='up{job="tareline-engine"} == 0',
             for_duration="2m",
             labels={"severity": "critical", "pilot": "true"},
             annotations={
@@ -50,7 +50,7 @@ class PilotMonitor:
         ),
         AlertRule(
             name="PilotRecommendationsStale",
-            expr='time() - kubecost_recommendation_last_updated_timestamp > 3600',
+            expr='time() - tareline_recommendation_last_updated_timestamp > 3600',
             for_duration="15m",
             labels={"severity": "warning", "pilot": "true"},
             annotations={
@@ -60,7 +60,7 @@ class PilotMonitor:
         ),
         AlertRule(
             name="PilotSavingsDropped",
-            expr='kubecost_savings_estimated_usd < 0',
+            expr='tareline_savings_estimated_usd < 0',
             for_duration="5m",
             labels={"severity": "warning", "pilot": "true"},
             annotations={
@@ -80,7 +80,7 @@ class PilotMonitor:
         ),
         AlertRule(
             name="PilotNoRecommendations",
-            expr='count(kubecost_recommendations_total) == 0',
+            expr='count(tareline_recommendations_total) == 0',
             for_duration="30m",
             labels={"severity": "warning", "pilot": "true"},
             annotations={
@@ -106,7 +106,7 @@ class PilotMonitor:
             title="Engine Health",
             type="stat",
             targets=[{
-                "expr": "up{job=\"kubecost-auto-hpa-engine\"}",
+                "expr": "up{job=\"tareline-engine\"}",
                 "legendFormat": "Engine Up",
             }],
             grid_pos={"x": 0, "y": 0, "w": 6, "h": 4},
@@ -116,7 +116,7 @@ class PilotMonitor:
             title="Engine Uptime",
             type="graph",
             targets=[{
-                "expr": "time() - process_start_time_seconds{job=\"kubecost-auto-hpa-engine\"}",
+                "expr": "time() - process_start_time_seconds{job=\"tareline-engine\"}",
                 "legendFormat": "Uptime (seconds)",
             }],
             grid_pos={"x": 6, "y": 0, "w": 12, "h": 8},
@@ -125,7 +125,7 @@ class PilotMonitor:
             title="Recommendations Generated (Total)",
             type="stat",
             targets=[{
-                "expr": "increase(kubecost_recommendations_generated_total[24h])",
+                "expr": "increase(tareline_recommendations_generated_total[24h])",
                 "legendFormat": "Last 24h",
             }],
             grid_pos={"x": 18, "y": 0, "w": 6, "h": 4},
@@ -134,7 +134,7 @@ class PilotMonitor:
             title="Recommendation Quality",
             type="table",
             targets=[{
-                "expr": "kubecost_recommendation_confidence",
+                "expr": "tareline_recommendation_confidence",
                 "format": "table",
             }],
             grid_pos={"x": 0, "y": 8, "w": 12, "h": 10},
@@ -143,10 +143,10 @@ class PilotMonitor:
             title="Estimated Savings (USD/month)",
             type="graph",
             targets=[{
-                "expr": "kubecost_savings_estimated_usd",
+                "expr": "tareline_savings_estimated_usd",
                 "legendFormat": "Estimated",
             }, {
-                "expr": "kubecost_savings_reconciled_usd",
+                "expr": "tareline_savings_reconciled_usd",
                 "legendFormat": "Reconciled",
             }],
             grid_pos={"x": 12, "y": 8, "w": 12, "h": 10},
@@ -191,7 +191,7 @@ class PilotMonitor:
             title="Active Recommendations",
             type="stat",
             targets=[{
-                "expr": "kubecost_recommendations_active",
+                "expr": "tareline_recommendations_active",
                 "legendFormat": "Active",
             }],
             grid_pos={"x": 18, "y": 18, "w": 6, "h": 4},
@@ -200,7 +200,7 @@ class PilotMonitor:
             title="Savings Reconciled vs Estimated",
             type="graph",
             targets=[{
-                "expr": "kubecost_savings_reconciled_usd / kubecost_savings_estimated_usd",
+                "expr": "tareline_savings_reconciled_usd / tareline_savings_estimated_usd",
                 "legendFormat": "Ratio",
             }],
             grid_pos={"x": 12, "y": 26, "w": 12, "h": 8},
@@ -214,7 +214,7 @@ class PilotMonitor:
     def generate_prometheus_rules(self) -> str:
         """Generate PrometheusRule YAML for pilot alerts."""
         groups = [{
-            "name": "kubecost-auto-hpa-pilot-alerts",
+            "name": "tareline-pilot-alerts",
             "interval": "30s",
             "rules": [
                 {
@@ -233,9 +233,9 @@ class PilotMonitor:
         """Generate Grafana dashboard JSON."""
         return {
             "dashboard": {
-                "title": "KubeCost Auto-HPA Pilot Monitor",
-                "uid": "kubecost-auto-hpa-pilot",
-                "tags": ["pilot", "kubecost", "autoscaling"],
+                "title": "Tareline Pilot Monitor",
+                "uid": "tareline-pilot",
+                "tags": ["pilot", "tareline", "autoscaling"],
                 "timezone": "utc",
                 "refresh": "30s",
                 "time": {
@@ -274,7 +274,7 @@ class PilotMonitor:
                     {"title": "Cluster", "value": alert_data.get("labels", {}).get("cluster", "unknown"), "short": True},
                     {"title": "Started At", "value": alert_data.get("startsAt", datetime.utcnow().isoformat()), "short": True},
                 ],
-                "footer": "KubeCost Auto-HPA Pilot Monitor",
+                "footer": "Tareline Pilot Monitor",
                 "ts": int(datetime.utcnow().timestamp()),
             }]
         }

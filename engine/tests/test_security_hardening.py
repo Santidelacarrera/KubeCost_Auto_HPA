@@ -26,19 +26,19 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from kubecost_engine.auth_billing import DEFAULT_KEY_EXPIRATION_DAYS, MultiTenantAuthManager
-from kubecost_engine.bootstrap import (
+from tareline_engine.auth_billing import DEFAULT_KEY_EXPIRATION_DAYS, MultiTenantAuthManager
+from tareline_engine.bootstrap import (
     process_stripe_webhook_event,
     reset_stripe_webhook_idempotency_cache,
 )
-from kubecost_engine.persistence import SQLiteSaaSStore
-from kubecost_engine.saas import SaaSControlPlane, get_control_plane
-from kubecost_engine.security import (
+from tareline_engine.persistence import SQLiteSaaSStore
+from tareline_engine.saas import SaaSControlPlane, get_control_plane
+from tareline_engine.security import (
     DistributedRateLimiter,
     RateLimitBackendUnavailableError,
     StripeWebhookConfigError,
 )
-from kubecost_engine.server import get_auth_manager, get_rate_limiter, make_server
+from tareline_engine.server import get_auth_manager, get_rate_limiter, make_server
 
 
 def _start_test_server():
@@ -135,7 +135,7 @@ def test_14_1_all_v1_endpoints_require_auth_when_engine_token_set(monkeypatch):
 
 def test_14_1_production_mode_without_engine_token_never_enables_demo_mode(monkeypatch):
     monkeypatch.delenv("ENGINE_TOKEN", raising=False)
-    monkeypatch.setenv("KUBECOST_ENV", "production")
+    monkeypatch.setenv("TARELINE_ENV", "production")
     monkeypatch.setenv("STANDALONE_SINGLE_REPLICA", "true")
     srv, base_url = _start_test_server()
     try:
@@ -151,6 +151,27 @@ def test_14_1_production_mode_without_engine_token_never_enables_demo_mode(monke
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+@pytest.mark.parametrize(
+    ("tareline_env", "legacy_env", "expected"),
+    [
+        ("production", None, True),
+        (None, "production", True),  # pre-rename variable, still honoured
+        (None, None, False),
+        ("development", "production", False),  # the new name wins when both are set
+    ],
+)
+def test_production_mode_reads_tareline_env_and_the_legacy_kubecost_env(monkeypatch, tareline_env, legacy_env, expected):
+    from tareline_engine.security import is_production_mode
+
+    for key in ("TARELINE_ENV", "KUBECOST_ENV", "APP_ENV", "ENVIRONMENT", "REQUIRE_AUTH"):
+        monkeypatch.delenv(key, raising=False)
+    if tareline_env is not None:
+        monkeypatch.setenv("TARELINE_ENV", tareline_env)
+    if legacy_env is not None:
+        monkeypatch.setenv("KUBECOST_ENV", legacy_env)
+    assert is_production_mode() is expected
 
 
 def test_14_1_api_key_lifecycle_90day_expiry_revocation_rotation_and_masking(monkeypatch):
@@ -602,7 +623,7 @@ def test_14_3_redis_distributed_counters_restart_persistence_and_prod_fail_close
     store2.close()
 
     # 3. Production fail-closed when Redis is required but missing/unavailable
-    monkeypatch.setenv("KUBECOST_ENV", "production")
+    monkeypatch.setenv("TARELINE_ENV", "production")
     monkeypatch.setenv("STANDALONE_SINGLE_REPLICA", "false")
     monkeypatch.delenv("REDIS_URL", raising=False)
     prod_limiter = DistributedRateLimiter()

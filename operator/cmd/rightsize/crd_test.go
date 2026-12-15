@@ -120,7 +120,7 @@ func TestPublishStampsThePublisherAndRefusesWithoutOne(t *testing.T) {
 		t.Fatal(err)
 	}
 	obj, _ := dyn.Resource(wrecGVR).Namespace("shop").Get(context.Background(), name, metav1.GetOptions{})
-	if obj.GetAnnotations()["autoscaling.kubecost.io/published-by"] != "alice@example.com" {
+	if obj.GetAnnotations()["autoscaling.tareline.dev/published-by"] != "alice@example.com" {
 		t.Fatalf("%v", obj.GetAnnotations())
 	}
 	if _, err := publishRecommendation(context.Background(), newDyn(), recFor(), "", ""); err == nil {

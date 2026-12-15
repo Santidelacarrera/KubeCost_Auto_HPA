@@ -5,7 +5,7 @@ Phase 3 (application) is ADR-0002. Phase 2 (CRD) is not implemented. Phase 1 ran
 
 ## Context
 
-The repository today is an autoscaler: it scales replicas from demand and a KubeCost cost policy, can resize pods in place (legacy `KubeCostHPA`),
+The repository today is an autoscaler: it scales replicas from demand and a KubeCost cost policy, can resize pods in place (legacy `CostHPA`),
 and drains Spot nodes. It has no way to say "this workload requests 2 CPU and needs 400m", and it has no policy, approval or rollback machinery.
 The product brief asks for explainable CPU/memory requests/limits recommendations (percentiles, headroom, OOM/throttle/latency vetoes,
 abstention on poor data), applied only under explicit policy and with verified rollback.
@@ -39,7 +39,7 @@ No real cluster, Prometheus or KubeCost has been available to validate anything 
 
 ## Alternatives considered
 
-* **Extend `KubeCostAutoscaler`:** rejected. It would couple a statistical, history-based analysis to a control loop that must stay simple and single-writer,
+* **Extend `CostAutoscaler`:** rejected. It would couple a statistical, history-based analysis to a control loop that must stay simple and single-writer,
   and would hand write permissions to code whose output is advisory.
 * **Adopt VPA in recommendation-only mode and read its status:** cheaper to build, and worth a spike before Phase 2. Not chosen as the sole answer because
   VPA recommendations are not explainable per input, and the brief requires abstention rules and cost context. Decision to revisit after the spike.

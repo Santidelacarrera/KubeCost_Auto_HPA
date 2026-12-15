@@ -27,7 +27,7 @@ Nothing in this file has been published, signed in a real registry, or run on a 
 | Source vulnerability scan (govulncheck) | CI job `operator` | runs in CI on every push; **BLOCKED locally** (the sandbox cannot reach vuln.go.dev); last CI result was green |
 | Image vulnerability scan (Trivy, HIGH/CRITICAL, fixable only) | `.github/workflows/supply-chain.yml` (manual + weekly) | **PREPARED**, never run; there is no Docker daemon here, and the action version was not verified to exist |
 | Image-level SBOM from the final image contents (OS packages) | BuildKit SBOM above | **PREPARED** |
-| Reproducible version/commit identification | `-ldflags -X main.version/commit` (Dockerfile `ARG VERSION/COMMIT`, `release.yml` `build-args`), `--version`, metric `kubecost_auto_hpa_build_info`, OCI labels from metadata-action | **VERIFIED** for the binary (a real build reports the injected values, test `TestVersionIsInjectedAtLinkTime`, `hack/release-dry-run.sh`); the Docker/CI propagation is **PREPARED** |
+| Reproducible version/commit identification | `-ldflags -X main.version/commit` (Dockerfile `ARG VERSION/COMMIT`, `release.yml` `build-args`), `--version`, metric `tareline_build_info`, OCI labels from metadata-action | **VERIFIED** for the binary (a real build reports the injected values, test `TestVersionIsInjectedAtLinkTime`, `hack/release-dry-run.sh`); the Docker/CI propagation is **PREPARED** |
 | Least-privilege workflow permissions | `ci.yml`: `contents: read`; `release.yml`: `contents: read` by default, `packages: write` only on jobs that push, `id-token: write` only on signing jobs | **VERIFIED** statically (actionlint) |
 | Secrets in CI | only `GITHUB_TOKEN`; no repository secrets are referenced; pull requests from forks do not receive it | **VERIFIED** by reading the workflows |
 | Build reproducibility | `-trimpath`, `CGO_ENABLED=0`, `go.sum`, module cache | partial: base images are floating tags (`golang:1.27`, `python:3.14-slim`, distroless `:nonroot`), actions are pinned by tag not by commit SHA; not byte-for-byte reproducible |
@@ -42,12 +42,12 @@ Nothing in this file has been published, signed in a real registry, or run on a 
 
 ```bash
 # image: signature by the release workflow of this repository
-cosign verify ghcr.io/<owner>/kubecost-auto-hpa-operator:0.1.0 \
-  --certificate-identity "https://github.com/<owner>/KubeCost_Auto_HPA/.github/workflows/release.yml@refs/tags/v0.1.0" \
+cosign verify ghcr.io/<owner>/tareline-operator:0.5.0 \
+  --certificate-identity "https://github.com/<owner>/KubeCost_Auto_HPA/.github/workflows/release.yml@refs/tags/v0.5.0" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 # provenance and SBOM attestations stored by BuildKit
-docker buildx imagetools inspect ghcr.io/<owner>/kubecost-auto-hpa-operator:0.1.0 --format '{{json .Provenance}}'
-docker buildx imagetools inspect ghcr.io/<owner>/kubecost-auto-hpa-operator:0.1.0 --format '{{json .SBOM}}'
+docker buildx imagetools inspect ghcr.io/<owner>/tareline-operator:0.5.0 --format '{{json .Provenance}}'
+docker buildx imagetools inspect ghcr.io/<owner>/tareline-operator:0.5.0 --format '{{json .SBOM}}'
 ```
 
 ## Not done

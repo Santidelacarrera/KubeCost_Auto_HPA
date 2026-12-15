@@ -96,7 +96,7 @@ func TestManagerBinaryAgainstRealAPIServer(t *testing.T) {
 	mkPod(t, c, "api-1", "node-a")
 	mkPod(t, c, "api-2", "node-a")
 	must(c.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "KubeCostHPA",
+		"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "CostHPA",
 		"metadata": map[string]any{"name": "api", "namespace": "shop"},
 		"spec": map[string]any{"targetRef": map[string]any{"name": "api"}, "slo": map[string]any{"p99LatencyMs": int64(200)},
 			"cooldown": "1s", "interval": "1s"},
@@ -107,7 +107,7 @@ func TestManagerBinaryAgainstRealAPIServer(t *testing.T) {
 		var p corev1.Pod
 		if err := c.Get(ctx, client.ObjectKey{Namespace: "shop", Name: "api-2"}, &p); err == nil &&
 			p.Spec.Containers[0].Resources.Requests.Cpu().MilliValue() < 1000 {
-			var h v1alpha1.KubeCostHPA
+			var h v1alpha1.CostHPA
 			must(c.Get(ctx, client.ObjectKey{Namespace: "shop", Name: "api"}, &h))
 			if h.Status.DesiredCPUMillicores == 0 || h.Status.LastAction == "" {
 				t.Fatalf("status not populated: %+v", h.Status)
@@ -127,12 +127,12 @@ func TestManagerBinaryAgainstRealAPIServer(t *testing.T) {
 	t.Fatalf("pods were never resized\nmanager logs:\n%s", logs.String())
 }
 
-// Deleting the KubeCostHPA must hand the pods back at their template resources
+// Deleting the CostHPA must hand the pods back at their template resources
 // (the finalizer) and then let the resource go.
 func deleteAndExpectRestore(t *testing.T, c client.Client, logs *syncBuffer) {
 	t.Helper()
 	ctx := context.Background()
-	var h v1alpha1.KubeCostHPA
+	var h v1alpha1.CostHPA
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "shop", Name: "api"}, &h); err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func deleteAndExpectRestore(t *testing.T, c client.Client, logs *syncBuffer) {
 		var p corev1.Pod
 		cpuOK := c.Get(ctx, client.ObjectKey{Namespace: "shop", Name: "api-2"}, &p) == nil &&
 			p.Spec.Containers[0].Resources.Requests.Cpu().MilliValue() == 1000
-		gone := apierrors.IsNotFound(c.Get(ctx, client.ObjectKey{Namespace: "shop", Name: "api"}, &v1alpha1.KubeCostHPA{}))
+		gone := apierrors.IsNotFound(c.Get(ctx, client.ObjectKey{Namespace: "shop", Name: "api"}, &v1alpha1.CostHPA{}))
 		if cpuOK && gone {
 			return
 		}
@@ -156,10 +156,10 @@ func deleteAndExpectRestore(t *testing.T, c client.Client, logs *syncBuffer) {
 	t.Fatalf("pods were not restored / resource not released after delete\nmanager logs:\n%s", logs.String())
 }
 
-// The KubeCostAutoscaler controller wired by main(): flags, KubeCost client,
+// The CostAutoscaler controller wired by main(): flags, KubeCost client,
 // field index, watches. envtest has no metrics-server, so the controller must
 // notice that, report it and hold (not guess).
-func TestManagerRunsKubeCostAutoscalerAgainstRealAPIServer(t *testing.T) {
+func TestManagerRunsCostAutoscalerAgainstRealAPIServer(t *testing.T) {
 	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
 		t.Skip("KUBEBUILDER_ASSETS not set")
 	}
@@ -232,7 +232,7 @@ func TestManagerRunsKubeCostAutoscalerAgainstRealAPIServer(t *testing.T) {
 
 	deadline := time.Now().Add(60 * time.Second)
 	for time.Now().Before(deadline) {
-		var a v1alpha1.KubeCostAutoscaler
+		var a v1alpha1.CostAutoscaler
 		if err := c.Get(ctx, client.ObjectKey{Namespace: "production", Name: "payments-autoscaler"}, &a); err == nil {
 			mc := meta.FindStatusCondition(a.Status.Conditions, v1alpha1.ConditionMetricsAvailable)
 			if mc != nil && mc.Status == metav1.ConditionFalse && mc.Reason == "DemandUnavailable" {
@@ -255,7 +255,7 @@ func TestManagerRunsKubeCostAutoscalerAgainstRealAPIServer(t *testing.T) {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
-	t.Fatalf("the KubeCostAutoscaler was never reconciled\nmanager logs:\n%s", logs.String())
+	t.Fatalf("the CostAutoscaler was never reconciled\nmanager logs:\n%s", logs.String())
 }
 
 // syncBuffer collects the manager's output. exec copies stdout and stderr on their

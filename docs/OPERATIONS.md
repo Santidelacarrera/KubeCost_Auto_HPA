@@ -19,11 +19,11 @@
 
 ## Rolling out safely
 
-1. Create the `KubeCostHPA` with `dryRun: true`. Read `kubectl get kchpa -o wide` and the `LastReason` in `status`: it
+1. Create the `CostHPA` with `dryRun: true`. Read `kubectl get chpa -o wide` and the `LastReason` in `status`: it
    states what the operator *would* do.
 2. When decisions look right, set `dryRun: false`. Start with a low-risk workload and a generous `slo.p99LatencyMs`.
 3. Pods that already exist are resized in place; new pods start from the Deployment template and are converged on the next
-   reconcile. Deleting the `KubeCostHPA` returns the pods to the template resources (finalizer) — replica changes are not reverted.
+   reconcile. Deleting the `CostHPA` returns the pods to the template resources (finalizer) — replica changes are not reverted.
 
 ## Recommended alerts
 
@@ -31,13 +31,13 @@ Enable `prometheusRule.enabled` in the Helm chart, or copy these:
 
 | Alert | Expression | Why |
 |---|---|---|
-| Budget frozen | `kubecost_hpa_budget_frozen == 1` for 10m | Growth is blocked: SLO risk. |
-| Spot drain failing | `increase(kubecost_spot_drains_total{result="failed"}[15m]) > 0` | Workloads may be interrupted ungracefully. |
-| Operator down | `absent(up{job=~".*kubecost-auto-hpa.*"} == 1)` | Nothing is being evaluated. |
-| Resize churn | `sum(increase(kubecost_hpa_resizes_total[1h])) by (namespace,name) > 12` | Flapping: widen `cooldown` or the SLO band. |
+| Budget frozen | `tareline_hpa_budget_frozen == 1` for 10m | Growth is blocked: SLO risk. |
+| Spot drain failing | `increase(tareline_spot_drains_total{result="failed"}[15m]) > 0` | Workloads may be interrupted ungracefully. |
+| Operator down | `absent(up{job=~".*tareline.*"} == 1)` | Nothing is being evaluated. |
+| Resize churn | `sum(increase(tareline_hpa_resizes_total[1h])) by (namespace,name) > 12` | Flapping: widen `cooldown` or the SLO band. |
 
 Useful panels (Grafana dashboard in `deploy/compose/grafana/dashboards`): cost per request, estimated hourly savings,
-accumulated savings (`kubecost_hpa_savings_usd_total`), desired CPU, resizes by action.
+accumulated savings (`tareline_hpa_savings_usd_total`), desired CPU, resizes by action.
 
 ## Failure behaviour
 
@@ -76,7 +76,7 @@ The chart installs the operator with `--observe-only=true` (`operator.observeOnl
 its decisions are reported (status, events, metrics) but **nothing is written**: no replica change, no in-place resize, no fallback
 HPA, no Spot cordon/drain (that controller is not started). `spec.dryRun` per resource still works and is additive. To let the
 operator act, review the reported decisions first, then `helm upgrade --set operator.observeOnly=false`.
-Check it: `kubectl get kca -o jsonpath='{.items[*].status.conditions[?(@.type=="ScalingActive")].reason}'` should print `ObserveOnly`.
+Check it: `kubectl get cas -o jsonpath='{.items[*].status.conditions[?(@.type=="ScalingActive")].reason}'` should print `ObserveOnly`.
 Not implemented here: per-namespace allow/deny lists, maintenance windows, approvals, canary, rollback on SLO degradation (see the report).
 ## Engine readiness and PostgreSQL failover
 
@@ -293,7 +293,7 @@ UID and the latest resource version atomically. A matching committed reservation
 can confirm an ambiguous response; changed safety state requires investigation.
 
 Register the target under its `kube-system` namespace UID as the cluster ID. Label
-eligible nodes `autoscaling.kubecost.io/consolidation-enabled=true`. At least one
+eligible nodes `autoscaling.tareline.dev/consolidation-enabled=true`. At least one
 ready, schedulable node must remain outside that pool. Create an assisted plan and
 approve it using a second principal. Start a claim within the plan's five-minute window
 using an API key with `enterprise:read` and `consolidation:execute`.
@@ -313,7 +313,7 @@ claim.
 To approve eviction, set `execution_strategy: stateless-eviction` when creating
 the assisted plan. The approval covers up to five pods of healthy Deployments
 with two or more replicas and the Deployment label
-`autoscaling.kubecost.io/eviction-enabled=true`. Each Deployment needs a
+`autoscaling.tareline.dev/eviction-enabled=true`. Each Deployment needs a
 same-named PDB whose `matchLabels` selector matches the Deployment. It must allow
 one eviction and protect at least all but one replica. The executor needs access
 to read Deployments, ReplicaSets and PDBs and create `pods/eviction`.
@@ -327,6 +327,6 @@ another interruption. Pods already relocated stay at their destinations.
 If the node is cordoned by another actor, inspect its reservation before proceeding.
 An operator can review the plan annotation and undo the cordon with
 `kubectl --context CONTEXT uncordon NODE`. After inspecting the node, clear the
-plan marker with `kubectl --context CONTEXT annotate node NODE autoscaling.kubecost.io/consolidation-plan-`.
+plan marker with `kubectl --context CONTEXT annotate node NODE autoscaling.tareline.dev/consolidation-plan-`.
 The cluster autoscaler decides when to release the node. Uncordoning restores
 scheduling capacity. It cannot restore a pod that was already evicted.

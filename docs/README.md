@@ -35,8 +35,8 @@ document disagrees with it, STATUS.md is right. Some documents are written in Sp
 |---|---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Components, data flow, execution flow, what was deliberately not built | EN |
 | [RECOMMENDER.md](RECOMMENDER.md) | The rightsizing algorithm, trend forecast, spikes, backtest | EN |
-| [KUBECOST_AUTOSCALER.md](KUBECOST_AUTOSCALER.md) | `KubeCostAutoscaler`: cost-aware replica scaling | EN |
-| [CRD.md](CRD.md) | Custom resources (`KubeCostAutoscaler`, `KubeCostHPA`, `WorkloadRecommendation`) | EN |
+| [COST_AUTOSCALER.md](COST_AUTOSCALER.md) | `CostAutoscaler`: cost-aware replica scaling | EN |
+| [CRD.md](CRD.md) | Custom resources (`CostAutoscaler`, `CostHPA`, `WorkloadRecommendation`) | EN |
 | [API.md](API.md) | CLI, engine HTTP API | EN |
 | [SAFETY.md](SAFETY.md) | Policy, approvals, signed approvals, audit, rollback conditions | EN |
 | [NODES.md](NODES.md) | Node analysis, what GKE and AKS do, what this product never does | EN |
@@ -97,7 +97,7 @@ targets, not results. The legal templates were not reviewed by a lawyer.
 | [LOAD_TEST_AND_HIGH_CONCURRENCY_REPORT.md](LOAD_TEST_AND_HIGH_CONCURRENCY_REPORT.md) | Local load test of the engine API (not a certification) | ES |
 | [ENTERPRISE_ORDER_FORM_AND_MSA_TEMPLATE.md](ENTERPRISE_ORDER_FORM_AND_MSA_TEMPLATE.md) | Order form and MSA template (not reviewed by a lawyer) | EN |
 | [DATA_PROCESSING_ADDENDUM_TEMPLATE.md](DATA_PROCESSING_ADDENDUM_TEMPLATE.md) | DPA template (not reviewed by a lawyer) | ES |
-| [OSS_README.md](OSS_README.md) | The small Python CLI at the repository root (`kubecost-auto-hpa`: validate-config, run skeleton, pilot-report) | EN |
+| [OSS_README.md](OSS_README.md) | The small Python CLI at the repository root (`tareline`: validate-config, run skeleton, pilot-report) | EN |
 
 ### Archived sales drafts
 

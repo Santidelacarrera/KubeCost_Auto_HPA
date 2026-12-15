@@ -22,10 +22,10 @@ const (
 )
 
 // AnnotationExecutionMode allows per-workload or per-autoscaler override of the execution mode.
-const AnnotationExecutionMode = "autoscaling.kubecost.io/execution-mode"
+const AnnotationExecutionMode = "autoscaling.tareline.dev/execution-mode"
 
 // AnnotationEmergencyStop is an explicit kill-switch annotation.
-const AnnotationEmergencyStop = "autoscaling.kubecost.io/emergency-stop"
+const AnnotationEmergencyStop = "autoscaling.tareline.dev/emergency-stop"
 
 // AllowsKubernetesWrites returns true only when the mode permits mutating cluster state.
 func (m Mode) AllowsKubernetesWrites() bool {
@@ -70,7 +70,7 @@ func ParseMode(raw string, dryRunFlag bool, pausedFlag bool) Mode {
 func ResolveFromAnnotations(annotations map[string]string, dryRunFlag bool) Mode {
 	if annotations != nil {
 		if strings.EqualFold(annotations[AnnotationEmergencyStop], "true") ||
-			strings.EqualFold(annotations["autoscaling.kubecost.io/pause"], "true") {
+			strings.EqualFold(annotations["autoscaling.tareline.dev/pause"], "true") {
 			return ModeEmergencyStop
 		}
 		if m, ok := annotations[AnnotationExecutionMode]; ok && m != "" {

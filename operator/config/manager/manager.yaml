@@ -1,21 +1,21 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kubecost-auto-hpa-operator
-  labels: {app.kubernetes.io/name: kubecost-auto-hpa, app.kubernetes.io/component: operator}
+  name: tareline-operator
+  labels: {app.kubernetes.io/name: tareline, app.kubernetes.io/component: operator}
 spec:
   replicas: 2
   selector:
-    matchLabels: {app.kubernetes.io/name: kubecost-auto-hpa, app.kubernetes.io/component: operator}
+    matchLabels: {app.kubernetes.io/name: tareline, app.kubernetes.io/component: operator}
   template:
     metadata:
-      labels: {app.kubernetes.io/name: kubecost-auto-hpa, app.kubernetes.io/component: operator}
+      labels: {app.kubernetes.io/name: tareline, app.kubernetes.io/component: operator}
     spec:
-      serviceAccountName: kubecost-auto-hpa
+      serviceAccountName: tareline
       securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
       containers:
       - name: manager
-        image: ghcr.io/santidelacarrera/kubecost-auto-hpa-operator:latest
+        image: ghcr.io/santidelacarrera/tareline-operator:latest
         # Safe default, same as the Helm chart: every decision is computed and reported, nothing is written to the cluster
         # (and Spot draining is off). Remove --observe-only in your own overlay only after reviewing the decisions
         # (docs/CONFIGURATION.md). The test overlays under overlays/ replace these args and therefore DO write.
@@ -23,11 +23,11 @@ spec:
         env:
         - {name: PROMETHEUS_URL, value: "http://prometheus-server.monitoring:80"}
         - {name: KUBECOST_URL, value: "http://kubecost-cost-analyzer.kubecost:9090"}
-        - {name: ENGINE_URL, value: "http://kubecost-auto-hpa-engine:8000"}
-        - {name: REDIS_ADDR, value: "kubecost-auto-hpa-redis:6379"}
+        - {name: ENGINE_URL, value: "http://tareline-engine:8000"}
+        - {name: REDIS_ADDR, value: "tareline-redis:6379"}
         # Optional bearer token for KubeCost (never logged, never stored in status).
         - name: KUBECOST_TOKEN
-          valueFrom: {secretKeyRef: {name: kubecost-auto-hpa-kubecost, key: token, optional: true}}
+          valueFrom: {secretKeyRef: {name: tareline-kubecost, key: token, optional: true}}
         ports:
         - {name: metrics, containerPort: 8080}
         - {name: probes, containerPort: 8081}

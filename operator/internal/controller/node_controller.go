@@ -15,10 +15,10 @@ import (
 )
 
 // DrainedAnnotation marks a node already handled, keeping reconciles idempotent.
-const DrainedAnnotation = "autoscaling.kubecost.io/spot-drained"
+const DrainedAnnotation = "autoscaling.tareline.dev/spot-drained"
 
 // InterruptionAnnotation can be set by any external signal source to request a drain.
-const InterruptionAnnotation = "autoscaling.kubecost.io/spot-interruption"
+const InterruptionAnnotation = "autoscaling.tareline.dev/spot-interruption"
 
 var spotLabels = map[string][]string{
 	"eks.amazonaws.com/capacityType":        {"SPOT"},

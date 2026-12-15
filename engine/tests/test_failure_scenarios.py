@@ -7,18 +7,18 @@ plus the Fase 10 Cast AI + Tremor UI API contracts.
 import math
 import pytest
 
-from kubecost_engine.binpacking import NodeBinPacker, NodeState, PodPlacement
-from kubecost_engine.economics import (
+from tareline_engine.binpacking import NodeBinPacker, NodeState, PodPlacement
+from tareline_engine.economics import (
     audit_counterfactual_savings,
     cost_per_1k_successful_requests,
     evaluate_economic_objective,
 )
-from kubecost_engine.oom_shield import OOMProtectionShield
-from kubecost_engine.predictive import PredictiveAutoscaler, detect_model_drift
-from kubecost_engine.saas import SaaSControlPlane
-from kubecost_engine.scaling import arbitrate_scaling_strategy, recommend_resize
-from kubecost_engine.server import evaluate
-from kubecost_engine.spot import evaluate_spot_interruption_risk
+from tareline_engine.oom_shield import OOMProtectionShield
+from tareline_engine.predictive import PredictiveAutoscaler, detect_model_drift
+from tareline_engine.saas import SaaSControlPlane
+from tareline_engine.scaling import arbitrate_scaling_strategy, recommend_resize
+from tareline_engine.server import evaluate
+from tareline_engine.spot import evaluate_spot_interruption_risk
 
 
 def test_scenario_01_and_02_missing_or_incomplete_metrics():

@@ -78,7 +78,7 @@ def test_requested_checks_include_restore_compose_and_real_engine(tmp_path, monk
     # A local acceptance command must not turn into a cloud deployment or touch
     # the operator's real data merely because it was started from a prod shell.
     for key in ("POSTGRES_DSN", "SAAS_DB_PATH", "REDIS_URL", "ENGINE_ADMIN_TOKEN",
-                "TELEMETRY_RETENTION_DAYS", "NEXUS_TELEMETRY_ENABLED", "KUBECOST_ENV",
+                "TELEMETRY_RETENTION_DAYS", "NEXUS_TELEMETRY_ENABLED", "TARELINE_ENV", "KUBECOST_ENV",
                 "KCA_PRODUCTION_REMOTE_CONTEXT", "KCA_PRODUCTION_ENGINE_IMAGE", "KCA_PRODUCTION_PULL_CONFIG",
                 "KCA_FAILOVER_ENGINE_IMAGE"):
         monkeypatch.setenv(key, "must-not-be-inherited")
@@ -88,7 +88,7 @@ def test_requested_checks_include_restore_compose_and_real_engine(tmp_path, monk
     def run(command, **kwargs):
         commands.append(command)
         for key in ("POSTGRES_DSN", "SAAS_DB_PATH", "REDIS_URL", "ENGINE_ADMIN_TOKEN",
-                    "TELEMETRY_RETENTION_DAYS", "NEXUS_TELEMETRY_ENABLED", "KUBECOST_ENV",
+                    "TELEMETRY_RETENTION_DAYS", "NEXUS_TELEMETRY_ENABLED", "TARELINE_ENV", "KUBECOST_ENV",
                     "KCA_PRODUCTION_REMOTE_CONTEXT", "KCA_PRODUCTION_ENGINE_IMAGE", "KCA_PRODUCTION_PULL_CONFIG",
                     "KCA_FAILOVER_ENGINE_IMAGE"):
             assert key not in kwargs["env"], key

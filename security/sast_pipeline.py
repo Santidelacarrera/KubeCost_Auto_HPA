@@ -233,7 +233,7 @@ class SASTPipeline:
             "runs": [{
                 "tool": {
                     "driver": {
-                        "name": "KubeCost Auto-HPA SAST Pipeline",
+                        "name": "Tareline SAST Pipeline",
                         "version": "1.0.0",
                         "informationUri": "https://github.com/Santidelacarrera/KubeCost_Auto_HPA",
                         "rules": list(rules.values()),

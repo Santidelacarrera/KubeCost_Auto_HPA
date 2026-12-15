@@ -3,7 +3,7 @@
   "currency": "usd",
   "tiers": {
     "growth": {
-      "name": "KubeCost Auto-HPA Growth Tier",
+      "name": "Tareline Growth Tier",
       "product_id": "mock__products_650662",
       "prices": {
         "monthly": {
@@ -27,7 +27,7 @@
       ]
     },
     "enterprise": {
-      "name": "KubeCost Auto-HPA Mission-Critical Enterprise Tier",
+      "name": "Tareline Mission-Critical Enterprise Tier",
       "product_id": "mock__products_972213",
       "prices": {
         "monthly": {

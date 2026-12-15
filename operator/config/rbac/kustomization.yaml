@@ -10,7 +10,7 @@ resources:
 # Each "test" makes the build fail, instead of removing the wrong rule, if a regenerated role.yaml
 # changes the rule order.
 patches:
-- target: {kind: ClusterRole, name: kubecost-auto-hpa-manager}
+- target: {kind: ClusterRole, name: tareline-manager}
   patch: |-
     - {op: test, path: /rules/3/resources, value: [pods/eviction]}
     - {op: test, path: /rules/3/verbs, value: [create]}

@@ -78,7 +78,7 @@ PostgreSQL real, usuarios y roles, cuotas de inventario, backtesting y telemetri
 
 ## Implementación disponible
 
-- Operadores Go para KubeCostHPA y KubeCostAutoscaler, métricas, límites de seguridad, resize y arbitraje de propiedad existentes.
+- Operadores Go para CostHPA y CostAutoscaler, métricas, límites de seguridad, resize y arbitraje de propiedad existentes.
 - Recomendaciones CPU/memoria con historial, percentiles, margen configurable, límites de reducción, picos y señal OOM; API persistente `/v1/rightsizing`.
 - Predicciones con timestamps, ventanas, rechazo de muestras insuficientes/irregulares, evidencia de ciclos y registro de observación posterior. Los intervalos son heurísticos, no calibrados estadísticamente.
 - Planificador de consolidación que respeta CPU/memoria reservadas, exclusiones, readiness, taints/tolerations, selector y zona; bloquea PVC, afinidades complejas y StatefulSets en vez de simular soporte del scheduler.

@@ -1,0 +1,117 @@
+# Production Hardened Values for Tareline (Nexus Security & AI Lab — Pillar 2)
+# Validates strictly against deploy/helm/tareline/values.schema.json
+operator:
+  extraArgs: []  # Admission webhook requires a separate TLS implementation before exposure
+  extraEnv: []
+  extraVolumes: []
+  extraVolumeMounts: []
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  image:
+    repository: ghcr.io/santidelacarrera/tareline-operator
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 2
+  leaderElect: true
+  enableSpotDrain: false
+  enableCostAutoscaler: true
+  kubecostMaxAttempts: 3
+  drainTimeout: 2m
+  cpuPricePerCoreHour: "0.031"
+  memPricePerGiBHour: "0.004"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+engine:
+  environment: production
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+  image:
+    repository: ghcr.io/santidelacarrera/tareline-engine
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+
+prometheus:
+  url: http://prometheus-server.monitoring:80
+
+kubecost:
+  url: http://kubecost-cost-analyzer.kubecost:9090
+
+redis:
+  enabled: true
+  external:
+    addr: ""
+    passwordSecret:
+      name: ""
+      key: password
+  # Empty selects the release's patched Redis image using Chart.AppVersion.
+  image: ""
+  maxmemory: 128mb
+  maxmemoryPolicy: noeviction
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+    appendFsync: always
+  resources:
+    requests: {cpu: 25m, memory: 192Mi}
+    limits: {memory: 512Mi}
+
+serviceMonitor:
+  enabled: true
+
+auth:
+  engine:
+    secretName: tareline-engine-auth
+    key: token
+    tenantId: default-tenant   # set to your organization; the operator uses the token's bound tenant
+  prometheus:
+    secretName: ""
+    key: token
+  kubecost:
+    secretName: ""
+    key: token
+
+tls:
+  engine:
+    secretName: tareline-engine-server-tls
+    clientSecretName: tareline-operator-client-tls
+
+telemetry:
+  enabled: false
+  stream: "nexus:telemetry"
+  tenantId: ""
+
+networkPolicy:
+  enabled: true
+  operatorEgress:
+    enabled: false
+    rules: []
+
+prometheusRule:
+  enabled: true
+
+grafanaDashboard:
+  enabled: true
+  label: grafana_dashboard
+  labelValue: "1"
+  annotations:
+    grafana_folder: "Nexus FinOps & Kubernetes Economics"

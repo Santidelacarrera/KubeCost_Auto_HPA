@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 _APPLICATION_PREFIXES = ("ENGINE_", "SAAS_", "POSTGRES_", "RATE_LIMIT_", "TLS_", "STRIPE_",
                          "NEXUS_", "TELEMETRY_", "LICENSE_", "KCA_PRODUCTION_")
-_APPLICATION_KEYS = {"KUBECOST_ENV", "APP_ENV", "ENVIRONMENT", "REDIS_URL", "REQUIRE_AUTH",
+_APPLICATION_KEYS = {"TARELINE_ENV", "KUBECOST_ENV", "APP_ENV", "ENVIRONMENT", "REDIS_URL", "REQUIRE_AUTH",
                      "REQUIRE_LICENSE", "ENABLE_AUTOMATED_CONSOLIDATION", "STANDALONE_SINGLE_REPLICA",
                      "WEB_DIR", "PORT", "MAX_WORKERS", "HTTP_SOCKET_TIMEOUT_SECONDS",
                      "LOCAL_READINESS_PORT", "TRUSTED_PROXIES", "ALLOWED_FRAME_ANCESTORS",
@@ -62,7 +62,7 @@ def main():
                 "engine/tests",
                 "-q",
                 "--junitxml=" + str(output / "python.xml"),
-                "--cov=kubecost_engine",
+                "--cov=tareline_engine",
                 "--cov-fail-under=80",
                 "--cov-report=json:" + str(output / "coverage.json"),
                 "--cov-report=term",
@@ -89,16 +89,16 @@ def main():
         ("benchmarks", [sys.executable, "-m", "pytest", "benchmarks", "validation/test_backup.py",
                         "validation/test_verification_runner.py", "validation/test_consolidation_node.py", "-q",
                         "--junitxml=" + str(output / "benchmarks.xml")], root),
-        ("helm", ["helm", "lint", "deploy/helm/kubecost-auto-hpa"], root),
+        ("helm", ["helm", "lint", "deploy/helm/tareline"], root),
         (
             "helm-production",
             [
                 "helm",
                 "template",
                 "verification",
-                "deploy/helm/kubecost-auto-hpa",
+                "deploy/helm/tareline",
                 "-f",
-                "deploy/helm/kubecost-auto-hpa/values-production.yaml",
+                "deploy/helm/tareline/values-production.yaml",
             ],
             root,
         ),

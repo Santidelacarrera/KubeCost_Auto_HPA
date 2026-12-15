@@ -1,17 +1,17 @@
-# ClusterRoleBinding for kubecost-auto-hpa engine
+# ClusterRoleBinding for tareline engine
 # Binds the reader role to the engine's ServiceAccount
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: kubecost-auto-hpa-engine-reader
+  name: tareline-engine-reader
   labels:
-    app.kubernetes.io/name: kubecost-auto-hpa
+    app.kubernetes.io/name: tareline
     app.kubernetes.io/component: engine
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: kubecost-auto-hpa-engine-reader
+  name: tareline-engine-reader
 subjects:
 - kind: ServiceAccount
-  name: kubecost-auto-hpa-engine
+  name: tareline-engine
   namespace: kubecost-system

@@ -1,5 +1,5 @@
 name: Bug Report
-description: File a bug report to help improve KubeCost Auto-HPA
+description: File a bug report to help improve Tareline
 title: "[Bug]: "
 labels: ["bug", "triage"]
 body:
@@ -28,8 +28,8 @@ body:
       label: Steps to Reproduce
       description: How can we reproduce this?
       value: |
-        1. Deploy KubeCost Auto-HPA version '...'
-        2. Create a KubeCostAutoscaler resource with '...'
+        1. Deploy Tareline version '...'
+        2. Create a CostAutoscaler resource with '...'
         3. Observe '...'
     validations:
       required: true

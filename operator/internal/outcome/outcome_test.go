@@ -82,13 +82,13 @@ func TestWritePrometheusIsValidExpositionWithTheSummaryNumbers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, b.String())
 	}
-	if got := fams["kubecost_audit_acceptance_ratio"].GetMetric()[0].GetGauge().GetValue(); got != 0.5 {
+	if got := fams["tareline_audit_acceptance_ratio"].GetMetric()[0].GetGauge().GetValue(); got != 0.5 {
 		t.Fatalf("acceptance %v", got)
 	}
-	if n := len(fams["kubecost_audit_recommendations"].GetMetric()); n != 8 {
+	if n := len(fams["tareline_audit_recommendations"].GetMetric()); n != 8 {
 		t.Fatalf("%d outcomes", n)
 	}
-	if !strings.Contains(b.String(), `kubecost_audit_estimated_monthly_usd{state="kept"} 12.5`) {
+	if !strings.Contains(b.String(), `tareline_audit_estimated_monthly_usd{state="kept"} 12.5`) {
 		t.Fatal(b.String())
 	}
 	var empty strings.Builder

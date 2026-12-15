@@ -13,7 +13,7 @@ has been issued to anyone and nothing is sold.
 |---|---|---|
 | none, invalid, expired, or over the node limit | Observe-only | Turns observe-only on, does not start the applier, and says why in the log |
 | `starter` | Observe-only | The same |
-| `professional` | Assisted | The applier may run. Every change needs a human approval, even if the policy says `requireApproval: false`. Writers that have no approval step (`KubeCostAutoscaler`, `KubeCostHPA`, the Pod admission webhook) report what they would do and write nothing, and the Spot drain is not started |
+| `professional` | Assisted | The applier may run. Every change needs a human approval, even if the policy says `requireApproval: false`. Writers that have no approval step (`CostAutoscaler`, `CostHPA`, the Pod admission webhook) report what they would do and write nothing, and the Spot drain is not started |
 | `enterprise` | Automated allowed | Nothing is restricted. The policy still decides |
 
 Under `starter` (and no valid licence) observe-only already covers all of these. The operator logs one line for every
@@ -45,7 +45,7 @@ rightsize license verify --file acme.license --public-key vendor.pub
 ```
 
 ```bash
-kubectl -n kubecost-auto-hpa-system create secret generic kubecost-license --from-file=license.json=acme.license --from-file=license.pub=vendor.pub
+kubectl -n tareline-system create secret generic tareline-license --from-file=license.json=acme.license --from-file=license.pub=vendor.pub
 ```
 
 Chart values (no template change is needed):
@@ -57,7 +57,7 @@ operator:
     - --license-public-key-file=/license/license.pub
     - --enforce-license
   extraVolumes:
-    - {name: license, secret: {secretName: kubecost-license}}
+    - {name: license, secret: {secretName: tareline-license}}
   extraVolumeMounts:
     - {name: license, mountPath: /license, readOnly: true}
 ```
@@ -65,10 +65,10 @@ operator:
 Check what the operator decided:
 
 ```bash
-kubectl -n kubecost-auto-hpa-system logs deploy/kubecost-auto-hpa-operator | grep -i licence
+kubectl -n tareline-system logs deploy/tareline-operator | grep -i licence
 ```
 
-The metric `kubecost_license_info{tier,enforced,valid}` is always 1; alert on `valid="false"`. The customer name is not a
+The metric `tareline_license_info{tier,enforced,valid}` is always 1; alert on `valid="false"`. The customer name is not a
 label.
 
 ## What a licence file contains

@@ -20,9 +20,9 @@ pushed, merged, tagged, published or deployed in this pass; the default branch i
 |---|---|---|
 | RBAC | unused verbs removed; Helm role synced and conditioned on Spot draining; allow-list tests; restricted-user envtest | `operator/internal/controller/*_controller.go` markers, `config/rbac/role.yaml`, `deploy/helm/.../templates/rbac.yaml`, `operator/internal/rbaccheck/`, `internal/controller/envtest_test.go`, `manager_envtest_test.go`, `kca_envtest_test.go`, `docs/RBAC.md` |
 | KubeCost | contract fixtures, negative/bounds tests, live test (tagged) | `operator/internal/kubecost/testdata/`, `contract_test.go`, `live_test.go` |
-| Engine | experimental unstable-cost modes (off, simulator only); external replica changes mark the cost unstable | `internal/policy/policy.go`, `api/v1alpha1/kubecostautoscaler_types.go` (+ regenerated CRD), `kubecostautoscaler_controller.go` |
+| Engine | experimental unstable-cost modes (off, simulator only); external replica changes mark the cost unstable | `internal/policy/policy.go`, `api/v1alpha1/costautoscaler_types.go` (+ regenerated CRD), `costautoscaler_controller.go` |
 | Simulator | identical traces, real evaluation periods, disturbances, acceptance criteria, generated doc block | `operator/internal/sim/`, `cmd/simbench/`, `docs/BENCHMARKS.md` |
-| Observability | 7 new metrics, 4 alerts, SLO proposals, benchmark procedure | `autoscaler_telemetry.go`, `kubecostautoscaler_controller.go`, `resmetrics.go`, `extras.yaml`, `docs/OBSERVABILITY.md`, `docs/BENCHMARK_PROCEDURE.md` |
+| Observability | 7 new metrics, 4 alerts, SLO proposals, benchmark procedure | `autoscaler_telemetry.go`, `costautoscaler_controller.go`, `resmetrics.go`, `extras.yaml`, `docs/OBSERVABILITY.md`, `docs/BENCHMARK_PROCEDURE.md` |
 | Demand signals | analysis only | `docs/DEMAND_SIGNALS.md` |
 | Supply chain / release | version injection, `--version`, build_info, SBOM/provenance/signing steps, hardened permissions, chart-push fix, rehearsal scripts, manual workflow | `operator/Dockerfile`, `operator/cmd/version.go`, `.github/workflows/{ci,release,supply-chain}.yml`, `hack/release-dry-run.sh`, `hack/helm-rehearsal.sh`, `docs/SUPPLY_CHAIN.md`, `docs/RELEASING.md` |
 

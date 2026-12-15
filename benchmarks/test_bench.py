@@ -74,7 +74,7 @@ def result(tool, kind="MEASURED", scenario="diurnal", cluster="c1"):
 
 
 def test_compare_refuses_apples_and_oranges_and_flags_what_is_not_comparable():
-    table = bench.compare([result("none"), result("kubecost-auto-hpa")])
+    table = bench.compare([result("none"), result("tareline")])
     assert "| CPU requested and unused (%) | 80.0 | 80.0 |" in table and "not measured" in table
     assert "not comparable" not in table
     assert "not comparable" in bench.compare([result("a"), result("b", cluster="c2")])

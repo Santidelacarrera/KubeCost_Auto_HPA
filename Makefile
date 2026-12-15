@@ -1,4 +1,4 @@
-# Root Makefile for KubeCost Auto-HPA
+# Root Makefile for Tareline
 
 .PHONY: all test test-engine test-cli test-operator lint helm-lint build rightsize demo roi load-test stripe-catalog help
 
@@ -8,10 +8,10 @@ help:
 	@echo "Available targets:"
 	@echo "  make test          - Run all unit tests (Go operator, Python engine, Python CLI)"
 	@echo "  make test-engine   - Run the engine's Python tests (engine/tests)"
-	@echo "  make test-cli      - Run the Python CLI tests (tests/, package src/kubecost_auto_hpa)"
+	@echo "  make test-cli      - Run the Python CLI tests (tests/, package src/tareline)"
 	@echo "  make test-operator - Run Go operator unit tests"
 	@echo "  make lint          - Check code formatting, vet Go code, and lint Helm chart"
-	@echo "  make helm-lint     - Run helm lint on deploy/helm/kubecost-auto-hpa"
+	@echo "  make helm-lint     - Run helm lint on deploy/helm/tareline"
 	@echo "  make build         - Build the operator binary"
 	@echo "  make rightsize     - Build the rightsize CLI into bin/rightsize"
 	@echo "  make demo          - Observe-only demo on a new kind cluster (needs docker, kind, kubectl, helm, go)"
@@ -34,7 +34,7 @@ lint: helm-lint
 	$(MAKE) -C operator vet
 
 helm-lint:
-	helm lint deploy/helm/kubecost-auto-hpa
+	helm lint deploy/helm/tareline
 
 build:
 	$(MAKE) -C operator build

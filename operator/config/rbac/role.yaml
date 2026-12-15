@@ -2,7 +2,7 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: kubecost-auto-hpa-manager
+  name: tareline-manager
 rules:
 - apiGroups:
   - ""
@@ -67,34 +67,34 @@ rules:
   - patch
   - watch
 - apiGroups:
-  - autoscaling.kubecost.io
+  - autoscaling.tareline.dev
   resources:
-  - kubecostautoscalers
+  - costautoscalers
   verbs:
   - get
   - list
   - watch
 - apiGroups:
-  - autoscaling.kubecost.io
+  - autoscaling.tareline.dev
   resources:
-  - kubecostautoscalers/status
-  - kubecosthpas/status
+  - costautoscalers/status
+  - costhpas/status
   verbs:
   - get
   - update
 - apiGroups:
-  - autoscaling.kubecost.io
+  - autoscaling.tareline.dev
   resources:
-  - kubecosthpas
+  - costhpas
   verbs:
   - get
   - list
   - update
   - watch
 - apiGroups:
-  - autoscaling.kubecost.io
+  - autoscaling.tareline.dev
   resources:
-  - kubecosthpas/finalizers
+  - costhpas/finalizers
   verbs:
   - update
 - apiGroups:

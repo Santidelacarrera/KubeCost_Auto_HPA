@@ -1,4 +1,4 @@
-﻿# Protección de datos en despliegues de KubeCost Auto-HPA
+﻿# Protección de datos en despliegues de Tareline
 
 La Ley 21.719 modifica la Ley 19.628 y crea la Agencia de Protección de Datos Personales. La reforma entra en vigencia el **1 de diciembre de 2026**. Esta guía identifica controles del producto y decisiones que debe tomar quien opere el servicio en Chile. La evaluación jurídica depende de las finalidades, las partes y el despliegue concretos. [Texto oficial y vigencia](https://www.bcn.cl/leychile/navegar?f=2026-12-01&i=1209272)
 

@@ -123,7 +123,7 @@ func kcaConfig(w Workload, cost bool, down time.Duration, unstable policy.Unstab
 }
 
 // Baseline is the HPA every other scaler is judged against: same stabilisation window as the
-// shipped KubeCostAutoscaler, so the comparison does not reward a longer window by itself.
+// shipped CostAutoscaler, so the comparison does not reward a longer window by itself.
 const Baseline = "HPA (down 10m)"
 
 func hpa(w Workload, label string, down time.Duration) *HPA {

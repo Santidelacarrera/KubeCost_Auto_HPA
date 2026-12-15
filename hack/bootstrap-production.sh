@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Zero-Touch Production Bootstrap for KubeCost_Auto_HPA (Nexus Security & AI Lab)
+# Zero-Touch Production Bootstrap for Tareline (Nexus Security & AI Lab)
 NAMESPACE="${NAMESPACE:-kubecost-system}"
-RELEASE="${RELEASE:-kubecost-auto-hpa}"
+RELEASE="${RELEASE:-tareline}"
 TENANT_ID="${TENANT_ID:-6f1c2a7e-0b3d-4c8e-9a51-2d7f0e4b9c10}"
 OUT_DIR="${OUT_DIR:-./.prod-bootstrap}"
 
@@ -17,12 +17,12 @@ ENGINE_TOKEN=${ENGINE_TOKEN}
 STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
 NEXUS_TELEMETRY_ENABLED=true
 NEXUS_TENANT_ID=${TENANT_ID}
-SAAS_DB_PATH=${OUT_DIR}/kubecost_saas.db
+SAAS_DB_PATH=${OUT_DIR}/tareline_saas.db
 EOF
 
 PYTHONPATH=engine python3 -c "
-from kubecost_engine.bootstrap import get_production_readiness_report, generate_nexus_rls_telemetry_ddl
-from kubecost_engine.persistence import generate_timescaledb_migrations
+from tareline_engine.bootstrap import get_production_readiness_report, generate_nexus_rls_telemetry_ddl
+from tareline_engine.persistence import generate_timescaledb_migrations
 import json
 
 rep = get_production_readiness_report()
@@ -37,4 +37,4 @@ print('Certified subsystems:', rep['certified_subsystems'], '/', rep['total_subs
 
 echo "[OK] Production artifacts generated in ${OUT_DIR}"
 echo "To deploy to Kubernetes cluster:"
-echo "  helm upgrade --install ${RELEASE} ./deploy/helm/kubecost-auto-hpa -n ${NAMESPACE} --create-namespace -f ./deploy/helm/kubecost-auto-hpa/values-production.yaml"
+echo "  helm upgrade --install ${RELEASE} ./deploy/helm/tareline -n ${NAMESPACE} --create-namespace -f ./deploy/helm/tareline/values-production.yaml"

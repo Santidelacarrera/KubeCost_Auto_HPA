@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "kch.name" . }}
+  labels: {{- include "kch.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "kch.name" . }}
+  labels: {{- include "kch.labels" . | nindent 4 }}
+# Every verb below is used by the operator code; see docs/RBAC.md for the mapping and
+# operator/internal/rbaccheck for the test that keeps this file and config/rbac/role.yaml in step.
+rules:
+- apiGroups: [""]
+  resources: [events]
+  verbs: [create, patch]
+- apiGroups: [""]
+  resources: [nodes]
+  # patch (cordon + "drained" annotation) is only used by the Spot drain controller.
+  verbs: [get, list, watch{{ if .Values.operator.enableSpotDrain }}, patch{{ end }}]
+- apiGroups: [""]
+  resources: [pods]
+  verbs: [get, list, watch]
+{{- if .Values.operator.enableSpotDrain }}
+- apiGroups: [""]
+  resources: [pods/eviction]
+  verbs: [create]
+{{- end }}
+- apiGroups: [""]
+  resources: [pods/resize]
+  verbs: [patch]
+- apiGroups: [apps]
+  resources: [deployments]
+  verbs: [get, list, watch]
+- apiGroups: [apps]
+  resources: [deployments/scale]
+  verbs: [get, update]
+# CostAutoscaler: the spec is read-only for the operator; it only writes status.
+- apiGroups: [autoscaling.tareline.dev]
+  resources: [costautoscalers]
+  verbs: [get, list, watch]
+- apiGroups: [autoscaling.tareline.dev]
+  resources: [costautoscalers/status, costhpas/status]
+  verbs: [get, update]
+# Fallback HPA: created, patched and removed only when it is controlled by a CostAutoscaler
+# in ResourceMetricsFallback mode (ownership is checked in code; RBAC cannot restrict by owner).
+# Other HPAs are only read, to detect a competing writer.
+- apiGroups: [autoscaling]
+  resources: [horizontalpodautoscalers]
+  verbs: [create, delete, get, list, patch, watch]
+- apiGroups: [metrics.k8s.io]
+  resources: [pods]
+  verbs: [list]
+- apiGroups: [autoscaling.tareline.dev]
+  resources: [costhpas]
+  verbs: [get, list, update, watch]
+- apiGroups: [autoscaling.tareline.dev]
+  resources: [costhpas/finalizers]
+  verbs: [update]
+# Read by the legacy CostHPA controller (a PDB selects the Deployment: more cautious scale-down).
+- apiGroups: [policy]
+  resources: [poddisruptionbudgets]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "kch.name" . }}
+  labels: {{- include "kch.labels" . | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ include "kch.name" . }}}
+subjects:
+- {kind: ServiceAccount, name: {{ include "kch.name" . }}, namespace: {{ .Release.Namespace }}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "kch.name" . }}-leader-election
+  labels: {{- include "kch.labels" . | nindent 4 }}
+rules:
+- apiGroups: [coordination.k8s.io]
+  resources: [leases]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [""]
+  resources: [events]
+  verbs: [create, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "kch.name" . }}-leader-election
+  labels: {{- include "kch.labels" . | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ include "kch.name" . }}-leader-election}
+subjects:
+- {kind: ServiceAccount, name: {{ include "kch.name" . }}, namespace: {{ .Release.Namespace }}}

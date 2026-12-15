@@ -10,7 +10,7 @@ import uuid
 import pytest
 import redis
 
-from kubecost_engine.security import DistributedRateLimiter
+from tareline_engine.security import DistributedRateLimiter
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +34,7 @@ def image():
 @contextmanager
 def volume():
     name = "kca-redis-data-" + uuid.uuid4().hex
-    docker("volume", "create", "--label", "kubecost-validation=redis-durability", name)
+    docker("volume", "create", "--label", "tareline-validation=redis-durability", name)
     try:
         yield name
     finally:
@@ -69,7 +69,7 @@ def running_redis(image, data):
 
 @pytest.fixture
 def quota_request(monkeypatch):
-    monkeypatch.setenv("KUBECOST_ENV", "production")
+    monkeypatch.setenv("TARELINE_ENV", "production")
     monkeypatch.setenv("RATE_LIMIT_REQUIRE_REDIS", "true")
     monkeypatch.setenv("RATE_LIMIT_DAILY_EVAL_QUOTA", "2")
     monkeypatch.setenv("RATE_LIMIT_COMPUTE_PER_MIN", "100")

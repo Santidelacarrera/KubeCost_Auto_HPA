@@ -1,0 +1,102 @@
+apiVersion: v2
+name: tareline
+description: Tareline - cost-aware rightsizing for Kubernetes (SLO/cost-aware replica scaling, in-place resizing and Spot node draining)
+type: application
+# The release workflow stamps version and appVersion from the git tag (hack/package_release_chart.py).
+# 0.5.0 is the first release under the name Tareline (the chart and images were renamed; see docs/UPGRADE.md).
+# Until v0.5.0 is published, an install from source must build its own images (docs/INSTALL.md).
+version: 0.5.0
+appVersion: "0.5.0"
+# CostHPA uses in-place pod resize (pods/resize), Kubernetes 1.33+ (docs/INSTALL.md).
+kubeVersion: ">=1.33.0-0"
+home: https://github.com/Santidelacarrera/KubeCost_Auto_HPA
+sources:
+  - https://github.com/Santidelacarrera/KubeCost_Auto_HPA
+keywords:
+  - kubernetes
+  - autoscaling
+  - autoscaler
+  - hpa
+  - operator
+  - finops
+  - cost
+  - rightsizing
+  - in-place-resize
+  - opencost
+  - kubecost
+maintainers:
+  - name: Santidelacarrera
+    url: https://github.com/Santidelacarrera
+# Original project icon, committed at web/icon.svg (not a third-party logo).
+icon: https://raw.githubusercontent.com/Santidelacarrera/KubeCost_Auto_HPA/main/web/icon.svg
+annotations:
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/operator: "true"
+  artifacthub.io/operatorCapabilities: Basic Install
+  # hack/package_release_chart.py sets "true" when it packages a pre-release version (e.g. 0.5.0-rc.1).
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/links: |
+    - name: Documentation
+      url: https://github.com/Santidelacarrera/KubeCost_Auto_HPA/tree/main/docs
+    - name: Installation
+      url: https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/docs/INSTALL.md
+    - name: Safety model
+      url: https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/docs/SAFETY.md
+    - name: Supply chain and signature verification
+      url: https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/docs/SUPPLY_CHAIN.md
+    - name: Changelog
+      url: https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/CHANGELOG.md
+    - name: Issues
+      url: https://github.com/Santidelacarrera/KubeCost_Auto_HPA/issues
+  # hack/package_release_chart.py rewrites the three ghcr.io references to the packaged version and registry.
+  # redis:7.4-alpine is the default (development) Redis; values-production.yaml selects the patched image.
+  artifacthub.io/images: |
+    - name: operator
+      image: ghcr.io/santidelacarrera/tareline-operator:0.5.0
+    - name: engine
+      image: ghcr.io/santidelacarrera/tareline-engine:0.5.0
+    - name: redis
+      image: ghcr.io/santidelacarrera/tareline-redis:0.5.0
+    - name: redis-development
+      image: redis:7.4-alpine
+  artifacthub.io/crds: |
+    - kind: CostAutoscaler
+      version: v1alpha1
+      name: costautoscalers.autoscaling.tareline.dev
+      displayName: CostAutoscaler
+      description: Scales a Deployment's replicas from resource demand, with cost data as a bounded optimisation signal.
+    - kind: CostHPA
+      version: v1alpha1
+      name: costhpas.autoscaling.tareline.dev
+      displayName: CostHPA
+      description: SLO- and cost-aware in-place CPU resizing of a Deployment, with budget and Spot settings.
+    - kind: WorkloadRecommendation
+      version: v1alpha1
+      name: workloadrecommendations.autoscaling.tareline.dev
+      displayName: Workload Recommendation
+      description: A published, auditable rightsizing recommendation; applied only by the opt-in applier after approval.
+  artifacthub.io/crdsExamples: |
+    - apiVersion: autoscaling.tareline.dev/v1alpha1
+      kind: CostAutoscaler
+      metadata:
+        name: payments-autoscaler
+        namespace: production
+      spec:
+        targetRef: {apiVersion: apps/v1, kind: Deployment, name: payments-api}
+        minReplicas: 3
+        maxReplicas: 20
+        dryRun: true
+        demand: {resources: [cpu], targetUtilizationPercent: 70}
+        costPolicy: {maxHourlyCostUSD: "5.00", targetHourlyCostUSD: "4.00", window: 15m}
+    - apiVersion: autoscaling.tareline.dev/v1alpha1
+      kind: CostHPA
+      metadata:
+        name: checkout
+        namespace: shop
+      spec:
+        targetRef: {name: checkout}
+        slo: {p99LatencyMs: 250}
+        cpu: {min: 100m, max: "2"}
+        cooldown: 5m
+        interval: 1m
+        dryRun: true

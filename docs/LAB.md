@@ -3,6 +3,12 @@
 A disposable single-node Kubernetes (minikube, docker driver) with Prometheus + kube-state-metrics + metrics-server. Everything here ran on 2026-11-09
 on one Windows 11 machine (Docker Desktop 29.8.0). Versions: docs/COMPATIBILITY.md. Logs: `docs/reports/evidence/`.
 
+> The results below were recorded before the project was renamed from KubeCost Auto-HPA to Tareline, and keep the names
+> in use then (chart and images `kubecost-auto-hpa*`, kinds `KubeCostAutoscaler`/`KubeCostHPA`, group `autoscaling.kubecost.io`,
+> metrics `kubecost_*`, roles `kubecost-rightsize-*`, minikube profiles `kubecost-hard`, `kubecost-multi`, `kubecost-gitops`).
+> The scripts in `hack/` now use the new names ([UPGRADE.md](UPGRADE.md#renamed-to-tareline-v050) maps them); the
+> `kubecost-lab` profile and the cloud lab clusters keep their names.
+
 ```bash
 bash hack/lab-up.sh        # profile "kubecost-lab" only; never touches other minikube profiles
 kubectl --context kubecost-lab -n monitoring port-forward svc/prom-prometheus-server 9090:80 &

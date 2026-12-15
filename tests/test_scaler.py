@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from kubecost_auto_hpa.scaler import HPAHandler, ScaleAction, ScaleResult
+from tareline.scaler import HPAHandler, ScaleAction, ScaleResult
 
 
 class TestHPAHandler:

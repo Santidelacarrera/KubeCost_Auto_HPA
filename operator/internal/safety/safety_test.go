@@ -93,11 +93,11 @@ func TestAllowDenyListsAndLabels(t *testing.T) {
 	p.DenyWorkloads = []string{"shop/Deployment/api"}
 	mustDeny(t, "deny wins", eval(p, rec(), facts()), "denyWorkloads")
 	p = allow()
-	p.DenyLabels = map[string]string{"autoscaling.kubecost.io/exclude": "true"}
+	p.DenyLabels = map[string]string{"autoscaling.tareline.dev/exclude": "true"}
 	f := facts()
-	f.Labels = map[string]string{"autoscaling.kubecost.io/exclude": "true"}
+	f.Labels = map[string]string{"autoscaling.tareline.dev/exclude": "true"}
 	mustDeny(t, "label", eval(p, rec(), f), "exclusion label")
-	f.Labels = map[string]string{"autoscaling.kubecost.io/exclude": "false"}
+	f.Labels = map[string]string{"autoscaling.tareline.dev/exclude": "false"}
 	if d := eval(p, rec(), f); !d.Allowed {
 		t.Fatalf("a different label value must not exclude: %+v", d)
 	}

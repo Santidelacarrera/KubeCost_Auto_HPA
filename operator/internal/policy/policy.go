@@ -2,7 +2,7 @@
 //
 // It performs no I/O and reads no clock: everything it needs is in Input, so a
 // decision can be reproduced exactly from the persisted status. See
-// docs/KUBECOST_AUTOSCALER.md for the derivation of each step.
+// docs/COST_AUTOSCALER.md for the derivation of each step.
 package policy
 
 import (

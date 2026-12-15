@@ -1,13 +1,13 @@
 """Privacy and sanitization tests for the pilot ROI report and --anonymize.
 
-Module under test: src/kubecost_auto_hpa/roi_reporter.py (PilotMetrics,
+Module under test: src/tareline/roi_reporter.py (PilotMetrics,
 generate_pilot_report). No prior test file covered this module. Covers:
 markdown/JSON rendering, anonymization of URLs/IPs/tokens/namespaces,
 DRY_RUN=true flag persistence, and the hourly-savings summation.
 """
 from __future__ import annotations
 
-from kubecost_auto_hpa.roi_reporter import PilotMetrics, generate_pilot_report
+from tareline.roi_reporter import PilotMetrics, generate_pilot_report
 
 
 def _metrics(
@@ -35,7 +35,7 @@ def test_pilot_report_generates_markdown():
     """Report renders valid markdown with expected sections."""
     md = generate_pilot_report(_metrics(), output_format="markdown", anonymize=False)
 
-    assert "# KubeCost Auto-HPA" in md
+    assert "# Tareline" in md
     assert "DRY_RUN=true" in md
     assert "525.00" in md
 

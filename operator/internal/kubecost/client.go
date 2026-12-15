@@ -79,7 +79,7 @@ func ClassOf(err error) Class {
 }
 
 // maxInFlight bounds concurrent requests from one client across every
-// workload, so many KubeCostAutoscaler objects cannot stampede the API.
+// workload, so many CostAutoscaler objects cannot stampede the API.
 const maxInFlight = 4
 
 // maxRetryAfter caps how long a server hint can delay a retry.

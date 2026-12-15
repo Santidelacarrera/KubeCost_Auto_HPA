@@ -71,7 +71,7 @@ func TestApplierIsAbsentByDefault(t *testing.T) {
 				t.Errorf("%s %s grants update on %s by default", d.Kind, d.Metadata.Name, res)
 			}
 		}
-		if grants(d, "autoscaling.kubecost.io", "workloadrecommendations/status", "update") {
+		if grants(d, "autoscaling.tareline.dev", "workloadrecommendations/status", "update") {
 			t.Errorf("%s %s can write recommendation status by default", d.Kind, d.Metadata.Name)
 		}
 	}
@@ -168,11 +168,11 @@ func TestSeparationOfDutiesPoliciesExistOnlyWithTheApplierAndCanBeSwitchedOff(t 
 
 func TestApplierAlertsAreRenderedOnlyWithTheApplier(t *testing.T) {
 	base := []string{"--set", "prometheusRule.enabled=true"}
-	if strings.Contains(render(t, base...), "KubeCostRecommendationRolledBack") {
+	if strings.Contains(render(t, base...), "TarelineRecommendationRolledBack") {
 		t.Fatal("applier alerts must not exist by default")
 	}
 	on := render(t, append(base, "--set", "operator.recommendationApplier.enabled=true")...)
-	if !strings.Contains(on, "KubeCostRecommendationRolledBack") || !strings.Contains(on, "KubeCostRecommendationFailed") {
+	if !strings.Contains(on, "TarelineRecommendationRolledBack") || !strings.Contains(on, "TarelineRecommendationFailed") {
 		t.Fatal("applier alerts missing when enabled")
 	}
 }

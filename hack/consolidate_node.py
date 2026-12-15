@@ -9,9 +9,9 @@ import urllib.parse
 import urllib.request
 
 
-MARKER = "autoscaling.kubecost.io/consolidation-plan"
-OPT_IN = "autoscaling.kubecost.io/consolidation-enabled"
-WORKLOAD_OPT_IN = "autoscaling.kubecost.io/eviction-enabled"
+MARKER = "autoscaling.tareline.dev/consolidation-plan"
+OPT_IN = "autoscaling.tareline.dev/consolidation-enabled"
+WORKLOAD_OPT_IN = "autoscaling.tareline.dev/eviction-enabled"
 
 
 def node_guard(node):
@@ -84,7 +84,7 @@ def eviction_target(kube, pod):
         or meta.get("deletionTimestamp") or pod["status"]["phase"] != "Running"
         or not any(c["type"] == "Ready" and c["status"] == "True" for c in pod["status"].get("conditions", []))
         or any(key in meta.get("annotations", {}) and meta["annotations"][key] == "false"
-               for key in ("cluster-autoscaler.kubernetes.io/safe-to-evict", "autoscaling.kubecost.io/safe-to-evict"))
+               for key in ("cluster-autoscaler.kubernetes.io/safe-to-evict", "autoscaling.tareline.dev/safe-to-evict"))
         or any(not set(volume).difference({"name"}) <= {"secret", "configMap", "projected", "downwardAPI"}
                for volume in spec.get("volumes", []))
         or spec.get("hostNetwork") or spec.get("hostPID") or spec.get("hostIPC")

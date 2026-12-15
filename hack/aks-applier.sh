@@ -15,7 +15,7 @@ for ns in Microsoft.ContainerService Microsoft.ContainerRegistry Microsoft.Compu
 "$AZ" group create -n "$RG" -l "$LOC" -o none || exit 1
 cleanup() { pkill -f "port-forward svc/prom-prometheus-server $PP" 2>/dev/null; [ "${KEEP:-}" = 1 ] || "$AZ" group delete -n "$RG" --yes -o none; }
 trap cleanup EXIT
-ACR="kubecostlab$(date +%s | tail -c 7)"
+ACR="tarelinelab$(date +%s | tail -c 7)"
 "$AZ" acr create -g "$RG" -n "$ACR" --sku Basic -o none || { echo "acr create failed"; exit 1; }
 "$AZ" aks create -g "$RG" -n "$NAME" --tier free --node-count 1 --node-vm-size "$SIZE" --node-osdisk-size 30 \
   --attach-acr "$ACR" --generate-ssh-keys -o none || { echo "aks create failed"; exit 1; }

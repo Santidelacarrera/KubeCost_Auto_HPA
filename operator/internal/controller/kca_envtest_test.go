@@ -2,7 +2,7 @@
 
 package controller
 
-// KubeCostAutoscaler against a REAL kube-apiserver 1.33 + etcd: CRD defaults and
+// CostAutoscaler against a REAL kube-apiserver 1.33 + etcd: CRD defaults and
 // CEL validation, the scale subresource, status subresource, native HPA
 // validation and the single-writer guarantee. Cost and resource metrics are
 // fakes (there is no KubeCost or metrics-server in envtest).
@@ -37,18 +37,18 @@ func kcaObject(name string, spec map[string]any) *unstructured.Unstructured {
 		base[k] = v
 	}
 	return &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "KubeCostAutoscaler",
+		"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "CostAutoscaler",
 		"metadata": map[string]any{"name": name, "namespace": "production"}, "spec": base}}
 }
 
-func TestRealAPIServer_KubeCostAutoscalerSchema(t *testing.T) {
+func TestRealAPIServer_CostAutoscalerSchema(t *testing.T) {
 	c, _ := startEnv(t)
 	ctx := context.Background()
 	mustNoErr(t, c.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "production"}}))
 
 	// defaults
 	mustNoErr(t, c.Create(ctx, kcaObject("minimal", nil)))
-	var got v1alpha1.KubeCostAutoscaler
+	var got v1alpha1.CostAutoscaler
 	mustNoErr(t, c.Get(ctx, types.NamespacedName{Namespace: "production", Name: "minimal"}, &got))
 	s := got.Spec
 	if s.TargetRef.Kind != "Deployment" || s.TargetRef.APIVersion != "apps/v1" || s.Demand.TargetUtilizationPercent != 70 || s.Demand.CeilingUtilizationPercent != 90 ||
@@ -69,7 +69,7 @@ func TestRealAPIServer_KubeCostAutoscalerSchema(t *testing.T) {
 	})))
 
 	// the shipped sample must be accepted by the real schema
-	raw, err := os.ReadFile("../../config/samples/autoscaling_v1alpha1_kubecostautoscaler.yaml")
+	raw, err := os.ReadFile("../../config/samples/autoscaling_v1alpha1_costautoscaler.yaml")
 	mustNoErr(t, err)
 	sample := &unstructured.Unstructured{}
 	mustNoErr(t, yaml.Unmarshal(raw, &sample.Object))
@@ -100,7 +100,7 @@ func TestRealAPIServer_KubeCostAutoscalerSchema(t *testing.T) {
 	}
 
 	// the target of an existing autoscaler cannot be re-pointed
-	var cur v1alpha1.KubeCostAutoscaler
+	var cur v1alpha1.CostAutoscaler
 	mustNoErr(t, c.Get(ctx, types.NamespacedName{Namespace: "production", Name: "minimal"}, &cur))
 	cur.Spec.TargetRef.Name = "something-else"
 	if err := c.Update(ctx, &cur); err == nil {
@@ -132,7 +132,7 @@ type realEnv struct {
 	t     *testing.T
 	c     client.Client
 	cs    *kubernetes.Clientset
-	r     *KubeCostAutoscalerReconciler
+	r     *CostAutoscalerReconciler
 	cost  *fakeCost
 	res   *fakeResources
 	now   time.Time
@@ -189,7 +189,7 @@ func newRealEnv(t *testing.T, spec map[string]any, replicas int32) *realEnv {
 	mustNoErr(t, err)
 	rcs, err := kubernetes.NewForConfig(ucfg)
 	mustNoErr(t, err)
-	e.r = &KubeCostAutoscalerReconciler{
+	e.r = &CostAutoscalerReconciler{
 		Client: rc, Scheme: s, Cost: e.cost, Resources: e.res, Scaler: &actuator.DeploymentScaler{Client: rcs},
 		Fallback: &ownership.Fallback{Client: rc, Scheme: s}, Recorder: record.NewFakeRecorder(1000), Now: now, Jitter: func() float64 { return 0 },
 	}
@@ -214,8 +214,8 @@ func (e *realEnv) replicas() int32 {
 	return *d.Spec.Replicas
 }
 
-func (e *realEnv) status() v1alpha1.KubeCostAutoscalerStatus {
-	var a v1alpha1.KubeCostAutoscaler
+func (e *realEnv) status() v1alpha1.CostAutoscalerStatus {
+	var a v1alpha1.CostAutoscaler
 	mustNoErr(e.t, e.c.Get(context.Background(), kcaReq.NamespacedName, &a))
 	return a.Status
 }
@@ -298,8 +298,8 @@ func TestRealAPIServer_FallbackHPAIsValidOwnedAndRemovedOnRecovery(t *testing.T)
 	if err := e.c.Get(context.Background(), types.NamespacedName{Namespace: "production", Name: ownership.HPAName("payments-autoscaler")}, &h); err != nil {
 		t.Fatalf("the real API server must accept the fallback HPA: %v", err)
 	}
-	if !metav1.IsControlledBy(&h, ptrObj(func() v1alpha1.KubeCostAutoscaler {
-		var a v1alpha1.KubeCostAutoscaler
+	if !metav1.IsControlledBy(&h, ptrObj(func() v1alpha1.CostAutoscaler {
+		var a v1alpha1.CostAutoscaler
 		_ = e.c.Get(context.Background(), kcaReq.NamespacedName, &a)
 		return a
 	}())) {

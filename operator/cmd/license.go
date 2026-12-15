@@ -64,7 +64,7 @@ func resolveLicense(file, pubKeyFile string, enforce bool, req license.Requested
 	return st
 }
 
-// registerLicenseInfo exports kubecost_license_info{tier,enforced,valid}=1. The customer name is not a label: metrics travel.
+// registerLicenseInfo exports tareline_license_info{tier,enforced,valid}=1. The customer name is not a label: metrics travel.
 func registerLicenseInfo(st licenseState) {
 	valid := "true"
 	if st.Problem != "" {
@@ -75,7 +75,7 @@ func registerLicenseInfo(st licenseState) {
 		enforced = "true"
 	}
 	g := prometheus.NewGauge(prometheus.GaugeOpts{
-		Name:        "kubecost_license_info",
+		Name:        "tareline_license_info",
 		Help:        "Licence the operator runs under; the value is always 1. Without enforcement the tier is informational.",
 		ConstLabels: prometheus.Labels{"tier": string(st.Tier), "enforced": enforced, "valid": valid},
 	})

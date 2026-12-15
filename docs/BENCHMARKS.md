@@ -1,4 +1,4 @@
-# Benchmarks: native HPA vs KubeCostAutoscaler (SYNTHETIC)
+# Benchmarks: native HPA vs CostAutoscaler (SYNTHETIC)
 
 > **Everything in this document is simulated.** Nothing here was measured on a cluster, with a real
 > KubeCost, or with real traffic. There is **no latency, error-rate or throughput data**: a simulator with no
@@ -21,9 +21,9 @@ fails if the file and the simulator disagree.
 | Startup | 30 s from scale-up to ready; scale-down removes not-ready pods first, then the newest | image pulls, node provisioning, readiness probes |
 | Price | $0.05 per replica-hour, constant unless the scenario says otherwise | spot/on-demand mix, node-level rounding, idle cost |
 | Bounds | 2 to 60 replicas; warm start at the replicas needed for the first demand sample | |
-| Evaluation period | HPA every 15 s (its sync period); KubeCostAutoscaler every 30 s (`spec.evaluationInterval` default) | |
-| HPA baseline | `desired = ceil(ready x util/target)`, target 70%, tolerance 10%, scale-down = highest recommendation in the window, scale-up capped per period at `max(+4 pods, +100%)`. Two variants: the default 5 min scale-down window, and 10 min **matched to KubeCostAutoscaler** (this matched one is the baseline every other row is judged against, so a longer window is not mistaken for a better algorithm) | real HPA has more branches (unready pods, missing metrics, multiple metrics) |
-| KubeCostAutoscaler | the shipped defaults: target 70%, cost-pressure 80%, ceiling 90%, tolerance 10%, scale-down 10 min, scale-up 30 s, cooldown 60 s; with a cost policy a $1.00/h target and $2.00/h budget (20 and 40 replicas at the base price) | |
+| Evaluation period | HPA every 15 s (its sync period); CostAutoscaler every 30 s (`spec.evaluationInterval` default) | |
+| HPA baseline | `desired = ceil(ready x util/target)`, target 70%, tolerance 10%, scale-down = highest recommendation in the window, scale-up capped per period at `max(+4 pods, +100%)`. Two variants: the default 5 min scale-down window, and 10 min **matched to CostAutoscaler** (this matched one is the baseline every other row is judged against, so a longer window is not mistaken for a better algorithm) | real HPA has more branches (unready pods, missing metrics, multiple metrics) |
+| CostAutoscaler | the shipped defaults: target 70%, cost-pressure 80%, ceiling 90%, tolerance 10%, scale-down 10 min, scale-up 30 s, cooldown 60 s; with a cost policy a $1.00/h target and $2.00/h budget (20 and 40 replicas at the base price) | |
 | Cost signal given to the controller | the average of (replicas x price) over the cost window; *stable* only if no replica change happened inside the window, by this controller or by anyone else (the controller records the latter in `status.lastReplicaChangeTime`; before this was added only its own writes counted, and the external-write scenarios would have been optimistic) | real KubeCost may differ in lag and granularity |
 
 ### Formulas
@@ -39,7 +39,7 @@ fails if the file and the simulator disagree.
 
 Stable demand; sudden increase; ramp up and down; short (2 min) and long (5 min) spikes; gradual decline; intermittent load;
 a price shock; metrics reaching the controller 90 s late; a 30 minute KubeCost outage; the controller process down for 5 minutes
-and restarted (the native HPA loses its in-memory recommendations, the KubeCostAutoscaler keeps its history in the resource status;
+and restarted (the native HPA loses its in-memory recommendations, the CostAutoscaler keeps its history in the resource status;
 a gap longer than the engine's MaxGap restarts its warm-up); the emergency pause during a demand increase; and another actor setting the
 replicas to 2 or to 60. Details per scenario are in the tables.
 
@@ -397,7 +397,7 @@ Every statement below can be checked in the tables above.
   criteria and a 20 minute window buys no safety here at +3% cost.
 * For workloads whose latency matters, set `demand.ceilingUtilizationPercent: 80` and `demand.costPressureUtilizationPercent: 75`
   (the `conservative` row). Expect roughly no savings against an HPA with the same windows; that is the honest price of headroom.
-* Use the 90%/80% defaults only where running close to the ceiling is acceptable, in `dryRun` first, watching `kubecost_autoscaler_*` and your latency SLO.
+* Use the 90%/80% defaults only where running close to the ceiling is acceptable, in `dryRun` first, watching `tareline_autoscaler_*` and your latency SLO.
 * Do not enable the experimental unstable-cost modes. They are not in the CRD. Revisit `scale up to cost target` after a real-cluster measurement.
 * None of this replaces measuring on a real cluster with real latency (`docs/BENCHMARK_PROCEDURE.md`).
 

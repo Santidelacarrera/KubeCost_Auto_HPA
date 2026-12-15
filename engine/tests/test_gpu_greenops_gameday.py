@@ -1,13 +1,13 @@
 import json
 import urllib.request
 
-from kubecost_engine.gameday import run_autonomous_gameday
-from kubecost_engine.gpu_optimizer import evaluate_gpu_workload
-from kubecost_engine.greenops_guardrail import (
+from tareline_engine.gameday import run_autonomous_gameday
+from tareline_engine.gpu_optimizer import evaluate_gpu_workload
+from tareline_engine.greenops_guardrail import (
     evaluate_finops_budget_guardrail,
     evaluate_greenops_carbon,
 )
-from kubecost_engine.server import make_server
+from tareline_engine.server import make_server
 
 
 def test_gpu_optimizer_mig_partition_and_token_economics():

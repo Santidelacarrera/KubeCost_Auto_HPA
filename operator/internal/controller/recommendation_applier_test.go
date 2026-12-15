@@ -78,7 +78,7 @@ func appCR(ns string, rec recommend.Recommendation, approved bool) *v1alpha1.Wor
 }
 
 func policyCM(policy string) *corev1.ConfigMap {
-	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "applier-policy", Namespace: "kubecost-auto-hpa-system"}, Data: map[string]string{PolicyKey: policy}}
+	return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "applier-policy", Namespace: "tareline-system"}, Data: map[string]string{PolicyKey: policy}}
 }
 
 type appEnv struct {
@@ -107,7 +107,7 @@ func newAppEnv(t *testing.T, observeOnly bool, crs []client.Object, kobjs ...run
 	dyn := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{
 		{Group: "autoscaling.k8s.io", Version: "v1", Resource: "verticalpodautoscalers"}: "VerticalPodAutoscalerList"})
 	clk, rec := &appClock{t: tApp}, record.NewFakeRecorder(200)
-	return &appEnv{c: c, kc: kc, clk: clk, rec: rec, r: &RecommendationApplier{Client: c, KC: kc, Dyn: dyn, Recorder: rec, PolicyNamespace: "kubecost-auto-hpa-system", PolicyName: "applier-policy",
+	return &appEnv{c: c, kc: kc, clk: clk, rec: rec, r: &RecommendationApplier{Client: c, KC: kc, Dyn: dyn, Recorder: rec, PolicyNamespace: "tareline-system", PolicyName: "applier-policy",
 		ObserveOnly: observeOnly, MaxObserve: time.Minute, MaxRollout: time.Minute, Now: clk.now, Sleep: clk.sleep}}
 }
 

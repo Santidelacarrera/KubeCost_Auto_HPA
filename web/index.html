@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KubeCost Auto-HPA — Cost-aware rightsizing for Kubernetes (Beta)</title>
+  <title>Tareline — Cost-aware rightsizing for Kubernetes (Beta)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Alumni+Sans:wght@200;300;400;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -507,7 +507,7 @@
   <nav class="site-nav">
     <a href="index.html" class="brand-anchor">
       <div class="brand-mark"></div>
-      <div class="brand-title">KUBECOST AUTO-HPA</div>
+      <div class="brand-title">TARELINE</div>
     </a>
 
     <div class="nav-links">
@@ -631,7 +631,7 @@
         <div class="bento-marker">[01 // IN-PLACE POD RESIZING]</div>
         <h3>In-Place Vertical Resize (experimental)</h3>
         <p>
-          KubeCostHPA uses native in-place pod resize (Kubernetes 1.33+) to change container CPU and memory requests without recreating the pod, where the container's <code>resizePolicy</code> allows it. Verified in kind (CI) only; not yet on a managed cluster or real traffic.
+          CostHPA uses native in-place pod resize (Kubernetes 1.33+) to change container CPU and memory requests without recreating the pod, where the container's <code>resizePolicy</code> allows it. Verified in kind (CI) only; not yet on a managed cluster or real traffic.
         </p>
       </div>
 
@@ -663,7 +663,7 @@
         <div class="bento-marker patina">[05 // OOM PROTECTION]</div>
         <h3>OOM Protection (experimental)</h3>
         <p>
-          Experimental: tracks memory growth (dMem/dt) and raises memory ahead of a projected OOM on KubeCostHPA. Unit-tested; not validated on production traffic.
+          Experimental: tracks memory growth (dMem/dt) and raises memory ahead of a projected OOM on CostHPA. Unit-tested; not validated on production traffic.
         </p>
       </div>
 
@@ -671,7 +671,7 @@
         <div class="bento-marker">[06 // PREDICTIVE HPA]</div>
         <h3>Predictive Pre-Warming (experimental)</h3>
         <p>
-          Forecasts daily traffic cycles and pre-warms replicas ahead of a forecast peak (KubeCostHPA <code>spec.predictive</code>). Experimental: unit-tested, not validated on production traffic.
+          Forecasts daily traffic cycles and pre-warms replicas ahead of a forecast peak (CostHPA <code>spec.predictive</code>). Experimental: unit-tested, not validated on production traffic.
         </p>
       </div>
 
@@ -743,7 +743,7 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div style="font-family: var(--ks-mono);">
-      © 2026 KubeCost Auto-HPA contributors. Apache-2.0. Not affiliated with IBM or Kubecost; Kubecost is a trademark of IBM.
+      © 2026 Tareline contributors. Apache-2.0. Tareline is not affiliated with, endorsed by or sponsored by IBM or Kubecost. Kubecost is a trademark of IBM. Tareline can read cost data from the Kubecost or OpenCost APIs.
     </div>
     <div style="font-family: var(--ks-mono); color: var(--ks-kinpaku);">
       Beta • Observe-only is the supported use • See docs/STATUS.md

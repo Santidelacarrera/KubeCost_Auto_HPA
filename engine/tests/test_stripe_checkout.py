@@ -6,14 +6,14 @@ import time
 
 import pytest
 
-from kubecost_engine import stripe_checkout
-from kubecost_engine.bootstrap import process_stripe_webhook_event
-from kubecost_engine.persistence import SQLiteSaaSStore
-from kubecost_engine.security import InputValidationError, StripeWebhookConfigError
+from tareline_engine import stripe_checkout
+from tareline_engine.bootstrap import process_stripe_webhook_event
+from tareline_engine.persistence import SQLiteSaaSStore
+from tareline_engine.security import InputValidationError, StripeWebhookConfigError
 
 
 def test_webhook_cache_is_bounded_without_losing_durable_deduplication(tmp_path, monkeypatch):
-    from kubecost_engine import bootstrap
+    from tareline_engine import bootstrap
 
     monkeypatch.setattr(bootstrap, "_PROCESSED_STRIPE_EVENTS", {})
     monkeypatch.setattr(bootstrap, "_STRIPE_EVENT_CACHE_LIMIT", 2)

@@ -52,25 +52,25 @@ func TestOutcomeCollectorReportsWhatTheObjectsSay(t *testing.T) {
 	reg := prometheus.NewPedanticRegistry()
 	reg.MustRegister(c)
 	want := `
-# HELP kubecost_recommendation_acceptance_ratio Applied / (applied + denied) over current WorkloadRecommendation objects; absent until one was decided.
-# TYPE kubecost_recommendation_acceptance_ratio gauge
-kubecost_recommendation_acceptance_ratio 0.75
-# HELP kubecost_recommendation_rollback_ratio RolledBack / (Verified + RolledBack) over current WorkloadRecommendation objects; absent until one finished.
-# TYPE kubecost_recommendation_rollback_ratio gauge
-kubecost_recommendation_rollback_ratio 0.3333333333333333
-# HELP kubecost_recommendation_kept_estimated_monthly_usd ESTIMATED monthly saving of verified decreases (requests delta x supplied unit prices). Not a bill and not an observed saving.
-# TYPE kubecost_recommendation_kept_estimated_monthly_usd gauge
-kubecost_recommendation_kept_estimated_monthly_usd 15
+# HELP tareline_recommendation_acceptance_ratio Applied / (applied + denied) over current WorkloadRecommendation objects; absent until one was decided.
+# TYPE tareline_recommendation_acceptance_ratio gauge
+tareline_recommendation_acceptance_ratio 0.75
+# HELP tareline_recommendation_rollback_ratio RolledBack / (Verified + RolledBack) over current WorkloadRecommendation objects; absent until one finished.
+# TYPE tareline_recommendation_rollback_ratio gauge
+tareline_recommendation_rollback_ratio 0.3333333333333333
+# HELP tareline_recommendation_kept_estimated_monthly_usd ESTIMATED monthly saving of verified decreases (requests delta x supplied unit prices). Not a bill and not an observed saving.
+# TYPE tareline_recommendation_kept_estimated_monthly_usd gauge
+tareline_recommendation_kept_estimated_monthly_usd 15
 `
-	if err := testutil.GatherAndCompare(reg, strings.NewReader(want), "kubecost_recommendation_acceptance_ratio",
-		"kubecost_recommendation_rollback_ratio", "kubecost_recommendation_kept_estimated_monthly_usd"); err != nil {
+	if err := testutil.GatherAndCompare(reg, strings.NewReader(want), "tareline_recommendation_acceptance_ratio",
+		"tareline_recommendation_rollback_ratio", "tareline_recommendation_kept_estimated_monthly_usd"); err != nil {
 		t.Fatal(err)
 	}
 	tot := Totals(listOf(objs))
 	if tot.CPUCores != 0.75 || tot.MemBytes != 128<<20 || tot.ByPhase[v1alpha1.RecPhasePending] != 1 || tot.ByPhase[v1alpha1.RecPhaseFailed] != 0 {
 		t.Fatalf("%+v", tot)
 	}
-	if n := testutil.CollectAndCount(c, "kubecost_recommendations"); n != 7 {
+	if n := testutil.CollectAndCount(c, "tareline_recommendations"); n != 7 {
 		t.Fatalf("every phase is exported, zeros included: %d", n)
 	}
 	if v := testutil.ToFloat64(prometheus.CollectorFunc(func(ch chan<- prometheus.Metric) {

@@ -1,8 +1,8 @@
 # Example 03: Spot/Preemptible Workload with Economic Multipliers
 # Optimized for batch workers or stateless microservices deployed across
 # Spot (discounted) and On-Demand worker nodes.
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostAutoscaler
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostAutoscaler
 metadata:
   name: image-processor-scaler
   namespace: batch-jobs

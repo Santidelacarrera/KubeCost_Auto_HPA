@@ -1,12 +1,12 @@
 CONTROLLER_GEN ?= controller-gen
-CHART_DIR := ../deploy/helm/kubecost-auto-hpa
+CHART_DIR := ../deploy/helm/tareline
 
 .PHONY: generate manifests test test-all race integration envtest e2e-kind fmt vet build check
 generate:
 	$(CONTROLLER_GEN) object paths=./api/...
 
 manifests: generate
-	$(CONTROLLER_GEN) crd rbac:roleName=kubecost-auto-hpa-manager paths=./... \
+	$(CONTROLLER_GEN) crd rbac:roleName=tareline-manager paths=./... \
 		output:crd:artifacts:config=config/crd/bases output:rbac:artifacts:config=config/rbac
 	cp config/crd/bases/*.yaml $(CHART_DIR)/crds/
 

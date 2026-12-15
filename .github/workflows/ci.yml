@@ -15,7 +15,7 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -e 'engine[dev,runtime]'
       - run: python -m ruff check engine --select E9,F63,F7,F82
-      - run: python -m pytest engine -q --junitxml=engine-results.xml --cov=kubecost_engine --cov-fail-under=80 --cov-report=xml
+      - run: python -m pytest engine -q --junitxml=engine-results.xml --cov=tareline_engine --cov-fail-under=80 --cov-report=xml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -28,7 +28,7 @@ jobs:
           python -m pytest benchmarks validation/test_verification_runner.py validation/test_consolidation_node.py -q
           python -m py_compile scripts/*.py benchmarks/bench.py
   cli:
-    # The Python CLI package at the repository root (src/kubecost_auto_hpa, tests/).
+    # The Python CLI package at the repository root (src/tareline, tests/).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,9 +39,9 @@ jobs:
       - run: python -m pytest tests -q
       - name: Installed entry point works and rejects a bad configuration
         run: |
-          kubecost-auto-hpa --version
-          kubecost-auto-hpa validate-config
-          if MIN_REPLICAS=abc kubecost-auto-hpa validate-config; then echo "invalid configuration accepted"; exit 1; fi
+          tareline --version
+          tareline validate-config
+          if MIN_REPLICAS=abc tareline validate-config; then echo "invalid configuration accepted"; exit 1; fi
   postgres:
     runs-on: ubuntu-latest
     services:
@@ -256,7 +256,7 @@ jobs:
         with: {install_only: true, version: v0.27.0}
       - run: hack/e2e-kind.sh
   e2e-kca:
-    # Real cluster (kind + metrics-server): KubeCostAutoscaler scales a CPU-bound workload out
+    # Real cluster (kind + metrics-server): CostAutoscaler scales a CPU-bound workload out
     # through the /scale subresource, with KubeCost replaced by a deterministic stub.
     runs-on: ubuntu-latest
     needs: [engine, operator]
@@ -281,10 +281,10 @@ jobs:
           git status
           git diff
           git diff --exit-code
-      - run: helm lint deploy/helm/kubecost-auto-hpa && helm template r deploy/helm/kubecost-auto-hpa >/dev/null
+      - run: helm lint deploy/helm/tareline && helm template r deploy/helm/tareline >/dev/null
       - name: Chart renders with every optional feature enabled
         run: |
-          helm template r deploy/helm/kubecost-auto-hpa \
+          helm template r deploy/helm/tareline \
             --set grafanaDashboard.enabled=true --set prometheusRule.enabled=true --set serviceMonitor.enabled=true \
             --set networkPolicy.enabled=true --set networkPolicy.operatorEgress.enabled=true \
             --set operator.enableSpotDrain=true --set operator.recommendationApplier.enabled=true \
@@ -296,28 +296,28 @@ jobs:
         run: REQUIRE_HELM=1 REQUIRE_KUSTOMIZE=1 PATH="$(go env GOPATH)/bin:$PATH" go test -count=1 ./internal/rbaccheck
       - name: values.schema.json rejects a mistyped key
         run: |
-          if helm template r deploy/helm/kubecost-auto-hpa --set kubecost.ulr=x >/dev/null 2>&1; then
+          if helm template r deploy/helm/tareline --set kubecost.ulr=x >/dev/null 2>&1; then
             echo "schema accepted an unknown value"; exit 1
           fi
       - name: Client TLS cannot silently fall back to plaintext
         run: |
-          if helm template r deploy/helm/kubecost-auto-hpa --set tls.engine.clientSecretName=client-only >/dev/null 2>&1; then
+          if helm template r deploy/helm/tareline --set tls.engine.clientSecretName=client-only >/dev/null 2>&1; then
             echo "client TLS without server TLS was accepted"; exit 1
           fi
       - name: Safe defaults (observe-only on, applier off) in the chart and in the Kustomize base
         run: |
-          helm template r deploy/helm/kubecost-auto-hpa > /tmp/chart.yaml
+          helm template r deploy/helm/tareline > /tmp/chart.yaml
           grep -q -- "--observe-only=true" /tmp/chart.yaml || { echo "the chart no longer defaults to observe-only"; exit 1; }
           if grep -q -- "--enable-recommendation-applier" /tmp/chart.yaml; then echo "the applier is on by default"; exit 1; fi
           kustomize build operator/config/default > /tmp/base.yaml
           grep -q -- "--observe-only" /tmp/base.yaml || { echo "the Kustomize base no longer starts in observe-only"; exit 1; }
       - name: Chart lints with the production values
-        run: helm lint deploy/helm/kubecost-auto-hpa -f deploy/helm/kubecost-auto-hpa/values-production.yaml
+        run: helm lint deploy/helm/tareline -f deploy/helm/tareline/values-production.yaml
       - name: Production engine uses the bundled Redis Service name
         run: |
-          helm template redis-check deploy/helm/kubecost-auto-hpa -f deploy/helm/kubecost-auto-hpa/values-production.yaml > /tmp/redis-check.yaml
-          grep -F 'name: redis-check-kubecost-auto-hpa-redis' /tmp/redis-check.yaml
-          grep -F 'value: "redis://redis-check-kubecost-auto-hpa-redis:6379/0"' /tmp/redis-check.yaml
+          helm template redis-check deploy/helm/tareline -f deploy/helm/tareline/values-production.yaml > /tmp/redis-check.yaml
+          grep -F 'name: redis-check-tareline-redis' /tmp/redis-check.yaml
+          grep -F 'value: "redis://redis-check-tareline-redis:6379/0"' /tmp/redis-check.yaml
           if grep -Fq 'name: NEXUS_TELEMETRY_ENABLED' /tmp/redis-check.yaml; then
             echo "Production decision publishing must be opt-in"; exit 1
           fi

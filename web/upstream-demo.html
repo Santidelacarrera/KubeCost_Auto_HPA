@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KubeCost Auto-HPA // Historical simulation (sample data)</title>
+  <title>Tareline // Historical simulation (sample data)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -820,7 +820,7 @@
       <a href="index.html" class="brand-lockup">
         <div class="brand-glyph"></div>
         <div class="brand-wordmark">
-          KubeCost Auto-HPA <span class="sub">ENTERPRISE CONSOLE</span>
+          Tareline <span class="sub">ENTERPRISE CONSOLE</span>
         </div>
       </a>
 
@@ -836,7 +836,7 @@
     </div>
 
     <div class="header-actions">
-      <div class="engine-badge" id="engine-badge" onclick="probeEngineConnection()" title="Click to test connection to KubeCost Engine API">
+      <div class="engine-badge" id="engine-badge" onclick="probeEngineConnection()" title="Click to test connection to Tareline Engine API">
         <span class="engine-dot" id="engine-dot"></span>
         <span id="engine-label">PROBING ENGINE...</span>
       </div>
@@ -1565,7 +1565,7 @@
             <span class="dot dot-yellow"></span>
             <span class="dot dot-green"></span>
           </div>
-          <span style="color: var(--ks-text-muted); font-size: 0.7rem;">KubeCost Auto-HPA Operator Log Stream (In-Cluster Stream)</span>
+          <span style="color: var(--ks-text-muted); font-size: 0.7rem;">Tareline Operator Log Stream (In-Cluster Stream)</span>
         </div>
         <span class="patina-tag">Reconcile Rate: 30s</span>
       </div>
@@ -1634,7 +1634,7 @@
   </main>
   <footer style="padding: 1.25rem 2.5rem; color: #94A3B8; font-size: 0.75rem; font-family: var(--ks-mono); border-top: 1px solid rgba(56, 189, 248, 0.16);">
     Historical simulation with sample data. Beta software; observe-only is the supported use (see docs/STATUS.md). Apache-2.0.
-    Not affiliated with IBM or Kubecost; Kubecost is a trademark of IBM.
+    Tareline is not affiliated with, endorsed by or sponsored by IBM or Kubecost. Kubecost is a trademark of IBM. Tareline can read cost data from the Kubecost or OpenCost APIs.
   </footer>
 
   <script>
@@ -1647,8 +1647,8 @@
     function getEngineHeaders(extra = {}) {
       const h = { ...extra };
       try {
-        const key = localStorage.getItem('KUBECOST_API_KEY') || window.KUBECOST_API_KEY || '';
-        const tenant = localStorage.getItem('KUBECOST_TENANT_ID') || window.KUBECOST_TENANT_ID || '';
+        const key = localStorage.getItem('TARELINE_API_KEY') || window.TARELINE_API_KEY || '';
+        const tenant = localStorage.getItem('TARELINE_TENANT_ID') || window.TARELINE_TENANT_ID || '';
         if (key && !h['Authorization']) h['Authorization'] = key.startsWith('Bearer ') ? key : `Bearer ${key}`;
         if (tenant && !h['X-Tenant-ID']) h['X-Tenant-ID'] = tenant;
       } catch (e) {}
@@ -1678,9 +1678,9 @@
     }
 
     // Engine answers computed from built-in example inputs carry `data_source: sample...` (GET) and/or
-    // `evidence_kind: model_or_simulation`, plus the X-KubeCost-Data-Source header. Say so on every line that shows them.
+    // `evidence_kind: model_or_simulation`, plus the X-Tareline-Data-Source header. Say so on every line that shows them.
     function sampleTag(res, data) {
-      const header = res && res.headers ? res.headers.get('X-KubeCost-Data-Source') : null;
+      const header = res && res.headers ? res.headers.get('X-Tareline-Data-Source') : null;
       const source = data && typeof data.data_source === 'string' ? data.data_source : '';
       const model = data && data.evidence_kind === 'model_or_simulation';
       return (header === 'sample' || source.startsWith('sample') || model) ? 'SAMPLE DATA: ' : '';

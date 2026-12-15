@@ -15,7 +15,7 @@ services:
       ENGINE_TOKEN: ${ENGINE_TOKEN:-}   # when set, /v1/* requires "Authorization: Bearer <token>"
       ENGINE_ADMIN_TOKEN: ${ENGINE_ADMIN_TOKEN:-}
       ENGINE_TOKEN_TENANT_ID: ${ENGINE_TOKEN_TENANT_ID:-local}
-      KUBECOST_ENV: ${KUBECOST_ENV:-development}
+      TARELINE_ENV: ${TARELINE_ENV:-development}
       REDIS_URL: redis://redis:6379/0
       SAAS_DB_PATH: /data/control-plane.db
       WEB_DIR: /web

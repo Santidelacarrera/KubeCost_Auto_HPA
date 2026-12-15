@@ -6,7 +6,7 @@ import uuid
 
 import pytest
 
-from kubecost_engine.postgres import PostgreSQLSaaSStore
+from tareline_engine.postgres import PostgreSQLSaaSStore
 
 
 @pytest.fixture
@@ -133,7 +133,7 @@ def test_waiting_replica_promotes_and_recovers_committed_state(stores, monkeypat
     import psycopg
     from psycopg import sql
     from psycopg.conninfo import make_conninfo
-    from kubecost_engine.saas import SaaSControlPlane
+    from tareline_engine.saas import SaaSControlPlane
 
     tenant = "ha-" + uuid.uuid4().hex
     dsn = os.environ["KCA_TEST_POSTGRES_DSN"]
@@ -144,7 +144,7 @@ def test_waiting_replica_promotes_and_recovers_committed_state(stores, monkeypat
     holder.register_agent({"client_id": tenant, "cluster_id": tenant})
     monkeypatch.setenv("POSTGRES_STANDBY", "true")
     waiting = threading.Event()
-    from kubecost_engine import postgres
+    from tareline_engine import postgres
     sleep = postgres.time.sleep
 
     def mark_waiting(seconds):
@@ -173,8 +173,8 @@ def test_sqlite_migration_restart_and_no_overwrite(stores, tmp_path, monkeypatch
     import psycopg
     from psycopg import sql
     from psycopg.conninfo import make_conninfo
-    from kubecost_engine.saas import SaaSControlPlane
-    from kubecost_engine.auth_billing import MultiTenantAuthManager
+    from tareline_engine.saas import SaaSControlPlane
+    from tareline_engine.auth_billing import MultiTenantAuthManager
 
     schema = "migration_" + uuid.uuid4().hex
     dsn = os.environ["KCA_TEST_POSTGRES_DSN"]

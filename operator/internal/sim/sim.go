@@ -1,5 +1,5 @@
 // Package sim is a deterministic, synthetic simulator used to compare the
-// KubeCostAutoscaler decision engine (internal/policy) with the documented
+// CostAutoscaler decision engine (internal/policy) with the documented
 // behaviour of a native Kubernetes HorizontalPodAutoscaler on IDENTICAL demand
 // traces, initial conditions and disturbances.
 //

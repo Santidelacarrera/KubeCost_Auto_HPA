@@ -1,5 +1,5 @@
 import pytest
-from kubecost_engine.binpacking import NodeBinPacker, NodeState, PodPlacement
+from tareline_engine.binpacking import NodeBinPacker, NodeState, PodPlacement
 
 
 def test_binpacking_finds_drainable_nodes():

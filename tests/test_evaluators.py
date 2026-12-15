@@ -1,7 +1,7 @@
 """Tests for the evaluators module."""
 from __future__ import annotations
 
-from kubecost_auto_hpa.evaluators import CostEvaluator, EvaluationResult
+from tareline.evaluators import CostEvaluator, EvaluationResult
 
 
 class TestCostEvaluator:

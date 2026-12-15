@@ -40,7 +40,7 @@ does not establish production acceptance for the current enterprise control plan
 * **Per-pod sizing.** The recommender sizes one pod of the workload. If an HPA changes replicas, per-pod usage changes; a CPU
   change under a CPU-based HPA is refused by default.
 * **In-place resize needs Kubernetes 1.33+** and a container whose `resizePolicy` is not `RestartContainer`. On an older
-  API server `KubeCostHPA` resizes nothing and reports `InPlaceResize=False/Unsupported`.
+  API server `CostHPA` resizes nothing and reports `InPlaceResize=False/Unsupported`.
 * **OOM protection only raises a memory limit that exists**, and never lowers one: a raised limit stays until the pods
   are recreated from the template.
 * **Approvals are only as strong as your RBAC.** Whoever can update the status subresource can approve. Use signed approvals
@@ -54,8 +54,8 @@ does not establish production acceptance for the current enterprise control plan
 | A memory reduction causes OOM kills after the observation window ended | Possible with bursty memory; a restart loop | Memory decreases are vetoed after any OOM kill in the window; keep `minConfidence: High`, use a 7-day window, apply memory changes in maintenance windows, and prefer CPU-only changes first |
 | A CPU reduction under a growing load causes throttling days later | Possible | The growth forecast raises the target (experimental); the throttling veto blocks further decreases; re-plan weekly |
 | A change is applied on a workload managed by GitOps and reverted, repeatedly | Low: refused by default | Leave `allowGitOps: false`; use `rightsize propose` |
-| Two controllers fight over replicas | Low: detected and refused | Never create an HPA and a `KubeCostAutoscaler` on one Deployment |
-| A stale or wrong cost signal drives scaling | Low: stale or partial data freezes | Use OpenCost; watch `kubecost_autoscaler_metric_age_seconds` |
+| Two controllers fight over replicas | Low: detected and refused | Never create an HPA and a `CostAutoscaler` on one Deployment |
+| A stale or wrong cost signal drives scaling | Low: stale or partial data freezes | Use OpenCost; watch `tareline_autoscaler_metric_age_seconds` |
 | A forged approval | Depends on your RBAC | `requireSignedApproval`, `enforceSeparationOfDuties`, ship the audit trail off the cluster |
 | The audit queue overflows under a burst | Seen in a load test above 1024 queued events | Events are dropped and counted; alert on the dropped counter |
 | An upgrade without the CRDs | Operator restarts until they are applied | Apply `crds/` first ([UPGRADE.md](UPGRADE.md)) |

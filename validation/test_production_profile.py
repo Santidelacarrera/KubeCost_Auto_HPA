@@ -28,9 +28,9 @@ def verify_kind_images(kube, run, namespace, release, registry, digests):
         index = (metadata / "image-digest").read_text().strip()
         platforms = json.loads((metadata / "platforms.json").read_text())
         assert index == platforms["index"]
-        repository = registry + "/kubecost-auto-hpa-" + component
+        repository = registry + "/tareline-" + component
         reference = repository + "@" + index
-        name = release + "-kubecost-auto-hpa-" + component
+        name = release + "-tareline-" + component
         kube("-n", namespace, "rollout", "status", "deploy/" + name, "--timeout=90s")
         deployment = json.loads(kube("-n", namespace, "get", "deploy", name, "-o", "json"))
         selector = ",".join(k + "=" + v for k, v in deployment["spec"]["selector"]["matchLabels"].items())
@@ -69,19 +69,19 @@ def test_production_profile_enforces_mtls_tenant_and_redis(tmp_path, private_wor
     remote = os.getenv("KCA_PRODUCTION_REMOTE_CONTEXT", "")
     package = os.getenv("KCA_PRODUCTION_RELEASE_PACKAGE")
     assert not (package and remote), "packaged release acceptance uses a disposable Kind cluster"
-    chart = Path(package).resolve() if package else root / "deploy/helm/kubecost-auto-hpa"
+    chart = Path(package).resolve() if package else root / "deploy/helm/tareline"
     if package:
         archive_sha256 = hashlib.sha256(chart.read_bytes()).hexdigest()
         digest_dir = Path(os.environ["KCA_PRODUCTION_RELEASE_DIGESTS"])
         registry = os.environ["KCA_PRODUCTION_RELEASE_NAMESPACE"]
         production_values = tmp_path / "production.yaml"
         with tarfile.open(chart, "r:gz") as archive:
-            production_values.write_bytes(archive.extractfile("kubecost-auto-hpa/values-production.yaml").read())
+            production_values.write_bytes(archive.extractfile("tareline/values-production.yaml").read())
     else:
         production_values = chart / "values-production.yaml"
     context = remote or "kind-" + name
     release, namespace, tenant = (name, name, "production-org") if remote else ("production-check", "production-lab", "production-org")
-    prefix = release + "-kubecost-auto-hpa"
+    prefix = release + "-tareline"
     env = {**os.environ, "KUBECONFIG": str(private_workspace / "kubeconfig")}
     token = secrets.token_urlsafe(32)
     token_file = private_workspace / "token"
@@ -182,15 +182,15 @@ def test_production_profile_enforces_mtls_tenant_and_redis(tmp_path, private_wor
         assert not kube("get", "namespace", namespace, "--ignore-not-found", "-o", "name").strip(), "refuse an existing namespace"
         manifest = tmp_path / "namespace.json"
         manifest.write_text(json.dumps({"apiVersion": "v1", "kind": "Namespace", "metadata": {
-            "name": namespace, "labels": {"autoscaling.kubecost.io/validation-run": name}}}), encoding="utf-8")
+            "name": namespace, "labels": {"autoscaling.tareline.dev/validation-run": name}}}), encoding="utf-8")
         kube("create", "-f", str(manifest))
         namespace_created = True
         pull_config = os.getenv("KCA_PRODUCTION_PULL_CONFIG")
         if pull_config:
             kube("-n", namespace, "create", "secret", "generic", "validation-image-pull",
                  "--type=kubernetes.io/dockerconfigjson", "--from-file=.dockerconfigjson=" + pull_config)
-        kube("-n", namespace, "create", "secret", "generic", "kubecost-engine-auth", "--from-file=token=" + str(token_file))
-        for identity, secret in (("server", "kubecost-engine-server-tls"), ("client", "kubecost-operator-client-tls")):
+        kube("-n", namespace, "create", "secret", "generic", "tareline-engine-auth", "--from-file=token=" + str(token_file))
+        for identity, secret in (("server", "tareline-engine-server-tls"), ("client", "tareline-operator-client-tls")):
             kube("-n", namespace, "create", "secret", "generic", secret,
                  "--from-file=tls.crt=" + str(private_workspace / (identity + ".crt")),
                  "--from-file=tls.key=" + str(private_workspace / (identity + ".key")),
@@ -306,7 +306,7 @@ def test_production_profile_enforces_mtls_tenant_and_redis(tmp_path, private_wor
             assert request(base, "/v1/clusters")[0] == 401
         restore = tmp_path / "restore-service-identity.json"
         restore.write_text(json.dumps({"spec": {"template": {"spec": {"containers": [{"name": "engine", "env": [
-            {"name": "ENGINE_TOKEN", "value": None, "valueFrom": {"secretKeyRef": {"name": "kubecost-engine-auth", "key": "token"}}}
+            {"name": "ENGINE_TOKEN", "value": None, "valueFrom": {"secretKeyRef": {"name": "tareline-engine-auth", "key": "token"}}}
         ]}]}}}}), encoding="utf-8")
         kube("-n", namespace, "patch", "deploy", prefix + "-engine", "--type=strategic", "--patch-file", str(restore))
         kube("-n", namespace, "rollout", "status", "deploy/" + prefix + "-engine", "--timeout=120s", timeout=150)
@@ -364,7 +364,7 @@ def test_production_profile_enforces_mtls_tenant_and_redis(tmp_path, private_wor
             run("kind", "delete", "cluster", "--name", name, timeout=180)
         elif remote and namespace_created:
             owned = json.loads(kube("get", "namespace", namespace, "-o", "json"))
-            assert owned["metadata"]["labels"].get("autoscaling.kubecost.io/validation-run") == name, "namespace ownership changed; refuse cleanup"
+            assert owned["metadata"]["labels"].get("autoscaling.tareline.dev/validation-run") == name, "namespace ownership changed; refuse cleanup"
             kube("delete", "namespace", namespace, "--wait=true", timeout=180)
             deadline = time.monotonic() + 180
             while True:

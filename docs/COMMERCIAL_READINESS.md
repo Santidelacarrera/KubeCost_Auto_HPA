@@ -4,7 +4,7 @@ Estado: paquete de preparación; no cliente, ingreso, certificación ni ahorro d
 
 ## Oferta y costos
 
-Los planes Starter, Professional, Business y Enterprise están definidos en `engine/kubecost_engine/enterprise.py` y publicados mediante `/v1/plans`. Límites de clústeres: 1/3/10/100; nodos: 10/50/250/10000; workloads: 50/250/2000/50000; usuarios: 3/10/50/1000; retención propuesta: 14/30/90/365 días. Solo el límite de clústeres y algunas funcionalidades se aplican actualmente con licencia obligatoria; usuarios/retención y cuotas integrales son pendientes de código. No ofrecerlos como controles ya implementados.
+Los planes Starter, Professional, Business y Enterprise están definidos en `engine/tareline_engine/enterprise.py` y publicados mediante `/v1/plans`. Límites de clústeres: 1/3/10/100; nodos: 10/50/250/10000; workloads: 50/250/2000/50000; usuarios: 3/10/50/1000; retención propuesta: 14/30/90/365 días. Solo el límite de clústeres y algunas funcionalidades se aplican actualmente con licencia obligatoria; usuarios/retención y cuotas integrales son pendientes de código. No ofrecerlos como controles ya implementados.
 
 Modelo de precio propuesto, sin tarifa de mercado inventada:
 `precio mínimo mensual = (infraestructura + almacenamiento + observabilidad + horas de soporte × costo/hora + provisión de incidentes) / (1 - margen objetivo)`.

@@ -10,7 +10,7 @@ $env:ENGINE_TOKEN='<token local generado por el operador>'
 $env:ENGINE_TOKEN_TENANT_ID='mi-organizacion'
 $env:SAAS_DB_PATH='.local-validation/control-plane.db'
 # Crear previamente .local-validation y proteger los permisos de este directorio.
-python -m kubecost_engine.server
+python -m tareline_engine.server
 ```
 
 Abrir `http://127.0.0.1:8000/app.html`; usar la misma organización y credencial. El navegador conserva la credencial solo en memoria. Para uso remoto se exige HTTPS en la consola. No publicar el modo de desarrollo sin autenticación.

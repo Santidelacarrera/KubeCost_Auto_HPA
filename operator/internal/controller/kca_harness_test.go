@@ -102,7 +102,7 @@ func (s *fakeScaler) Scale(ctx context.Context, ns, name string, from, to int32)
 
 type kcaEnv struct {
 	t    *testing.T
-	r    *KubeCostAutoscalerReconciler
+	r    *CostAutoscalerReconciler
 	c    client.Client
 	cost *fakeCost
 	res  *fakeResources
@@ -122,11 +122,11 @@ func validSample(now time.Time, hourly string) kubecost.Sample {
 	return kubecost.Sample{TotalCost: h.MulRat(15, 60), HourlyCost: h, Minutes: 15, WindowEnd: now.Add(-10 * time.Second), Window: 15 * time.Minute}
 }
 
-func baseAutoscaler() *v1alpha1.KubeCostAutoscaler {
-	return &v1alpha1.KubeCostAutoscaler{
+func baseAutoscaler() *v1alpha1.CostAutoscaler {
+	return &v1alpha1.CostAutoscaler{
 		ObjectMeta: metav1.ObjectMeta{Name: "payments-autoscaler", Namespace: "production", Generation: 1, UID: "uid-kca",
 			CreationTimestamp: metav1.NewTime(time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC))},
-		Spec: v1alpha1.KubeCostAutoscalerSpec{
+		Spec: v1alpha1.CostAutoscalerSpec{
 			TargetRef:   v1alpha1.WorkloadRef{APIVersion: "apps/v1", Kind: "Deployment", Name: "payments-api"},
 			MinReplicas: 2, MaxReplicas: 20,
 			CostPolicy: &v1alpha1.CostPolicy{MaxHourlyCostUSD: "5.00", TargetHourlyCostUSD: "4.00"},
@@ -164,7 +164,7 @@ func spotNode(name string) *corev1.Node {
 	return &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name, Labels: map[string]string{"karpenter.sh/capacity-type": "spot"}}}
 }
 
-func newKCAEnv(t *testing.T, a *v1alpha1.KubeCostAutoscaler, replicas int32, opts ...envOpt) *kcaEnv {
+func newKCAEnv(t *testing.T, a *v1alpha1.CostAutoscaler, replicas int32, opts ...envOpt) *kcaEnv {
 	t.Helper()
 	s := runtime.NewScheme()
 	_ = clientgoscheme.AddToScheme(s)
@@ -177,7 +177,7 @@ func newKCAEnv(t *testing.T, a *v1alpha1.KubeCostAutoscaler, replicas int32, opt
 		o(e, &objs, &icept)
 	}
 	e.c = crfake.NewClientBuilder().WithScheme(s).WithObjects(objs...).
-		WithStatusSubresource(&v1alpha1.KubeCostAutoscaler{}, &v1alpha1.KubeCostHPA{}).WithInterceptorFuncs(icept).Build()
+		WithStatusSubresource(&v1alpha1.CostAutoscaler{}, &v1alpha1.CostHPA{}).WithInterceptorFuncs(icept).Build()
 	now := func() time.Time { return e.now }
 	e.cost = &fakeCost{nowFunc: now, fn: func(n time.Time) (kubecost.Sample, error) {
 		if e.costErr != nil {
@@ -195,7 +195,7 @@ func newKCAEnv(t *testing.T, a *v1alpha1.KubeCostAutoscaler, replicas int32, opt
 	e.res = &fakeResources{util: 0.7}
 	e.scl = &fakeScaler{c: e.c, now: now}
 	e.rec = record.NewFakeRecorder(500)
-	e.r = &KubeCostAutoscalerReconciler{
+	e.r = &CostAutoscalerReconciler{
 		Client: e.c, Scheme: s, Cost: e.cost, Resources: e.res, Scaler: e.scl,
 		Fallback: &ownership.Fallback{Client: e.c, Scheme: s}, Recorder: e.rec, Now: now, Jitter: func() float64 { return 0 },
 	}
@@ -221,9 +221,9 @@ func (e *kcaEnv) advance(d time.Duration) {
 	e.r.forgetCost(kcaReq.NamespacedName)
 }
 
-func (e *kcaEnv) get() v1alpha1.KubeCostAutoscaler {
+func (e *kcaEnv) get() v1alpha1.CostAutoscaler {
 	e.t.Helper()
-	var a v1alpha1.KubeCostAutoscaler
+	var a v1alpha1.CostAutoscaler
 	if err := e.c.Get(context.Background(), kcaReq.NamespacedName, &a); err != nil {
 		e.t.Fatal(err)
 	}
@@ -272,7 +272,7 @@ func (e *kcaEnv) hpa() (*autoscalingv2.HorizontalPodAutoscaler, bool) {
 // restart simulates a controller restart: all in-memory state is gone, only
 // the objects in the API server (the fake client) survive.
 func (e *kcaEnv) restart() {
-	e.r = &KubeCostAutoscalerReconciler{
+	e.r = &CostAutoscalerReconciler{
 		Client: e.c, Scheme: e.r.Scheme, Cost: e.cost, Resources: e.res, Scaler: e.scl,
 		Fallback: e.r.Fallback, Recorder: e.rec, Now: e.r.Now, Jitter: e.r.Jitter,
 	}

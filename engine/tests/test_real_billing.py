@@ -5,7 +5,7 @@ import tempfile
 import os
 import pytest
 
-from kubecost_engine.real_billing import (
+from tareline_engine.real_billing import (
     parse_gcp_focus,
     parse_azure_focus,
     reconcile_invoice,

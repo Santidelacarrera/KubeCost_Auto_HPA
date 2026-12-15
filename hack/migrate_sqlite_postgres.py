@@ -12,7 +12,7 @@ import sqlite3
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
-from kubecost_engine.postgres import PostgreSQLSaaSStore  # noqa: E402
+from tareline_engine.postgres import PostgreSQLSaaSStore  # noqa: E402
 
 TABLES = ("enterprise_objects", "telemetry_events", "telemetry_tombstones", "prewarm_commands", "audit_decisions", "tenant_api_keys", "stripe_webhook_events", "rate_limit_counters", "financial_record_ids")
 

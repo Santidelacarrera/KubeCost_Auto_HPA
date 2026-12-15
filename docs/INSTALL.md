@@ -7,10 +7,10 @@ workloads. Changing that is a separate, explicit step ([CONFIGURATION.md](CONFIG
 
 | Need | Version / detail | Why |
 |---|---|---|
-| Kubernetes | 1.33 or later. Run on 1.33.4 (lab, CI), 1.36.4 (GKE), 1.36.5 (AKS) | `KubeCostHPA` uses in-place pod resize (`pods/resize`, 1.33+). The applier's admission policies need 1.30+ |
+| Kubernetes | 1.33 or later. Run on 1.33.4 (lab, CI), 1.36.4 (GKE), 1.36.5 (AKS) | `CostHPA` uses in-place pod resize (`pods/resize`, 1.33+). The applier's admission policies need 1.30+ |
 | Helm | 3.16 (the version used) | Chart install |
 | Prometheus | Scraping cAdvisor and kube-state-metrics | History for the recommender (see [COMPATIBILITY.md](COMPATIBILITY.md) for the series) |
-| metrics-server | `metrics.k8s.io` | Demand signal of `KubeCostAutoscaler` |
+| metrics-server | `metrics.k8s.io` | Demand signal of `CostAutoscaler` |
 | OpenCost (optional) | 1.121.3 was verified | Cost signal and budgets. Without it, leave `kubecost.url` empty |
 | Cluster-admin for the install | CRDs, ClusterRoles | The operator itself runs with the reduced role in [RBAC.md](RBAC.md) |
 
@@ -18,22 +18,24 @@ Versions other than those listed are not validated. Kubernetes below 1.33 is not
 
 ## Helm (recommended)
 
-The examples name the release `kch`, so every object is called `kch-kubecost-auto-hpa-*` (the chart names objects
-`<release>-kubecost-auto-hpa-*`): the operator Deployment is `kch-kubecost-auto-hpa-operator`. With another release name,
+The examples name the release `kch`, so every object is called `kch-tareline-*` (the chart names objects
+`<release>-tareline-*`): the operator Deployment is `kch-tareline-operator`. With another release name,
 change the commands below accordingly.
 
 ```bash
 helm upgrade --install kch \
-  oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version 0.2.0 \
-  --namespace kubecost-auto-hpa-system --create-namespace \
+  oci://ghcr.io/santidelacarrera/charts/tareline --version 0.5.0 \
+  --namespace tareline-system --create-namespace \
   --set prometheus.url=http://prometheus-server.monitoring:80 \
   --set kubecost.url=http://opencost.opencost:9003
 ```
 
-`0.2.0` is the latest published chart ([UPGRADE.md](UPGRADE.md) lists the releases). Leave `kubecost.url` empty
-(`--set kubecost.url=`) if you have no OpenCost or Kubecost: budgets and the `KubeCostAutoscaler` controller are then off.
+`0.5.0` is the first release under the name Tareline and is **not published yet**; until it is, install from a checkout
+(below). Releases up to `0.2.0` were published as KubeCost Auto-HPA (`oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa`);
+to move an existing install to Tareline, follow [UPGRADE.md](UPGRADE.md#renamed-to-tareline-v050), which also lists the releases. Leave `kubecost.url` empty
+(`--set kubecost.url=`) if you have no OpenCost or Kubecost: budgets and the `CostAutoscaler` controller are then off.
 
-From a checkout, replace the OCI reference and `--version` with `deploy/helm/kubecost-auto-hpa`. The chart in a checkout
+From a checkout, replace the OCI reference and `--version` with `deploy/helm/tareline`. The chart in a checkout
 of `main` can be ahead of the published images it points at (`Chart.yaml` `appVersion`); for a checkout, build the images
 yourself as `make demo` ([`hack/demo-kind.sh`](../hack/demo-kind.sh)) does, or install the published chart.
 
@@ -44,11 +46,11 @@ setting. Authenticate your Helm client separately when pulling a private OCI cha
 Check it:
 
 ```bash
-kubectl -n kubecost-auto-hpa-system get pods
+kubectl -n tareline-system get pods
 ```
 
 ```bash
-kubectl -n kubecost-auto-hpa-system logs deploy/kch-kubecost-auto-hpa-operator | grep -i observe-only
+kubectl -n tareline-system logs deploy/kch-tareline-operator | grep -i observe-only
 ```
 
 The second command must show the operator started in observe-only mode.
@@ -58,7 +60,7 @@ values: they are referenced as Secrets (`auth.*.secretName`, `tls.engine.*`).
 
 ### Production values
 
-`deploy/helm/kubecost-auto-hpa/values-production.yaml` enables strict production
+`deploy/helm/tareline/values-production.yaml` enables strict production
 authentication, mandatory Redis, durable SQLite, network policy and TLS/mTLS hooks.
 Create the referenced token and certificate Secrets first, then set
 `auth.engine.tenantId` to your organization. The operator's token is bound to that
@@ -73,9 +75,9 @@ the Go operator. The operator mounts its own client identity for mTLS; with
 one-way TLS it receives only the server CA bundle.
 
 ```bash
-helm upgrade --install kch deploy/helm/kubecost-auto-hpa \
-  -n kubecost-auto-hpa-system --create-namespace \
-  -f deploy/helm/kubecost-auto-hpa/values-production.yaml \
+helm upgrade --install kch deploy/helm/tareline \
+  -n tareline-system --create-namespace \
+  -f deploy/helm/tareline/values-production.yaml \
   --set auth.engine.tenantId=my-organization \
   --set prometheus.url=http://prometheus-server.monitoring:80 \
   --set kubecost.url=http://opencost.opencost:9003
@@ -87,7 +89,7 @@ helm upgrade --install kch deploy/helm/kubecost-auto-hpa \
 kubectl apply -k operator/config/default
 ```
 
-This installs the CRDs, RBAC, operator, engine and Redis into `kubecost-auto-hpa-system`. Set the Prometheus and cost URLs in
+This installs the CRDs, RBAC, operator, engine and Redis into `tareline-system`. Set the Prometheus and cost URLs in
 `operator/config/manager` (or a Kustomize overlay) before applying.
 
 The base passes `--observe-only`, like the chart. Confirm it on what you are about to apply:
@@ -135,7 +137,7 @@ A first report for one namespace, changing nothing (expose Prometheus first, e.g
 ./bin/rightsize survey --context <ctx> --namespace <ns> --prometheus-url http://localhost:9090 > report.md
 ```
 
-Bind `kubecost-rightsize-read` to whoever reads; bind the apply role per namespace, only to whoever may change workloads.
+Bind `tareline-rightsize-read` to whoever reads; bind the apply role per namespace, only to whoever may change workloads.
 
 ## GKE
 
@@ -160,13 +162,13 @@ Details: [AKS.md](AKS.md).
 Apply the CRDs of the version you upgrade to:
 
 ```bash
-helm pull oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> --untar --untardir /tmp/kch-<new>
-kubectl apply -f /tmp/kch-<new>/kubecost-auto-hpa/crds/
+helm pull oci://ghcr.io/santidelacarrera/charts/tareline --version <new> --untar --untardir /tmp/kch-<new>
+kubectl apply -f /tmp/kch-<new>/tareline/crds/
 ```
 
 ```bash
-helm upgrade kch oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <new> \
-  -n kubecost-auto-hpa-system --reuse-values
+helm upgrade kch oci://ghcr.io/santidelacarrera/charts/tareline --version <new> \
+  -n tareline-system --reuse-values
 ```
 
 Apply the CRDs **first**: Helm never upgrades CRDs from `crds/`, and an operator that starts against an old CRD restarts until
@@ -177,29 +179,29 @@ they are applied. More in [UPGRADE.md](UPGRADE.md).
 1. Return to observe-only, so nothing is mid-change (with the chart reference you installed from):
 
    ```bash
-   helm upgrade kch oci://ghcr.io/santidelacarrera/charts/kubecost-auto-hpa --version <installed> \
-     -n kubecost-auto-hpa-system --reuse-values --set operator.observeOnly=true
+   helm upgrade kch oci://ghcr.io/santidelacarrera/charts/tareline --version <installed> \
+     -n tareline-system --reuse-values --set operator.observeOnly=true
    ```
 
 2. Check no recommendation is being applied: `kubectl get workloadrecommendations -A` shows no `Applying` phase.
-3. Delete the autoscaler resources while the operator still runs. Deleting a `KubeCostHPA` returns its pods to the template's
+3. Delete the autoscaler resources while the operator still runs. Deleting a `CostHPA` returns its pods to the template's
    resources through a finalizer; without the operator the finalizer cannot run.
 
    ```bash
-   kubectl delete kubecosthpa,kubecostautoscaler --all -A
+   kubectl delete costhpa,costautoscaler --all -A
    ```
 
 4. Uninstall the release:
 
    ```bash
-   helm uninstall kch -n kubecost-auto-hpa-system
+   helm uninstall kch -n tareline-system
    ```
 
 5. Helm keeps the CRDs on purpose. Deleting them deletes every `WorkloadRecommendation` (your audit trail of approvals). Export
    them first if you need them, then:
 
    ```bash
-   kubectl delete -f deploy/helm/kubecost-auto-hpa/crds/
+   kubectl delete -f deploy/helm/tareline/crds/
    ```
 
 Workloads changed by an applied recommendation keep their new requests after an uninstall. The previous values stay recorded
@@ -259,5 +261,5 @@ resources for assisted consolidation, notifications, process failover, PostgreSQ
 Each invocation needs a fresh `--output` directory. Requested service/operational checks fail on skipped tests; requested
 browser checks also fail on skips. JUnit evidence must exist, parse correctly and contain executed tests.
 
-The Python package at the repository root (`pip install -e .`, command `kubecost-auto-hpa`) is a separate, small CLI:
+The Python package at the repository root (`pip install -e .`, command `tareline`) is a separate, small CLI:
 [OSS_README.md](OSS_README.md).

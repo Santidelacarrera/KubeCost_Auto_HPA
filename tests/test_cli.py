@@ -1,4 +1,4 @@
-"""Tests for the kubecost-auto-hpa CLI and the pilot report inputs."""
+"""Tests for the tareline CLI and the pilot report inputs."""
 from __future__ import annotations
 
 import json
@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from kubecost_auto_hpa import cli
-from kubecost_auto_hpa.config import load_config
-from kubecost_auto_hpa.roi_reporter import PilotMetrics, generate_pilot_report
+from tareline import cli
+from tareline.config import load_config
+from tareline.roi_reporter import PilotMetrics, generate_pilot_report
 
 ENV_KEYS = (
     "DRY_RUN",
@@ -145,7 +145,7 @@ def test_applied_pilot_does_not_claim_no_mutations():
 def test_import_does_not_configure_root_logging():
     # Importing the library must leave the host application's logging alone.
     code = (
-        "import logging, kubecost_auto_hpa; "
+        "import logging, tareline; "
         "print(len(logging.getLogger().handlers))"
     )
     src = str(Path(__file__).resolve().parents[1] / "src")
@@ -154,7 +154,7 @@ def test_import_does_not_configure_root_logging():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env
     ).stdout.strip()
     assert out == "0"
-    assert logging.getLogger("kubecost_auto_hpa").handlers
+    assert logging.getLogger("tareline").handlers
 
 
 @pytest.mark.parametrize("command", [[], ["run"], ["validate-config"], ["pilot-report"]])
@@ -162,7 +162,7 @@ def test_every_subcommand_has_help(command, capsys):
     with pytest.raises(SystemExit) as exc:
         cli.main([*command, "--help"])
     assert exc.value.code == 0
-    assert "usage: kubecost-auto-hpa" in capsys.readouterr().out
+    assert "usage: tareline" in capsys.readouterr().out
 
 
 def test_run_describes_itself_as_a_skeleton(capsys):

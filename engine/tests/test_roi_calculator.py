@@ -44,7 +44,7 @@ def test_formatters():
     data = roi_module.calculate_finops_roi(80, 0.40, 0.25, 0.15, 0.65)
 
     terminal_out = roi_module.format_terminal(data)
-    assert "KUBECOST AUTO-HPA" in terminal_out
+    assert "TARELINE" in terminal_out
     assert "80" in terminal_out
 
     markdown_out = roi_module.format_markdown(data)

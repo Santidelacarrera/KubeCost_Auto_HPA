@@ -1,4 +1,4 @@
-namespace: kubecost-auto-hpa-system
+namespace: tareline-system
 resources:
 - namespace.yaml
 - ../crd

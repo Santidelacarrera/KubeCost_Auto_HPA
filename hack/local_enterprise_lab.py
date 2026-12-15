@@ -91,7 +91,7 @@ def main():
                     "docker",
                     "build",
                     "-t",
-                    f"kubecost-auto-hpa-{component}:dev",
+                    f"tareline-{component}:dev",
                     component,
                 ],
                 timeout=1200,
@@ -103,38 +103,66 @@ def main():
                 "docker-image",
                 "--name",
                 name,
-                "kubecost-auto-hpa-operator:dev",
-                "kubecost-auto-hpa-engine:dev",
+                "tareline-operator:dev",
+                "tareline-engine:dev",
             ]
         )
-        values = [
+        image_values = [
             "--set",
-            "operator.image.repository=kubecost-auto-hpa-operator",
+            "operator.image.repository=tareline-operator",
             "--set",
             "operator.image.tag=dev",
             "--set",
-            "engine.image.repository=kubecost-auto-hpa-engine",
+            "engine.image.repository=tareline-engine",
             "--set",
             "engine.image.tag=dev",
+        ]
+        values = [
+            *image_values,
             "--set",
             "operator.replicas=1",
             "--set",
             "engine.persistence.enabled=true",
         ]
-        chart = "deploy/helm/kubecost-auto-hpa"
-        previous_chart = output / "previous-chart"
-        archive = output / "previous-chart.tar"
-        run(["git", "archive", "--output", str(archive), "v0.1.0", chart])
-        shutil.unpack_archive(archive, previous_chart)
+        chart = "deploy/helm/tareline"
+        # Upgrade rehearsal: install the chart from the previous release, then
+        # upgrade to the working tree. Releases before v0.5.0 shipped the chart
+        # under its old name, and the rename is not an in-place upgrade
+        # (docs/UPGRADE.md), so until a Tareline release is tagged the first
+        # revision is this checkout's chart, run with the images built above.
+        previous_ref = os.environ.get("TARELINE_PREVIOUS_CHART_REF", "v0.1.0")
+        has_previous = subprocess.run(
+            ["git", "cat-file", "-e", f"{previous_ref}:{chart}"],
+            cwd=root,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode == 0
+        if has_previous:
+            previous_chart = output / "previous-chart"
+            archive = output / "previous-chart.tar"
+            run(["git", "archive", "--output", str(archive), previous_ref, chart])
+            shutil.unpack_archive(archive, previous_chart)
+            first_chart = str(previous_chart / chart)
+        else:
+            print(
+                f"{previous_ref} has no {chart}; rehearsing upgrade and rollback "
+                "from this checkout's chart",
+                flush=True,
+            )
+            first_chart = chart
+        # The working-tree chart points at release images that are not
+        # published yet, so its first revision runs the images built above.
+        first_values = [] if has_previous else image_values
         run(
             [
                 "helm",
                 "install",
                 "rehearsal",
-                str(previous_chart / chart),
+                first_chart,
                 "-n",
                 "helm-lab",
                 "--create-namespace",
+                *first_values,
                 "--set",
                 "operator.replicas=1",
                 "--wait",
@@ -145,7 +173,7 @@ def main():
         run(["kubectl", "apply", "-f", str(Path(chart) / "crds")])
         run([
             "kubectl", "wait", "--for=condition=Established", "--timeout=60s",
-            "crd/workloadrecommendations.autoscaling.kubecost.io",
+            "crd/workloadrecommendations.autoscaling.tareline.dev",
         ])
         # Helm 4 SSA retains the old API-defaulted rollingUpdate fields unless
         # they are removed in the same operation that switches the strategy.
@@ -155,7 +183,7 @@ def main():
         }), encoding="utf-8")
         run([
             "kubectl", "-n", "helm-lab", "patch", "deployment",
-            "rehearsal-kubecost-auto-hpa-engine",
+            "rehearsal-tareline-engine",
             "--type=merge", "--patch-file", str(strategy_patch),
         ])
         run(
@@ -174,7 +202,7 @@ def main():
                 "4m",
             ]
         )
-        pvc_cmd = ["kubectl", "-n", "helm-lab", "get", "pvc", "rehearsal-kubecost-auto-hpa-engine", "-o", "json"]
+        pvc_cmd = ["kubectl", "-n", "helm-lab", "get", "pvc", "rehearsal-tareline-engine", "-o", "json"]
         pvc = json.loads(run(pvc_cmd, capture=True))
         if pvc["status"].get("phase") != "Bound":
             raise RuntimeError("engine storage did not bind after upgrade")
@@ -202,22 +230,22 @@ def main():
                     "wait",
                     "--for=condition=Established",
                     "--timeout=60s",
-                    "crd/kubecosthpas.autoscaling.kubecost.io",
-                    "crd/kubecostautoscalers.autoscaling.kubecost.io",
+                    "crd/costhpas.autoscaling.tareline.dev",
+                    "crd/costautoscalers.autoscaling.tareline.dev",
                 ]
             )
             run(["kubectl", "apply", "-k", "operator/config/overlays/e2e"])
             for deployment in (
-                "kubecost-auto-hpa-operator",
-                "kubecost-auto-hpa-engine",
-                "kubecost-auto-hpa-redis",
+                "tareline-operator",
+                "tareline-engine",
+                "tareline-redis",
                 "fake-prometheus",
             ):
                 run(
                     [
                         "kubectl",
                         "-n",
-                        "kubecost-auto-hpa-system",
+                        "tareline-system",
                         "rollout",
                         "status",
                         "deploy/" + deployment,
@@ -273,7 +301,8 @@ def main():
                     "container_restarts": 0 if not args.release_only else None,
                     "helm_install_upgrade_rollback": True,
                     "provider": "kind-local",
-                    "version_upgrade_v010_to_working_tree": True,
+                    "upgrade_from": previous_ref if has_previous else "working-tree",
+                    "version_upgrade_from_previous_release": has_previous,
                     "engine_pvc_retained_after_rollback": True,
                     "cloud_validation": False,
                 },

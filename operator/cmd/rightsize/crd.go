@@ -21,7 +21,7 @@ import (
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/recommend"
 )
 
-var wrecGVR = schema.GroupVersionResource{Group: "autoscaling.kubecost.io", Version: "v1alpha1", Resource: "workloadrecommendations"}
+var wrecGVR = schema.GroupVersionResource{Group: "autoscaling.tareline.dev", Version: "v1alpha1", Resource: "workloadrecommendations"}
 
 var nonDNS = regexp.MustCompile(`[^a-z0-9-]+`)
 
@@ -76,9 +76,9 @@ func publishRecommendation(ctx context.Context, dyn dynamic.Interface, rec recom
 		spec["sloQueryName"] = sloQueryName
 	}
 	obj := &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "WorkloadRecommendation",
+		"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "WorkloadRecommendation",
 		"metadata": map[string]any{"name": wrecName(rec), "namespace": rec.Namespace,
-			"annotations": map[string]any{"autoscaling.kubecost.io/published-by": publisher}},
+			"annotations": map[string]any{"autoscaling.tareline.dev/published-by": publisher}},
 		"spec": spec,
 	}}
 	_, err = dyn.Resource(wrecGVR).Namespace(rec.Namespace).Create(ctx, obj, metav1.CreateOptions{})

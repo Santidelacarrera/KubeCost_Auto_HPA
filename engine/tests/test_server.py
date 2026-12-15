@@ -5,16 +5,16 @@ import urllib.request
 
 import pytest
 
-from kubecost_engine.server import evaluate, make_server
+from tareline_engine.server import evaluate, make_server
 
 BASE = dict(cpu_millicores=1000, p99_ms=50, slo_p99_ms=200, rps=100,
             cpu_price_per_core_hour=0.04, mem_price_per_gib_hour=0.005, memory_gib=1)
 
 
 def test_production_readiness_detects_empty_bound_service_secret(monkeypatch):
-    from kubecost_engine import server
+    from tareline_engine import server
 
-    monkeypatch.setenv("KUBECOST_ENV", "production")
+    monkeypatch.setenv("TARELINE_ENV", "production")
     monkeypatch.setenv("ENGINE_TOKEN_TENANT_ID", "readiness-org")
     monkeypatch.setenv("ENGINE_TOKEN", "   ")
     monkeypatch.setenv("ENGINE_ADMIN_TOKEN", "separate-admin-does-not-replace-service-identity")
@@ -74,7 +74,7 @@ def test_http_roundtrip():
                                      {"Content-Type": "application/json"})
         assert json.load(urllib.request.urlopen(req))["action"] == "shrink"
         assert json.load(urllib.request.urlopen(url + "/healthz"))["status"] == "ok"
-        assert b"kubecost_engine_decisions_total" in urllib.request.urlopen(url + "/metrics").read()
+        assert b"tareline_engine_decisions_total" in urllib.request.urlopen(url + "/metrics").read()
         bad = urllib.request.Request(url + "/v1/evaluate", b"{}", {"Content-Type": "application/json"})
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(bad)
@@ -103,8 +103,8 @@ def _serve(monkeypatch=None):
 
 
 def test_readiness_fails_when_persistent_store_closes(monkeypatch, tmp_path):
-    from kubecost_engine import server
-    from kubecost_engine.saas import SaaSControlPlane
+    from tareline_engine import server
+    from tareline_engine.saas import SaaSControlPlane
 
     cp = SaaSControlPlane(str(tmp_path / "readiness.db"))
     monkeypatch.setattr(server, "get_control_plane", lambda: cp)
@@ -202,7 +202,7 @@ def test_nan_and_infinity_rejected_over_http():
 def test_cors_options_and_static_serving(tmp_path, monkeypatch):
     web_dir = tmp_path / "web"
     web_dir.mkdir()
-    (web_dir / "index.html").write_text("<!DOCTYPE html><html><body>KubeCost Auto-HPA</body></html>", encoding="utf-8")
+    (web_dir / "index.html").write_text("<!DOCTYPE html><html><body>Tareline</body></html>", encoding="utf-8")
     (web_dir / "app.html").write_text("<!DOCTYPE html><html><body>Enterprise Console</body></html>", encoding="utf-8")
     monkeypatch.setenv("WEB_DIR", str(web_dir))
 
@@ -223,7 +223,7 @@ def test_cors_options_and_static_serving(tmp_path, monkeypatch):
         with urllib.request.urlopen(url + "/") as resp:
             assert resp.status == 200
             assert "text/html" in resp.headers.get("Content-Type")
-            assert b"KubeCost Auto-HPA" in resp.read()
+            assert b"Tareline" in resp.read()
 
         # Test app.html serving
         with urllib.request.urlopen(url + "/app.html") as resp:

@@ -20,7 +20,7 @@ def api(path, payload=None):
     with urllib.request.urlopen(req, timeout=2) as response:
         return json.load(response)
 
-server = subprocess.Popen([sys.executable, "-m", "kubecost_engine.server"])
+server = subprocess.Popen([sys.executable, "-m", "tareline_engine.server"])
 try:
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
@@ -71,7 +71,7 @@ def main():
         if not args.version or not args.commit:
             parser.error("the operator check requires --version and --commit")
         version = subprocess.check_output([*run, args.reference, "--version"], text=True, timeout=120).strip()
-        if not version.startswith(f"kubecost-auto-hpa-operator {args.version} (commit {args.commit},"):
+        if not version.startswith(f"tareline-operator {args.version} (commit {args.commit},"):
             raise ValueError(f"unexpected operator build: {version}")
     elif args.component == "engine":
         subprocess.run([*run, "-e", "ENGINE_ADMIN_TOKEN=local-platform-test", "-e", "SAAS_DB_PATH=/tmp/engine.db",

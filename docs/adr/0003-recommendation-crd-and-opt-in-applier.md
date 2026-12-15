@@ -12,8 +12,8 @@ running a command. The reasons were (a) no evidence yet that the numbers are goo
 ## Decision
 
 1. **`WorkloadRecommendation` (namespaced CRD)** stores the full recommendation JSON (`spec.record`), a display summary, the target and an optional *named* SLO query. Creating one changes nothing.
-2. **Approval is a different permission from publishing.** The approval is `status.approval` {recommendationID, by, at}, written through the status subresource, so it needs `update workloadrecommendations/status` (role `kubecost-rightsize-approve`),
-   while publishing needs `create workloadrecommendations` (role `kubecost-rightsize-publish`). `by` is the username the API server reports (SelfSubjectReview), not a typed name. Annotations on the workload are ignored by this path (`Executor.ApprovalOverride`).
+2. **Approval is a different permission from publishing.** The approval is `status.approval` {recommendationID, by, at}, written through the status subresource, so it needs `update workloadrecommendations/status` (role `tareline-rightsize-approve`),
+   while publishing needs `create workloadrecommendations` (role `tareline-rightsize-publish`). `by` is the username the API server reports (SelfSubjectReview), not a typed name. Annotations on the workload are ignored by this path (`Executor.ApprovalOverride`).
 3. **The applier is opt-in and off by default** (`--enable-recommendation-applier`, chart `operator.recommendationApplier.enabled=false`). When on, it runs the same `execute.Executor` and `safety.Evaluate` as the CLI. In addition:
    * the policy comes from a ConfigMap read on every reconcile (no restart needed for the kill switch); no ConfigMap, a malformed one or an unknown key means **Denied**, never a default policy;
    * the recommendation can only act in **its own namespace** (the record's namespace must equal the object's);

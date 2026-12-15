@@ -8,7 +8,7 @@ FROM="${FROM:-1}"   # FROM=8 re-runs only the last scenario (install and helpers
 CTX="${CTX:-kubecost-lab}"; PROM="${PROM:-http://localhost:9090}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; LAB="$HERE/.lab"; mkdir -p "$LAB"
 K="kubectl --context $CTX"; H="helm --kube-context $CTX"
-REL=applier; NS=kubecost-auto-hpa-system
+REL=applier; NS=tareline-system
 PASS=0; FAILN=0
 ok()  { echo "PASS  $*"; PASS=$((PASS+1)); }
 bad() { echo "FAIL  $*"; FAILN=$((FAILN+1)); }
@@ -19,39 +19,39 @@ curl -fs "$PROM/-/ready" >/dev/null || { echo "Prometheus not reachable"; exit 2
 RS="$LAB/rightsize.exe"
 
 echo "== 0. images and install (applier ON for namespace lab only, observe-only ON)"
-docker build -q -t kubecost-auto-hpa-operator:lab --build-arg VERSION=lab "$HERE/operator" >/dev/null || exit 2
-docker build -q -t kubecost-auto-hpa-engine:lab "$HERE/engine" >/dev/null || exit 2
+docker build -q -t tareline-operator:lab --build-arg VERSION=lab "$HERE/operator" >/dev/null || exit 2
+docker build -q -t tareline-engine:lab "$HERE/engine" >/dev/null || exit 2
 # REGISTRY=<host> (a managed cluster): push the images there instead of loading them into minikube; the cluster must be able to pull.
 IMG=""; PULL=Never
 if [ -n "${REGISTRY:-}" ]; then
   IMG="$REGISTRY/"; PULL=Always
-  for i in operator engine; do docker tag kubecost-auto-hpa-$i:lab "$IMG"kubecost-auto-hpa-$i:lab && docker push -q "$IMG"kubecost-auto-hpa-$i:lab >/dev/null || exit 2; done
+  for i in operator engine; do docker tag tareline-$i:lab "$IMG"tareline-$i:lab && docker push -q "$IMG"tareline-$i:lab >/dev/null || exit 2; done
 else
-  minikube -p kubecost-lab image load kubecost-auto-hpa-operator:lab kubecost-auto-hpa-engine:lab || exit 2
+  minikube -p kubecost-lab image load tareline-operator:lab tareline-engine:lab || exit 2
 fi
 # LAB_SMALL=1 (a managed node with little quota): api asks 500m/256Mi instead of 1/1Gi; it still uses ~0.23 CPU, so a decrease is still due.
 apiyaml() { if [ -n "${LAB_SMALL:-}" ]; then sed -e 's/cpu: "1", memory: 1Gi}/cpu: 500m, memory: 256Mi}/' -e 's/cpu: "2", memory: 1Gi}/cpu: "1", memory: 256Mi}/' "$HERE/hack/lab/api.yaml"; else cat "$HERE/hack/lab/api.yaml"; fi; }
 $K create ns lab >/dev/null 2>&1; apiyaml | $K apply -f - >/dev/null
 POLICY=$'allowNamespaces: [lab]\nmaxChangeFraction: 0.6\nmaxChanges: 9\nper: 1h\nminConfidence: Medium\n'
-VALUES=(--set operator.image.repository="$IMG"kubecost-auto-hpa-operator --set operator.image.tag=lab --set operator.image.pullPolicy=$PULL
-        --set engine.image.repository="$IMG"kubecost-auto-hpa-engine --set engine.image.tag=lab --set engine.image.pullPolicy=$PULL
+VALUES=(--set operator.image.repository="$IMG"tareline-operator --set operator.image.tag=lab --set operator.image.pullPolicy=$PULL
+        --set engine.image.repository="$IMG"tareline-engine --set engine.image.tag=lab --set engine.image.pullPolicy=$PULL
         --set operator.replicas=1 --set engine.replicas=1 --set operator.leaderElect=false
         --set operator.podDisruptionBudget.enabled=false --set engine.podDisruptionBudget.enabled=false
         --set prometheus.url=http://prom-prometheus-server.monitoring:80 --set kubecost.url=
         --set operator.recommendationApplier.enabled=true --set "operator.recommendationApplier.namespaces={lab}"
         --set operator.recommendationApplier.maxObserve=90s --set-string "operator.recommendationApplier.policy=$POLICY")
 OBS=true; [ "$FROM" -ge 4 ] && OBS=false   # scenarios 4 and later need the operator out of observe-only
-$H upgrade --install "$REL" "$HERE/deploy/helm/kubecost-auto-hpa" -n "$NS" --create-namespace "${VALUES[@]}" --set operator.observeOnly=$OBS --wait --timeout 5m >/dev/null 2>&1
-OP="deploy/$REL-kubecost-auto-hpa-operator"
-check "the CRD is installed"                       "$K get crd workloadrecommendations.autoscaling.kubecost.io >/dev/null 2>&1"
+$H upgrade --install "$REL" "$HERE/deploy/helm/tareline" -n "$NS" --create-namespace "${VALUES[@]}" --set operator.observeOnly=$OBS --wait --timeout 5m >/dev/null 2>&1
+OP="deploy/$REL-tareline-operator"
+check "the CRD is installed"                       "$K get crd workloadrecommendations.autoscaling.tareline.dev >/dev/null 2>&1"
 check "the operator runs the applier"              "$K -n $NS logs $OP --tail=60 2>&1 | grep -q 'recommendation applier enabled'"
 [ "$FROM" -lt 4 ] && check "the operator is in observe-only mode"       "$K -n $NS get $OP -o jsonpath='{.spec.template.spec.containers[0].args}' | grep -q 'observe-only=true'"
 $K apply -f "$HERE/deploy/rbac/rightsize.yaml" >/dev/null
 $K -n lab create sa rs-pub --dry-run=client -o yaml | $K apply -f - >/dev/null; $K -n lab create sa rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K create clusterrolebinding rs-pub-read --clusterrole=kubecost-rightsize-read --serviceaccount=lab:rs-pub --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K -n lab create rolebinding rs-pub --clusterrole=kubecost-rightsize-publish --serviceaccount=lab:rs-pub --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K create clusterrolebinding rs-appr-read --clusterrole=kubecost-rightsize-read --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
-$K -n lab create rolebinding rs-appr --clusterrole=kubecost-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K create clusterrolebinding rs-pub-read --clusterrole=tareline-rightsize-read --serviceaccount=lab:rs-pub --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K -n lab create rolebinding rs-pub --clusterrole=tareline-rightsize-publish --serviceaccount=lab:rs-pub --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K create clusterrolebinding rs-appr-read --clusterrole=tareline-rightsize-read --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K -n lab create rolebinding rs-appr --clusterrole=tareline-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
 WL=api
 use() { WL="$1"; }
 req() { $K -n lab get deploy "$WL" -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}/{.spec.template.spec.containers[0].resources.requests.memory}'; }
@@ -66,7 +66,7 @@ planok() { for _ in $(seq 1 "${1:-40}"); do plan && [ "$(python -c "import json,
 wname() { python -c "import json,sys; r=json.load(open(sys.argv[1])); print(r['Workload'].lower() + '-' + r['ID'].lower())" "$LAB/rec-applier.json"; }
 approve_as() { "$RS" approve --cr --recommendation "$LAB/rec-applier.json" --context "$CTX" --as system:serviceaccount:lab:rs-appr >/dev/null 2>"$LAB/approve-last.err"; }
 killswitch() { # killswitch on|off
-  $K -n "$NS" get cm "$REL-kubecost-auto-hpa-applier-policy" -o json | python -c "
+  $K -n "$NS" get cm "$REL-tareline-applier-policy" -o json | python -c "
 import json, sys
 d = json.load(sys.stdin)
 p = d['data']['policy.yaml'].replace('killSwitch: true\n', '')
@@ -107,12 +107,12 @@ fi
 
 if [ "$FROM" -le 4 ]; then
 echo "== 4. observe-only OFF: the same approved object is applied, observed and verified"
-$H upgrade "$REL" "$HERE/deploy/helm/kubecost-auto-hpa" -n "$NS" "${VALUES[@]}" --set operator.observeOnly=false --wait --timeout 5m >/dev/null 2>&1
+$H upgrade "$REL" "$HERE/deploy/helm/tareline" -n "$NS" "${VALUES[@]}" --set operator.observeOnly=false --wait --timeout 5m >/dev/null 2>&1
 waitphase "$W" Verified 60
 check "phase Verified"                             "[ \"\$(phase $W)\" = Verified ]"
 AFTER="$(req)"; echo "requests: $BEFORE -> $AFTER"
 check "the workload really changed"                "[ \"$AFTER\" != \"$BEFORE\" ]"
-check "the previous state is on the workload"      "[ -n \"\$($K -n lab get deploy api -o jsonpath='{.metadata.annotations.autoscaling\\.kubecost\\.io/previous-resources}')\" ]"
+check "the previous state is on the workload"      "[ -n \"\$($K -n lab get deploy api -o jsonpath='{.metadata.annotations.autoscaling\\.tareline\\.dev/previous-resources}')\" ]"
 check "the object carries the approver and times"  "$K -n lab get wrec $W -o jsonpath='{.status.approval.by}{.status.appliedAt}{.status.finishedAt}' | grep -q 'rs-appr'"
 fi
 
@@ -128,8 +128,8 @@ import json, sys
 rec = json.load(open(sys.argv[1]))          # a record that targets namespace "lab"
 meta = {"name": "cross", "namespace": "other"}
 if sys.argv[2]:
-    meta["annotations"] = {"autoscaling.kubecost.io/published-by": sys.argv[2]}
-print(json.dumps({"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "WorkloadRecommendation", "metadata": meta,
+    meta["annotations"] = {"autoscaling.tareline.dev/published-by": sys.argv[2]}
+print(json.dumps({"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "WorkloadRecommendation", "metadata": meta,
   "spec": {"recommendationID": rec["ID"], "target": {"kind": "Deployment", "name": rec["Workload"], "container": "app"}, "record": json.dumps(rec)}}))
 PYEOF
 if $K get validatingadmissionpolicy 2>/dev/null | grep -q rec-published-by; then
@@ -139,12 +139,12 @@ fi
 python - "$LAB/rec-applier.json" "$ME" > "$LAB/cross.yaml" <<'PYEOF'
 import json, sys
 rec = json.load(open(sys.argv[1]))
-meta = {"name": "cross", "namespace": "other", "annotations": {"autoscaling.kubecost.io/published-by": sys.argv[2]}}
-print(json.dumps({"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "WorkloadRecommendation", "metadata": meta,
+meta = {"name": "cross", "namespace": "other", "annotations": {"autoscaling.tareline.dev/published-by": sys.argv[2]}}
+print(json.dumps({"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "WorkloadRecommendation", "metadata": meta,
   "spec": {"recommendationID": rec["ID"], "target": {"kind": "Deployment", "name": rec["Workload"], "container": "app"}, "record": json.dumps(rec)}}))
 PYEOF
 $K apply -f "$LAB/cross.yaml" > "$LAB/cross.out" 2>&1
-$K -n other create rolebinding rs-appr --clusterrole=kubecost-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
+$K -n other create rolebinding rs-appr --clusterrole=tareline-rightsize-approve --serviceaccount=lab:rs-appr --dry-run=client -o yaml | $K apply -f - >/dev/null
 APPR=system:serviceaccount:lab:rs-appr
 for _ in $(seq 1 10); do $K -n other auth can-i patch workloadrecommendations/status --as "$APPR" >/dev/null 2>&1 && break; sleep 2; done   # RBAC propagation
 $K -n other patch wrec cross --subresource=status --type=merge --as "$APPR" -p "{\"status\":{\"approval\":{\"recommendationID\":\"$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['ID'])" "$LAB/rec-applier.json")\",\"by\":\"$APPR\",\"at\":\"$(date -u +%FT%TZ)\"}}}" >> "$LAB/cross.out" 2>&1
@@ -178,12 +178,12 @@ W3="$(wname)"
 approve_as
 for _ in $(seq 1 60); do [ "$(phase $W3)" = Applying ] && break; sleep 2; done
 sleep 10
-AT_BEFORE="$($K -n lab get deploy api3 -o jsonpath='{.metadata.annotations.autoscaling\.kubecost\.io/last-applied-at}')"
+AT_BEFORE="$($K -n lab get deploy api3 -o jsonpath='{.metadata.annotations.autoscaling\.tareline\.dev/last-applied-at}')"
 OPPOD="$($K -n "$NS" get pods -o name | grep operator | head -1)"
 $K -n "$NS" delete "$OPPOD" --wait=false >/dev/null 2>&1
 waitphase "$W3" Verified 80
 check "after the operator restart the change is Verified" "[ \"\$(phase $W3)\" = Verified ]"
-check "it was applied exactly once (last-applied-at is unchanged)" "[ -n \"$AT_BEFORE\" ] && [ \"\$($K -n lab get deploy api3 -o jsonpath='{.metadata.annotations.autoscaling\\.kubecost\\.io/last-applied-at}')\" = \"$AT_BEFORE\" ]"
+check "it was applied exactly once (last-applied-at is unchanged)" "[ -n \"$AT_BEFORE\" ] && [ \"\$($K -n lab get deploy api3 -o jsonpath='{.metadata.annotations.autoscaling\\.tareline\\.dev/last-applied-at}')\" = \"$AT_BEFORE\" ]"
 fi
 
 echo "== 8. a crash after the change: automatic rollback by the controller (last, because it leaves restarts in the window)"

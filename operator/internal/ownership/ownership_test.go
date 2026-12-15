@@ -24,10 +24,10 @@ func scheme() *runtime.Scheme {
 	return s
 }
 
-func autoscaler(name string) *v1alpha1.KubeCostAutoscaler {
-	return &v1alpha1.KubeCostAutoscaler{
+func autoscaler(name string) *v1alpha1.CostAutoscaler {
+	return &v1alpha1.CostAutoscaler{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "prod", UID: types.UID("uid-" + name)},
-		Spec: v1alpha1.KubeCostAutoscalerSpec{TargetRef: v1alpha1.WorkloadRef{Name: "api"}, MinReplicas: 2, MaxReplicas: 9,
+		Spec: v1alpha1.CostAutoscalerSpec{TargetRef: v1alpha1.WorkloadRef{Name: "api"}, MinReplicas: 2, MaxReplicas: 9,
 			FailurePolicy: v1alpha1.FailurePolicy{FallbackTargetCPUUtilizationPercent: 65}},
 	}
 }
@@ -120,7 +120,7 @@ func TestForAutoscalerOrderingIsStableForEveryParticipant(t *testing.T) {
 		t.Fatalf("%v %v", got, err)
 	}
 	got, err := ForAutoscaler(ctx, c, younger)
-	if err != nil || len(got) != 1 || got[0].Name != "b-older" || got[0].Kind != "KubeCostAutoscaler" {
+	if err != nil || len(got) != 1 || got[0].Name != "b-older" || got[0].Kind != "CostAutoscaler" {
 		t.Fatalf("%v %v", got, err)
 	}
 	if !strings.Contains(got[0].String(), "b-older") {

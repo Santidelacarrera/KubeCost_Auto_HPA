@@ -1,7 +1,7 @@
 [project]
-name = "kubecost-engine"
+name = "tareline-engine"
 version = "0.5.0"
-description = "Unit Economics Scaling engine for KubeCost Auto-HPA"
+description = "Unit Economics Scaling engine for Tareline"
 requires-python = ">=3.10"
 dependencies = []
 
@@ -14,7 +14,7 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["kubecost_engine"]
+packages = ["tareline_engine"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

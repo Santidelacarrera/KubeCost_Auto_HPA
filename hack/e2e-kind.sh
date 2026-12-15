@@ -12,25 +12,25 @@ cleanup() { [ "$KEEP" = 1 ] || kind delete cluster --name "$CLUSTER" >/dev/null 
 dump() {
   echo "--- diagnostics ---"
   kubectl get nodes,deploy,pods -A -o wide || true
-  kubectl -n kubecost-auto-hpa-system describe pod -l app.kubernetes.io/component=operator || true
-  kubectl -n kubecost-auto-hpa-system logs deploy/kubecost-auto-hpa-operator --tail=80 || true
-  kubectl -n kubecost-auto-hpa-system logs deploy/kubecost-auto-hpa-engine --tail=80 || true
+  kubectl -n tareline-system describe pod -l app.kubernetes.io/component=operator || true
+  kubectl -n tareline-system logs deploy/tareline-operator --tail=80 || true
+  kubectl -n tareline-system logs deploy/tareline-engine --tail=80 || true
 }
 trap 'rc=$?; [ $rc -eq 0 ] || dump; cleanup' EXIT
 
 kind create cluster --name "$CLUSTER" --image "$NODE_IMAGE" --wait 120s
-docker build -t kubecost-auto-hpa-operator:dev operator
-docker build -t kubecost-auto-hpa-engine:dev engine
-kind load docker-image --name "$CLUSTER" kubecost-auto-hpa-operator:dev kubecost-auto-hpa-engine:dev
+docker build -t tareline-operator:dev operator
+docker build -t tareline-engine:dev engine
+kind load docker-image --name "$CLUSTER" tareline-operator:dev tareline-engine:dev
 
 # Establish CRDs first so the overlay applies cleanly on the first pass.
 kubectl apply -k operator/config/crd
 kubectl wait --for=condition=Established --timeout=60s \
-  crd/kubecosthpas.autoscaling.kubecost.io \
-  crd/kubecostautoscalers.autoscaling.kubecost.io
+  crd/costhpas.autoscaling.tareline.dev \
+  crd/costautoscalers.autoscaling.tareline.dev
 kubectl apply -k operator/config/overlays/e2e || { sleep 5; kubectl apply -k operator/config/overlays/e2e; }
-for d in kubecost-auto-hpa-operator kubecost-auto-hpa-engine kubecost-auto-hpa-redis fake-prometheus; do
-  kubectl -n kubecost-auto-hpa-system rollout status "deploy/$d" --timeout=180s
+for d in tareline-operator tareline-engine tareline-redis fake-prometheus; do
+  kubectl -n tareline-system rollout status "deploy/$d" --timeout=180s
 done
 kubectl -n e2e rollout status deploy/web --timeout=180s
 
@@ -50,5 +50,5 @@ uids_after=$(kubectl -n e2e get pods -l app=web -o jsonpath='{range .items[*]}{.
 restarts=$(kubectl -n e2e get pods -l app=web -o jsonpath='{range .items[*]}{.status.containerStatuses[0].restartCount}{"\n"}{end}' | sort -u)
 [ "$restarts" = "0" ] || { echo "FAIL: containers restarted ($restarts)"; exit 1; }
 
-kubectl -n e2e get kubecosthpa web -o wide
+kubectl -n e2e get costhpa web -o wide
 echo "PASS: in-place resize without restart on $NODE_IMAGE"

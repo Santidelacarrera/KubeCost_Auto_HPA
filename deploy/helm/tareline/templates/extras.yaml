@@ -1,0 +1,187 @@
+{{- if .Values.operator.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "kch.name" . }}-operator
+  labels: {{- include "kch.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.operator.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "operator") | nindent 6 }}
+---
+{{- end }}
+{{- if .Values.engine.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "kch.name" . }}-engine
+  labels: {{- include "kch.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.engine.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "engine") | nindent 6 }}
+---
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+# Redis accepts connections from the operator and the engine.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "kch.name" . }}-engine
+  labels: {{- include "kch.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "engine") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "operator") | nindent 10 }}
+    ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "kch.name" . }}-redis
+  labels: {{- include "kch.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "redis") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "operator") | nindent 10 }}
+    ports: [{port: 6379}]
+  - from:
+    - podSelector:
+        matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "engine") | nindent 10 }}
+    ports: [{port: 6379}]
+---
+{{- end }}
+{{- if and .Values.networkPolicy.operatorEgress.enabled .Values.networkPolicy.operatorEgress.rules }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "kch.name" . }}-operator-egress
+  labels: {{- include "kch.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "kch.selector" (dict "ctx" . "component" "operator") | nindent 6 }}
+  policyTypes: [Egress]
+  egress: {{- toYaml .Values.networkPolicy.operatorEgress.rules | nindent 4 }}
+---
+{{- end }}
+{{- if .Values.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "kch.name" . }}
+  labels: {{- include "kch.labels" . | nindent 4 }}
+spec:
+  groups:
+  - name: tareline
+    rules:
+    - alert: TarelineEngineUnavailable
+      expr: kube_deployment_status_replicas_available{namespace={{ .Release.Namespace | quote }},deployment={{ printf "%s-engine" (include "kch.name" .) | quote }}} == 0
+      for: 2m
+      labels: {severity: critical, tareline_release: {{ .Release.Name | quote }}}
+      annotations:
+        summary: "The Tareline engine has no ready replicas. Check database and Redis readiness."
+    {{- if and .Values.alertNotifications.enabled .Values.alertNotifications.testAlert }}
+    - alert: TarelineNotificationTest
+      expr: vector(1)
+      labels: {severity: info, namespace: {{ .Release.Namespace | quote }}, tareline_release: {{ .Release.Name | quote }}}
+      annotations:
+        summary: "Tareline alert notification test"
+    {{- end }}
+    - alert: CostHPABudgetFrozen
+      expr: tareline_hpa_budget_frozen == 1
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "Autoscaling frozen by budget for {{ "{{ $labels.namespace }}/{{ $labels.name }}" }}"
+    - alert: CostHPASpotDrainFailing
+      expr: increase(tareline_spot_drains_total{result="failed"}[15m]) > 0
+      labels: {severity: critical}
+      annotations:
+        summary: "Spot node drain failed: workloads may be interrupted ungracefully"
+    # --- CostAutoscaler ---
+    - alert: CostAutoscalerStaleCostData
+      expr: tareline_autoscaler_metric_age_seconds > 600
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "KubeCost data for {{ "{{ $labels.namespace }}/{{ $labels.name }}" }} is older than 10 minutes: scale-down is frozen"
+    - alert: CostAutoscalerKubeCostAPIErrors
+      expr: sum by (class) (increase(tareline_autoscaler_kubecost_api_errors_total[15m])) > 5
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "Persistent KubeCost API failures (class {{ "{{ $labels.class }}" }})"
+    - alert: CostAutoscalerAuthFailure
+      expr: increase(tareline_autoscaler_kubecost_api_errors_total{class="auth"}[10m]) > 0
+      labels: {severity: critical}
+      annotations:
+        summary: "KubeCost rejects the operator credentials; the cost policy cannot be evaluated"
+    - alert: CostAutoscalerFallbackActive
+      expr: tareline_autoscaler_fallback_active == 1
+      for: 5m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ "{{ $labels.namespace }}/{{ $labels.name }}" }} is scaled by the native CPU HPA fallback"
+    - alert: CostAutoscalerScaleFailures
+      expr: sum by (namespace, name) (increase(tareline_autoscaler_scaling_action_total{result="error"}[15m])) > 3
+      labels: {severity: critical}
+      annotations:
+        summary: "Repeated replica write failures for {{ "{{ $labels.namespace }}/{{ $labels.name }}" }}"
+    - alert: CostAutoscalerOverBudget
+      expr: tareline_autoscaler_hourly_cost_usd > tareline_autoscaler_budget_usd and tareline_autoscaler_budget_usd > 0
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ "{{ $labels.namespace }}/{{ $labels.name }}" }} exceeds its hourly budget (safety capacity is still provisioned)"
+    - alert: CostAutoscalerPaused
+      expr: tareline_autoscaler_paused == 1
+      for: 1h
+      labels: {severity: warning}
+      annotations:
+        summary: "{{ "{{ $labels.namespace }}/{{ $labels.name }}" }} has been paused for over an hour: nothing is scaling it"
+    - alert: CostAutoscalerDemandMetricsStale
+      expr: tareline_autoscaler_demand_metric_age_seconds > 120
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "Resource metrics behind {{ "{{ $labels.namespace }}/{{ $labels.name }}" }} are over 2 minutes old: decisions lag the load"
+    - alert: CostAutoscalerKubeCostSlow
+      expr: histogram_quantile(0.95, sum by (le) (rate(tareline_autoscaler_kubecost_request_duration_seconds_bucket{outcome="ok"}[15m]))) > 10
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "KubeCost allocation queries take over 10 s at p95: risk of stale cost data"
+    - alert: CostAutoscalerReconcileSlow
+      expr: histogram_quantile(0.99, sum by (le) (rate(tareline_autoscaler_reconcile_duration_seconds_bucket[15m]))) > 20
+      for: 15m
+      labels: {severity: warning}
+      annotations:
+        summary: "CostAutoscaler reconciles take over 20 s at p99"
+    - alert: CostHPAOperatorDown
+      expr: absent(up{job=~".*tareline.*operator.*"} == 1)
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: "Tareline operator metrics are missing"
+    {{- if .Values.operator.recommendationApplier.enabled }}
+    # --- recommendation applier (opt-in) ---
+    - alert: TarelineRecommendationRolledBack
+      expr: increase(tareline_recommendation_phase_transitions_total{phase="RolledBack"}[30m]) > 0
+      labels: {severity: warning}
+      annotations:
+        summary: "An applied rightsizing change degraded the workload and was rolled back (kubectl get workloadrecommendations -A)"
+    - alert: TarelineRecommendationFailed
+      expr: increase(tareline_recommendation_phase_transitions_total{phase="Failed"}[30m]) > 0
+      labels: {severity: critical}
+      annotations:
+        summary: "A rightsizing change ended in Failed: a human must check the workload (its rollback may not have completed)"
+    {{- end }}
+{{- end }}

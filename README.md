@@ -1,4 +1,4 @@
-# KubeCost Auto-HPA
+# Tareline
 
 [![ci](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/ci.yml/badge.svg)](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/ci.yml)
 [![release](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/release.yml/badge.svg)](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/actions/workflows/release.yml)
@@ -8,8 +8,11 @@
 
 **English** | [Español](README.es.md)
 
-> **Trademark notice.** Not affiliated with, endorsed by or sponsored by IBM or Kubecost. Kubecost is a trademark of IBM. This
-> project can read cost data from Kubecost or OpenCost APIs.
+**Tareline: cost-aware rightsizing for Kubernetes.** (Formerly *KubeCost Auto-HPA*: see [docs/UPGRADE.md](docs/UPGRADE.md#renamed-to-tareline-v050)
+to migrate an existing install.)
+
+> **Trademark notice.** Tareline is not affiliated with, endorsed by or sponsored by IBM or Kubecost. Kubecost is a trademark
+> of IBM. Tareline can read cost data from the Kubecost or OpenCost APIs.
 
 **A Kubernetes operator and CLI that recommends CPU/memory requests and replica counts from your own Prometheus history and
 cost data, explains every recommendation, and changes a workload only under a fail-closed policy, a human approval and
@@ -41,13 +44,13 @@ helm upgrade --install prom prometheus-community/prometheus -n monitoring --crea
 
 # 1. Install the chart from a checkout. observe-only is the chart default (operator.observeOnly=true)
 git clone https://github.com/Santidelacarrera/KubeCost_Auto_HPA.git && cd KubeCost_Auto_HPA
-helm install kch deploy/helm/kubecost-auto-hpa -n kubecost-auto-hpa-system --create-namespace \
+helm install kch deploy/helm/tareline -n tareline-system --create-namespace \
   --set prometheus.url=http://prom-prometheus-server.monitoring:80 \
   --set kubecost.url=     # empty: no cost source. Or an OpenCost URL, e.g. http://opencost.opencost:9003
 
 # 2. Confirm the operator started in observe-only mode
-kubectl -n kubecost-auto-hpa-system get pods
-kubectl -n kubecost-auto-hpa-system logs deploy/kch-kubecost-auto-hpa-operator | grep -i observe-only
+kubectl -n tareline-system get pods
+kubectl -n tareline-system logs deploy/kch-tareline-operator | grep -i observe-only
 
 # 3. Rightsizing recommendations for one namespace, as a read-only Markdown report
 (cd operator && go build -o ../bin/rightsize ./cmd/rightsize)
@@ -63,8 +66,8 @@ On a fresh cluster the recommender **abstains** and says why: by default it need
 samples ([`docs/RECOMMENDER.md`](docs/RECOMMENDER.md)). Survey a namespace that already has history, or come back tomorrow.
 
 Optional, replica decisions in dry-run: with a cost source set in `kubecost.url` and metrics-server installed,
-`kubectl apply -f examples/01-dry-run-evaluation.yaml` creates a `KubeCostAutoscaler` with `dryRun: true` (edit its target
-first); `kubectl get kca -A` shows its decisions. See [`examples/README.md`](examples/README.md).
+`kubectl apply -f examples/01-dry-run-evaluation.yaml` creates a `CostAutoscaler` with `dryRun: true` (edit its target
+first); `kubectl get cas -A` shows its decisions. See [`examples/README.md`](examples/README.md).
 
 ### One-command demo on kind
 
@@ -95,8 +98,8 @@ Two independent parts share the repository:
   Recommend requests, approve, apply under policy, observe, roll back. Design:
   [ADR-0001](docs/adr/0001-read-only-rightsizing-recommender.md), [ADR-0002](docs/adr/0002-policy-gated-execution-with-rollback.md),
   [ADR-0003](docs/adr/0003-recommendation-crd-and-opt-in-applier.md).
-* **Autoscaling custom resources**: `KubeCostAutoscaler`, cost-aware replica scaling with a single-writer rule, stabilisation
-  windows and a failure policy ([`docs/KUBECOST_AUTOSCALER.md`](docs/KUBECOST_AUTOSCALER.md)); and `KubeCostHPA`, SLO- and
+* **Autoscaling custom resources**: `CostAutoscaler`, cost-aware replica scaling with a single-writer rule, stabilisation
+  windows and a failure policy ([`docs/COST_AUTOSCALER.md`](docs/COST_AUTOSCALER.md)); and `CostHPA`, SLO- and
   cost-driven in-place resize, experimental ([`docs/CRD.md`](docs/CRD.md)).
 
 Nothing in this project drains, cordons or deletes nodes for consolidation: node analysis is a read-only report and a manual
@@ -127,8 +130,8 @@ modes: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md). Policy reference: [`doc
 | Fail-closed policy, approvals with API-server identity, optional signatures, separation of duties | Verified | Available |
 | Apply with recorded previous state and automatic rollback (Deployment, StatefulSet) | Verified on GKE and AKS | Supervised pilot |
 | Automated mode (no per-change approval) | Implemented, off by default | Experimental |
-| `KubeCostAutoscaler`: cost-aware replicas, single writer, freeze on invalid data | Verified in kind/envtest and against a real OpenCost | Available in `dryRun` |
-| `KubeCostHPA`: in-place resize by SLO and cost; predictive pre-warming; OOM protection | Verified in kind; predictive and OOM unit-tested only | Experimental |
+| `CostAutoscaler`: cost-aware replicas, single writer, freeze on invalid data | Verified in kind/envtest and against a real OpenCost | Available in `dryRun` |
+| `CostHPA`: in-place resize by SLO and cost; predictive pre-warming; OOM protection | Verified in kind; predictive and OOM unit-tested only | Experimental |
 | Node analysis (taints, zones, PDB, affinity) | Compared with a real drain (requests only); constraints run on real GKE and AKS, not compared with a drain | Available / experimental. **Never deletes nodes**; the only drain is the opt-in Spot-interruption drain (`--enable-spot-drain`, off in every default install and forced off by observe-only) |
 | Cost by namespace and workload, budgets, deviations | Verified against OpenCost | Available |
 | Billing reconciliation (Google and Azure FOCUS exports) | Google: one real day. Azure: fixtures only | Pending validation |
@@ -164,21 +167,21 @@ Described by each tool's documented purpose. Nothing here was benchmarked agains
 
 | Tool | What it is for | Relationship to this project |
 |---|---|---|
-| Kubernetes HPA | Scales a workload's replica count on metrics such as CPU utilisation | `KubeCostAutoscaler` does not write replicas while a native HPA targets the same Deployment (single-writer rule). The policy refuses CPU request changes under an HPA that scales on CPU unless `allowCPUWithHPA` is set |
+| Kubernetes HPA | Scales a workload's replica count on metrics such as CPU utilisation | `CostAutoscaler` does not write replicas while a native HPA targets the same Deployment (single-writer rule). The policy refuses CPU request changes under an HPA that scales on CPU unless `allowCPUWithHPA` is set |
 | Vertical Pod Autoscaler (VPA) | Recommends CPU/memory requests from observed usage and can apply them | The recommender abstains when a VPA in Auto mode owns the requests, so the two do not change the same fields |
 | Goldilocks | Runs VPA in recommendation mode per namespace and displays the suggested requests | Overlaps with observe-only rightsizing. This project also has an optional, policy-gated apply path with approval and rollback |
-| KEDA | Event-driven autoscaling from external event sources, implemented by managing an HPA | Different signals: this project scales on resource utilisation with cost as a bounded signal; request-rate and custom signals are not implemented ([`docs/DEMAND_SIGNALS.md`](docs/DEMAND_SIGNALS.md)). Any HPA that targets the same Deployment, including one KEDA manages, makes `KubeCostAutoscaler` stop writing replicas |
+| KEDA | Event-driven autoscaling from external event sources, implemented by managing an HPA | Different signals: this project scales on resource utilisation with cost as a bounded signal; request-rate and custom signals are not implemented ([`docs/DEMAND_SIGNALS.md`](docs/DEMAND_SIGNALS.md)). Any HPA that targets the same Deployment, including one KEDA manages, makes `CostAutoscaler` stop writing replicas |
 | OpenCost | Open-source Kubernetes cost allocation | Used as a cost data source (OpenCost 1.121.3 verified). This project does not replace it |
 
 ## Repository layout
 
 | Path | What it is |
 |---|---|
-| `operator/` | Go operator (controller-runtime): `KubeCostAutoscaler`, `KubeCostHPA` and `WorkloadRecommendation` CRDs, reconcilers, in-place actuators, Prometheus and cost-API clients |
+| `operator/` | Go operator (controller-runtime): `CostAutoscaler`, `CostHPA` and `WorkloadRecommendation` CRDs, reconcilers, in-place actuators, Prometheus and cost-API clients |
 | `operator/cmd/rightsize`, `operator/cmd/recommend` | The `rightsize` CLI (plan, approve, apply, rollback, survey, nodes, cost, reconcile, fleet, render, backtest, propose, ...) and the read-only recommender ([`docs/API.md`](docs/API.md)) |
-| `engine/` | Python 3.12 decision engine for `KubeCostHPA` and the enterprise API preview. Some endpoints compute from built-in sample inputs and say so with `data_source: sample` |
-| `src/` | Python package `kubecost-auto-hpa` (CLI with `validate-config` and a 14-day `pilot-report`; its `run` command is a skeleton) |
-| `deploy/helm/kubecost-auto-hpa/` | Helm chart; values validated by `values.schema.json` |
+| `engine/` | Python 3.12 decision engine for `CostHPA` and the enterprise API preview. Some endpoints compute from built-in sample inputs and say so with `data_source: sample` |
+| `src/` | Python package `tareline` (CLI with `validate-config` and a 14-day `pilot-report`; its `run` command is a skeleton) |
+| `deploy/helm/tareline/` | Helm chart; values validated by `values.schema.json` |
 | `operator/config/` | Kustomize base (`default`) and test overlays |
 | `web/` | Landing page and API-connected console (`app.html`, preview); the historical simulation is `upstream-demo.html` |
 | `benchmarks/` | Reproducible benchmarking harness (no competitor results) |
@@ -193,7 +196,7 @@ cd operator && make test           # unit tests (fake clients, miniredis, httpte
 cd operator && make integration    # real Python engine + Redis + simulated Prometheus and cost API
 cd operator && make envtest        # real kube-apiserver + etcd (needs KUBEBUILDER_ASSETS)
 make -C operator e2e-kind          # real kind cluster and images (needs docker + kind)
-hack/e2e-kca.sh                    # kind + metrics-server: KubeCostAutoscaler
+hack/e2e-kca.sh                    # kind + metrics-server: CostAutoscaler
 docker compose up -d --build --wait   # local stack; console at http://127.0.0.1:8000/app.html
 ```
 

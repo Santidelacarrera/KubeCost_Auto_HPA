@@ -99,7 +99,7 @@ func main() {
 		flag.StringVar(&o.BearerTokenFile, prefix+"-bearer-token-file", "", "File with a bearer token for "+prefix+" (re-read on every request).")
 		o.BearerToken = os.Getenv(tokenEnv)
 	}
-	flag.BoolVar(&enableCostAutoscaler, "enable-cost-autoscaler", true, "Run the KubeCostAutoscaler controller (needs --kubecost-url).")
+	flag.BoolVar(&enableCostAutoscaler, "enable-cost-autoscaler", true, "Run the CostAutoscaler controller (needs --kubecost-url).")
 	flag.IntVar(&kcAttempts, "kubecost-max-attempts", 3, "Bounded attempts per KubeCost request (exponential backoff with jitter).")
 	flag.BoolVar(&redisUseTLS, "redis-tls", false, "Connect to Redis over TLS.")
 	flag.StringVar(&redisTLS.CAFile, "redis-ca-file", "", "PEM CA bundle to verify the Redis server.")
@@ -152,7 +152,7 @@ func main() {
 		Metrics:                metricsserver.Options{BindAddress: metricsAddr},
 		HealthProbeBindAddress: probeAddr,
 		LeaderElection:         leaderElect,
-		LeaderElectionID:       "kubecost-auto-hpa.autoscaling.kubecost.io",
+		LeaderElectionID:       "tareline.autoscaling.tareline.dev",
 	})
 	if err != nil {
 		log.Error(err, "unable to start manager")
@@ -198,7 +198,7 @@ func main() {
 		spend = kc
 	}
 
-	if err := (&controller.KubeCostHPAReconciler{
+	if err := (&controller.CostHPAReconciler{
 		Client:      mgr.GetClient(),
 		ObserveOnly: writers.AutoscalersObserveOnly,
 		Resizer:     &actuator.Resizer{Client: cs},
@@ -206,18 +206,18 @@ func main() {
 		Spend:       spend,
 		Engine:      eng,
 		Store:       store,
-		Recorder:    mgr.GetEventRecorderFor("kubecost-auto-hpa"),
+		Recorder:    mgr.GetEventRecorderFor("tareline"),
 		Defaults:    config.Defaults{CPUPricePerCoreHour: cpuPrice, MemPricePerGiBHour: memPrice},
 		Stability:   stability.NewController(stability.DefaultConfig()),
 	}).SetupWithManager(mgr); err != nil {
-		log.Error(err, "unable to create KubeCostHPA controller")
+		log.Error(err, "unable to create CostHPA controller")
 		os.Exit(1)
 	}
 	if writers.SpotDrain {
 		if err := (&controller.NodeReconciler{
 			Client:      mgr.GetClient(),
 			Drainer:     &actuator.Drainer{Client: cs, Timeout: drainTimeout},
-			Recorder:    mgr.GetEventRecorderFor("kubecost-auto-hpa"),
+			Recorder:    mgr.GetEventRecorderFor("tareline"),
 			ObserveOnly: observeOnly,
 		}).SetupWithManager(mgr); err != nil {
 			log.Error(err, "unable to create spot node controller")
@@ -226,7 +226,7 @@ func main() {
 	}
 	if enableCostAutoscaler {
 		if kubecostURL == "" {
-			log.Info("KubeCostAutoscaler controller disabled: --kubecost-url is not set")
+			log.Info("CostAutoscaler controller disabled: --kubecost-url is not set")
 		} else {
 			kcClient, err := kubecost.New(kubecostURL, mustClient("kubecost", kcHTTP, 15*time.Second))
 			if err != nil {
@@ -239,7 +239,7 @@ func main() {
 				log.Error(err, "unable to create the metrics.k8s.io client")
 				os.Exit(1)
 			}
-			if err := (&controller.KubeCostAutoscalerReconciler{
+			if err := (&controller.CostAutoscalerReconciler{
 				Client:      mgr.GetClient(),
 				ObserveOnly: writers.AutoscalersObserveOnly,
 				Scheme:      mgr.GetScheme(),
@@ -247,9 +247,9 @@ func main() {
 				Resources:   &resmetrics.Client{Metrics: metricsCS, Discovery: cs.Discovery()},
 				Scaler:      &actuator.DeploymentScaler{Client: cs},
 				Fallback:    &ownership.Fallback{Client: mgr.GetClient(), Scheme: mgr.GetScheme()},
-				Recorder:    mgr.GetEventRecorderFor("kubecost-autoscaler"),
+				Recorder:    mgr.GetEventRecorderFor("tareline-autoscaler"),
 			}).SetupWithManager(mgr); err != nil {
-				log.Error(err, "unable to create KubeCostAutoscaler controller")
+				log.Error(err, "unable to create CostAutoscaler controller")
 				os.Exit(1)
 			}
 		}
@@ -291,9 +291,9 @@ func main() {
 				log.Error(nil, "an audit event was NOT delivered to --audit-url", "reason", reason)
 			}
 			ctrlmetrics.Registry.MustRegister(
-				prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "kubecost_audit_events_not_delivered_total",
+				prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "tareline_audit_events_not_delivered_total",
 					Help: "Audit events given up by the --audit-url sender (queue full or retry budget exhausted)."}, func() float64 { return float64(hs.Dropped()) }),
-				prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "kubecost_audit_events_delivered_total",
+				prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "tareline_audit_events_delivered_total",
 					Help: "Audit events the --audit-url collector accepted."}, func() float64 { return float64(hs.Delivered()) }))
 			extra = hs
 			_ = mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
@@ -306,7 +306,7 @@ func main() {
 		}
 		if err := (&controller.RecommendationApplier{
 			AuditExtra: extra,
-			Client:     mgr.GetClient(), APIReader: mgr.GetAPIReader(), KC: cs, Dyn: dyn, Recorder: mgr.GetEventRecorderFor("kubecost-recommendation-applier"),
+			Client:     mgr.GetClient(), APIReader: mgr.GetAPIReader(), KC: cs, Dyn: dyn, Recorder: mgr.GetEventRecorderFor("tareline-recommendation-applier"),
 			PolicyNamespace: ns, PolicyName: name, ObserveOnly: observeOnly, MaxObserve: applierMaxObserve, MaxRollout: applierMaxObserve,
 			ForceApproval: lic.Effective.ForceApproval,
 			Prom:          &promsrc.Client{BaseURL: promURL, HTTP: mustClient("prometheus", promHTTP, 10*time.Second)},

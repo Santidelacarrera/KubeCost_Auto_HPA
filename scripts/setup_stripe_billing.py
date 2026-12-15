@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-KubeCost Auto-HPA - Automated Stripe Billing Setup
+Tareline - Automated Stripe Billing Setup
 --------------------------------------------------
 Provisions Stripe Products, Prices (per-node monthly & annual), and Checkout
-links for the KubeCost Auto-HPA commercial tiers.
+links for the Tareline commercial tiers.
 
 Supports both direct Stripe REST API execution (via standard library urllib)
 and offline simulation / dry-run mode for CI/CD and air-gapped environments.
@@ -34,7 +34,7 @@ from typing import Any, Dict, Optional
 TIERS_SPECIFICATION = [
     {
         "id": "growth",
-        "name": "KubeCost Auto-HPA Growth Tier",
+        "name": "Tareline Growth Tier",
         "description": "Beta, self-hosted cost-aware rightsizing for Kubernetes (GKE, AKS). Observe-only is the supported use; applying changes is for a supervised pilot.",
         "monthly_cents_per_node": 1800,  # $18.00 / node / month
         "annual_cents_per_node": 17200,  # $172.00 / node / year (~20% discount)
@@ -48,7 +48,7 @@ TIERS_SPECIFICATION = [
     },
     {
         "id": "enterprise",
-        "name": "KubeCost Auto-HPA Mission-Critical Enterprise Tier",
+        "name": "Tareline Mission-Critical Enterprise Tier",
         "description": "Growth plus extended support hours and a hands-on review, agreed per contract. No SLA, no 24/7 support, no IP indemnification and no compliance certification.",
         "monthly_cents_per_node": 3200,  # $32.00 / node / month
         "annual_cents_per_node": 30800,  # $308.00 / node / year (~20% discount)
@@ -85,7 +85,7 @@ class StripeBillingClient:
         auth_bytes = f"{self.api_key}:".encode("utf-8")
         req.add_header("Authorization", f"Basic {base64.b64encode(auth_bytes).decode('utf-8')}")
         req.add_header("Content-Type", "application/x-www-form-urlencoded")
-        req.add_header("User-Agent", "KubeCost-Auto-HPA-Provisioner/1.0")
+        req.add_header("User-Agent", "Tareline-Provisioner/1.0")
 
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
@@ -181,7 +181,7 @@ class StripeBillingClient:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Provision Stripe billing catalogue for KubeCost Auto-HPA")
+    parser = argparse.ArgumentParser(description="Provision Stripe billing catalogue for Tareline")
     parser.add_argument("--dry-run", action="store_true", help="Simulate creation without Stripe API key")
     parser.add_argument("--live", action="store_true", help="Execute against Stripe API using STRIPE_API_KEY")
     parser.add_argument("--output", type=str, default="", help="Path to write JSON configuration output")

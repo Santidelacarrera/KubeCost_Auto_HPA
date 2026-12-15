@@ -1,5 +1,5 @@
 import pytest
-from kubecost_engine.oom_shield import OOMProtectionShield, PROGRESSIVE_STAGES
+from tareline_engine.oom_shield import OOMProtectionShield, PROGRESSIVE_STAGES
 
 
 def test_oom_shield_healthy_state():

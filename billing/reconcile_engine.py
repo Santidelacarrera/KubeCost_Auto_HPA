@@ -1,4 +1,4 @@
-"""Billing reconciliation engine for KubeCost Auto-HPA.
+"""Billing reconciliation engine for Tareline.
 
 Reconciles estimated savings with actual billing data (GCP FOCUS, Azure FOCUS).
 Handles currency conversion, tax separation, credits, purchases, and commitments.

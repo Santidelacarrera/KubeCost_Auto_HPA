@@ -56,13 +56,13 @@ var wantAll = []string{
 	"autoscaling/horizontalpodautoscalers:create", "autoscaling/horizontalpodautoscalers:delete",
 	"autoscaling/horizontalpodautoscalers:get", "autoscaling/horizontalpodautoscalers:list",
 	"autoscaling/horizontalpodautoscalers:patch", "autoscaling/horizontalpodautoscalers:watch",
-	"autoscaling.kubecost.io/kubecostautoscalers:get", "autoscaling.kubecost.io/kubecostautoscalers:list",
-	"autoscaling.kubecost.io/kubecostautoscalers:watch",
-	"autoscaling.kubecost.io/kubecostautoscalers/status:get", "autoscaling.kubecost.io/kubecostautoscalers/status:update",
-	"autoscaling.kubecost.io/kubecosthpas:get", "autoscaling.kubecost.io/kubecosthpas:list",
-	"autoscaling.kubecost.io/kubecosthpas:update", "autoscaling.kubecost.io/kubecosthpas:watch",
-	"autoscaling.kubecost.io/kubecosthpas/finalizers:update",
-	"autoscaling.kubecost.io/kubecosthpas/status:get", "autoscaling.kubecost.io/kubecosthpas/status:update",
+	"autoscaling.tareline.dev/costautoscalers:get", "autoscaling.tareline.dev/costautoscalers:list",
+	"autoscaling.tareline.dev/costautoscalers:watch",
+	"autoscaling.tareline.dev/costautoscalers/status:get", "autoscaling.tareline.dev/costautoscalers/status:update",
+	"autoscaling.tareline.dev/costhpas:get", "autoscaling.tareline.dev/costhpas:list",
+	"autoscaling.tareline.dev/costhpas:update", "autoscaling.tareline.dev/costhpas:watch",
+	"autoscaling.tareline.dev/costhpas/finalizers:update",
+	"autoscaling.tareline.dev/costhpas/status:get", "autoscaling.tareline.dev/costhpas/status:update",
 	"metrics.k8s.io/pods:list",
 	"policy/poddisruptionbudgets:get", "policy/poddisruptionbudgets:list", "policy/poddisruptionbudgets:watch",
 }
@@ -161,7 +161,7 @@ func render(t *testing.T, args ...string) string {
 		}
 		t.Skip("helm not installed; the Helm half of this check runs in CI")
 	}
-	out, err := exec.Command("helm", append([]string{"template", "r", "../../../deploy/helm/kubecost-auto-hpa"}, args...)...).CombinedOutput()
+	out, err := exec.Command("helm", append([]string{"template", "r", "../../../deploy/helm/tareline"}, args...)...).CombinedOutput()
 	if err != nil {
 		t.Fatalf("helm template: %v\n%s", err, out)
 	}

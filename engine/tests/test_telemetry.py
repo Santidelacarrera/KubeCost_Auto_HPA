@@ -1,4 +1,4 @@
-"""Tests for Nexus Telemetry Bus Producer (kubecost_engine.telemetry).
+"""Tests for Nexus Telemetry Bus Producer (tareline_engine.telemetry).
 
 Verifies conformance with Nexus Security & AI Lab telemetry contract:
 2_Areas/Empresa/_Contrato_Telemetria.md
@@ -6,7 +6,7 @@ Verifies conformance with Nexus Security & AI Lab telemetry contract:
 import json
 from unittest.mock import MagicMock, patch
 
-from kubecost_engine.telemetry import (
+from tareline_engine.telemetry import (
     DEFAULT_SOURCE,
     DEFAULT_STREAM,
     DEFAULT_TENANT_ID,

@@ -35,7 +35,7 @@ func TestPlainBuildReportsDevAndNeverEmpty(t *testing.T) {
 	if version == "" || buildCommit() == "" {
 		t.Fatal("version and commit must never be empty")
 	}
-	if !strings.Contains(versionString(), "kubecost-auto-hpa-operator") {
+	if !strings.Contains(versionString(), "tareline-operator") {
 		t.Fatal(versionString())
 	}
 }

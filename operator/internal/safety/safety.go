@@ -420,7 +420,7 @@ func evaluateOne(p Policy, rec recommend.Recommendation, f Facts, now time.Time,
 	dec := Decision{Reasons: deny}
 	if p.approval() && f.Approved != rec.ID {
 		dec.NeedsApproval = true
-		dec.Reasons = append(dec.Reasons, fmt.Sprintf("not approved: run \"rightsize approve\" for recommendation %s (or annotate the workload with autoscaling.kubecost.io/approved-recommendation=%s)", rec.ID, rec.ID))
+		dec.Reasons = append(dec.Reasons, fmt.Sprintf("not approved: run \"rightsize approve\" for recommendation %s (or annotate the workload with autoscaling.tareline.dev/approved-recommendation=%s)", rec.ID, rec.ID))
 	} else if p.approval() && len(p.Approvers) > 0 && !contains(p.Approvers, f.ApprovedBy) {
 		dec.NeedsApproval = true
 		dec.Reasons = append(dec.Reasons, fmt.Sprintf("approved by %q, who is not in approvers", f.ApprovedBy))

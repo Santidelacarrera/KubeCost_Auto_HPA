@@ -4,14 +4,14 @@
 # by the reconcilers (why the refusal exists), and that `rightsize propose` -> merge -> push makes the controllers apply the change.
 # SIMULATED: the recommendations are hand-made (no Prometheus here). REAL: Kubernetes 1.33.4, Argo CD, Flux, the git protocol.
 set -u
-PROFILE="${PROFILE:-kubecost-gitops}"
+PROFILE="${PROFILE:-tareline-gitops}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; LAB="$HERE/.lab"; mkdir -p "$LAB"
 K="kubectl --context $PROFILE"
 PASS=0; FAILN=0
 ok()  { echo "PASS  $*"; PASS=$((PASS+1)); }
 bad() { echo "FAIL  $*"; FAILN=$((FAILN+1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
-[ "$PROFILE" = "kubecost-gitops" ] || [ "${ALLOW_CTX:-}" = "1" ] || { echo "refusing profile '$PROFILE'"; exit 2; }
+[ "$PROFILE" = "tareline-gitops" ] || [ "${ALLOW_CTX:-}" = "1" ] || { echo "refusing profile '$PROFILE'"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running"; exit 2; }
 
 if ! minikube profile list 2>/dev/null | grep -q "$PROFILE"; then

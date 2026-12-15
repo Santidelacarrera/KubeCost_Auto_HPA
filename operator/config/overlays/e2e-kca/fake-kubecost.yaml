@@ -5,7 +5,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: fake-kubecost
-  namespace: kubecost-auto-hpa-system
+  namespace: tareline-system
 data:
   server.py: |
     import json, datetime
@@ -25,7 +25,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: fake-kubecost
-  namespace: kubecost-auto-hpa-system
+  namespace: tareline-system
 spec:
   replicas: 1
   selector: {matchLabels: {app: fake-kubecost}}
@@ -44,7 +44,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: fake-kubecost
-  namespace: kubecost-auto-hpa-system
+  namespace: tareline-system
 spec:
   selector: {app: fake-kubecost}
   ports: [{port: 9090}]

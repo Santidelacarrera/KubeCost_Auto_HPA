@@ -37,4 +37,4 @@ evaluated or the affected pods excluded.
 ## Consequences
 
 * A cluster without an autoscaler gets a plan, not a saving. That is slower and it is safe.
-* `KubeCostAutoscaler.spec.nodeBinPacking`, a field no code read, was removed in v0.2.0.
+* `CostAutoscaler.spec.nodeBinPacking`, a field no code read, was removed in v0.2.0.

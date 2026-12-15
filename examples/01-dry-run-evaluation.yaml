@@ -2,8 +2,8 @@
 # Use this configuration during the initial 14-day POC phase.
 # The controller evaluates metrics, calculates unit economics, and publishes
 # recommendations to status and Prometheus without writing changes to the Deployment.
-apiVersion: autoscaling.kubecost.io/v1alpha1
-kind: KubeCostAutoscaler
+apiVersion: autoscaling.tareline.dev/v1alpha1
+kind: CostAutoscaler
 metadata:
   name: payment-service-dryrun
   namespace: default

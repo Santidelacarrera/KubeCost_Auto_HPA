@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Simulate 500 concurrent users browsing, inspecting and evaluating workloads on KubeCost Auto-HPA.
+Simulate 500 concurrent users browsing, inspecting and evaluating workloads on Tareline.
 Simulates realistic multi-persona traffic across Storefront, Enterprise Console, and Controller API.
 Measures throughput, error rates, p50/p95/p99 latency, and system stability under peak load.
 """
@@ -138,7 +138,7 @@ def simulate_user_session(
             err_msg = ""
             for attempt in range(3):
                 try:
-                    headers = {"User-Agent": f"KubeCostSimulator/1.0 User-{user_id}"}
+                    headers = {"User-Agent": f"TarelineSimulator/1.0 User-{user_id}"}
                     if body:
                         headers["Content-Type"] = "application/json"
                         headers["Content-Length"] = str(len(body))
@@ -328,7 +328,7 @@ def main() -> int:
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     sys.path.insert(0, os.path.join(repo_root, "engine"))
 
-    from kubecost_engine.server import make_server
+    from tareline_engine.server import make_server
 
     parser = argparse.ArgumentParser(description="Run 500 concurrent user simulation")
     parser.add_argument("--users", type=int, default=500, help="Number of concurrent users")

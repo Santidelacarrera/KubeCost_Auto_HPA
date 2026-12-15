@@ -72,7 +72,7 @@ func (d *Drainer) CheckCapacity(ctx context.Context, node string) error {
 }
 
 // SafeToEvictAnnotation allows pods with local storage or StatefulSets to opt-in/out of automated drain.
-const SafeToEvictAnnotation = "autoscaling.kubecost.io/safe-to-evict"
+const SafeToEvictAnnotation = "autoscaling.tareline.dev/safe-to-evict"
 
 // DrainSafetyReport details whether a pod can be safely migrated during proactive node consolidation.
 type DrainSafetyReport struct {

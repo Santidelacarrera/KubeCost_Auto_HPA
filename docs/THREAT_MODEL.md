@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: the KubeCost_Auto_HPA operator (`KubeCostAutoscaler`, legacy `KubeCostHPA`), its decision engine, its Helm
+Scope: the Tareline operator (`CostAutoscaler`, legacy `CostHPA`), its decision engine, its Helm
 chart and its CI/release pipeline. Out of scope: KubeCost, Prometheus, Redis and the cluster itself, except where the
 operator depends on them.
 
@@ -19,9 +19,9 @@ Status legend: **verified** = covered by a test that runs in CI or locally; **as
 
 ## 2. Trust boundaries and actors
 
-* **Cluster users with write access to `KubeCostAutoscaler` objects.** They choose the target, bounds and policy. Trusted to configure, not to bypass ownership checks.
+* **Cluster users with write access to `CostAutoscaler` objects.** They choose the target, bounds and policy. Trusted to configure, not to bypass ownership checks.
 * **KubeCost / metrics backends.** Untrusted for correctness: responses are validated and fail closed (`internal/kubecost`, contract tests). Verified against fixtures only (**open**: live KubeCost, see `docs/PILOT.md`).
-* **Other controllers** (a native HPA, another `KubeCostAutoscaler`, a human running `kubectl scale`). The operator detects ownership conflicts and external replica changes. Verified in envtest (`TestRealAPIServer_NativeHPAConflictBlocksAllWrites`, `TestOnlyOneOfTwoAutoscalersOwnsTheTarget`, `TestReplicaChangeByAnotherActorMakesTheCostSignalUnstable`).
+* **Other controllers** (a native HPA, another `CostAutoscaler`, a human running `kubectl scale`). The operator detects ownership conflicts and external replica changes. Verified in envtest (`TestRealAPIServer_NativeHPAConflictBlocksAllWrites`, `TestOnlyOneOfTwoAutoscalersOwnsTheTarget`, `TestReplicaChangeByAnotherActorMakesTheCostSignalUnstable`).
 * **The release pipeline.** Trusted only through its controls (section 6).
 
 ## 3. Threats and controls
@@ -37,13 +37,13 @@ Status legend: **verified** = covered by a test that runs in CI or locally; **as
 | T7 | Runaway scaling from a bad signal | Min/max bounds, cooldown, stabilisation windows, budget guardrail, dry-run mode | verified (unit, sim) |
 | T8 | Stabilisation state corrupted or set in the future freezes scaling | Future timestamps replaced with now and persisted once | verified (`TestFutureStabilisationTimestampCannotFreezeScaling`) |
 | T9 | Operator used to modify unrelated workloads | Minimal RBAC generated from markers; a user bound only to that ClusterRole is tested for allowed and denied verbs | verified (envtest restricted user, `internal/rbaccheck`) |
-| T10 | Operator cannot be stopped quickly during an incident | Pause annotation `autoscaling.kubecost.io/pause="true"` forces dry-run, no writes; removing it resumes without restart | verified in unit and against a real apiserver (`TestRealAPIServer_PauseWritesNothingAndResumeRevertsNothing`, with a negative control that fails when the pause check is removed); **open**: pause does not revert past changes |
+| T10 | Operator cannot be stopped quickly during an incident | Pause annotation `autoscaling.tareline.dev/pause="true"` forces dry-run, no writes; removing it resumes without restart | verified in unit and against a real apiserver (`TestRealAPIServer_PauseWritesNothingAndResumeRevertsNothing`, with a negative control that fails when the pause check is removed); **open**: pause does not revert past changes |
 | T11 | Compromised or swapped container image | Non-root image; local build, Trivy scan (0 findings on 6 OS + 64 Go packages), SBOM (72 components), cosign sign/verify with keyless Sigstore OIDC on GHCR. See `docs/SUPPLY_CHAIN.md` | verified (v0.1.0 published on GHCR and verified via Cosign) |
 | T12 | Over-broad GitHub Actions token | `permissions: contents: read` by default, release jobs request more only where needed | verified by workflows run in CI/CD (Runs 42093064012 & 42100038053) |
 | T13 | Operator deleted while the target is still scaled | Finalizer restores template resources before removal | verified (`TestFinalizerRestoresTemplateResourcesOnDelete`, `TestFinalizerNeverBlocksDeletion`) |
 | T14 | Cost data from another cluster is used | `spec.cluster` disambiguates and ambiguous matches fail closed | verified (`TestClusterDisambiguation`) |
 | T15 | Metrics backend unreachable or slow stalls reconciliation | Bounded timeouts, classified failures, freeze and recovery | verified (failure-class tests); **open**: no measured p99 under real load |
-| T16 | Cross-tenant BOLA / IDOR via spoofed `X-Tenant-ID`, query `client_id` / `tenant_id`, or resource IDs (`cluster_id`, `command_id`, `event_id`, `decision_id`) | Centralized `_verify_tenant_access` in `engine/kubecost_engine/security.py`; identity derived exclusively from verified `kc_live_*`/`kch_live_*` API keys or admin tokens; per-resource ownership maps (`_cluster_owners`, `_command_owners`, `_event_owners`, `_decision_owners`) in `saas.py` | verified (`test_14_1_cross_tenant_isolation_bola_idor`) |
+| T16 | Cross-tenant BOLA / IDOR via spoofed `X-Tenant-ID`, query `client_id` / `tenant_id`, or resource IDs (`cluster_id`, `command_id`, `event_id`, `decision_id`) | Centralized `_verify_tenant_access` in `engine/tareline_engine/security.py`; identity derived exclusively from verified `kc_live_*`/`kch_live_*` API keys or admin tokens; per-resource ownership maps (`_cluster_owners`, `_command_owners`, `_event_owners`, `_decision_owners`) in `saas.py` | verified (`test_14_1_cross_tenant_isolation_bola_idor`) |
 | T17 | Unauthenticated access to `/v1/*` routes or long-lived leaked API keys | Mandatory authentication on 100% of `/v1/*` GET/POST/PUT/DELETE/PATCH routes; API keys stored as SHA-256 hashes, verified via `hmac.compare_digest`, 90-day default expiration (`expires_in_days=90`), revocation and atomic rotation (`POST /v1/auth/keys/rotate`) | verified (`test_14_2_unauthenticated_access_blocked_on_all_v1_routes`, `test_14_3_api_key_lifecycle_expiration_revocation_rotation_and_audit`) |
 | T18 | Multi-worker rate-limit bypass, IP spoofing via `X-Forwarded-For`, or unbounded daily evaluation spend | `DistributedRateLimiter` with atomic Redis Lua scripts (`REDIS_URL`), SQLite WAL counter persistence across restarts, fail-closed `HTTP 503` in production if Redis is down, `TRUST_PROXY_HEADERS` gating, and `RATE_LIMIT_DAILY_EVAL_QUOTA=10000` daily eval cap | verified (`test_14_4_rate_limiting_429_headers_daily_quota_and_persistence`, `test_14_4b_production_redis_fail_closed_and_proxy_ip_protection`) |
 | T19 | Forged, replayed, or duplicate Stripe billing webhooks, or fallback webhook secret in production | Removed all fallback secrets; `process_stripe_webhook_event` fails closed with `HTTP 503` when `STRIPE_WEBHOOK_SECRET` is unset, verifies `Stripe-Signature` HMAC-SHA256 + 300s timestamp window (`HTTP 401`), and deduplicates `event.id` in SQLite (`stripe_webhook_events`) | verified (`test_14_6_stripe_webhook_hardening_fail_closed_hmac_replay_and_idempotency`) |

@@ -37,15 +37,15 @@ import (
 
 // Annotations written on the Deployment (not the pod template, so they never cause a rollout).
 const (
-	AnnApproved   = "autoscaling.kubecost.io/approved-recommendation"
-	AnnApprovedBy = "autoscaling.kubecost.io/approved-by"
-	AnnApprovedAt = "autoscaling.kubecost.io/approved-at"
+	AnnApproved   = "autoscaling.tareline.dev/approved-recommendation"
+	AnnApprovedBy = "autoscaling.tareline.dev/approved-by"
+	AnnApprovedAt = "autoscaling.tareline.dev/approved-at"
 	// AnnApprovalSignature is "<keyID>:<base64 Ed25519 signature>" over the approval (internal/approval); absent when unsigned.
-	AnnApprovalSignature = "autoscaling.kubecost.io/approval-signature"
-	AnnApplied           = "autoscaling.kubecost.io/applied-recommendation"
-	AnnPrevious          = "autoscaling.kubecost.io/previous-resources"
-	AnnRolledBack        = "autoscaling.kubecost.io/rolled-back-recommendation"
-	AnnAppliedAt         = "autoscaling.kubecost.io/last-applied-at"
+	AnnApprovalSignature = "autoscaling.tareline.dev/approval-signature"
+	AnnApplied           = "autoscaling.tareline.dev/applied-recommendation"
+	AnnPrevious          = "autoscaling.tareline.dev/previous-resources"
+	AnnRolledBack        = "autoscaling.tareline.dev/rolled-back-recommendation"
+	AnnAppliedAt         = "autoscaling.tareline.dev/last-applied-at"
 )
 
 var errNoSavedState = errors.New("no saved state")

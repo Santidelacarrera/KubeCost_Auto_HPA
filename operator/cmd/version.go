@@ -36,12 +36,12 @@ func buildCommit() string {
 }
 
 func versionString() string {
-	return fmt.Sprintf("kubecost-auto-hpa-operator %s (commit %s, %s)", version, buildCommit(), runtime.Version())
+	return fmt.Sprintf("tareline-operator %s (commit %s, %s)", version, buildCommit(), runtime.Version())
 }
 
 func registerBuildInfo() {
 	g := prometheus.NewGauge(prometheus.GaugeOpts{
-		Name:        "kubecost_auto_hpa_build_info",
+		Name:        "tareline_build_info",
 		Help:        "Build information of the running operator; the value is always 1.",
 		ConstLabels: prometheus.Labels{"version": version, "commit": buildCommit(), "goversion": runtime.Version()},
 	})

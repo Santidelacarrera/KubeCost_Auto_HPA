@@ -1,5 +1,5 @@
 name: cli-image
-# Builds the image of the Python CLI (docker/Dockerfile, package src/kubecost_auto_hpa) and runs it, as a
+# Builds the image of the Python CLI (docker/Dockerfile, package src/tareline) and runs it, as a
 # check on pull requests and on main. It never pushes: release.yml is the one workflow that publishes images
 # (operator, engine and Redis, with SBOM, provenance, scans and signatures), and it does not publish a CLI image.
 # Publishing this image would need its own job in release.yml so that it is signed and scanned like the others.
@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - "docker/Dockerfile"
-      - "src/kubecost_auto_hpa/**"
+      - "src/tareline/**"
       - "pyproject.toml"
       - "README.md"
       - ".github/workflows/docker-publish.yml"
@@ -17,7 +17,7 @@ on:
     branches: [main]
     paths:
       - "docker/Dockerfile"
-      - "src/kubecost_auto_hpa/**"
+      - "src/tareline/**"
       - "pyproject.toml"
       - "README.md"
       - ".github/workflows/docker-publish.yml"
@@ -42,13 +42,13 @@ jobs:
           file: docker/Dockerfile
           push: false
           load: true
-          tags: kubecost-auto-hpa-cli:ci
+          tags: tareline-cli:ci
       - name: Run the image
         run: |
-          docker run --rm kubecost-auto-hpa-cli:ci --version
-          docker run --rm kubecost-auto-hpa-cli:ci validate-config
-          docker run --rm kubecost-auto-hpa-cli:ci run --output-format json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["mode"] == "dry-run", d'
-          if docker run --rm -e MIN_REPLICAS=abc kubecost-auto-hpa-cli:ci validate-config; then
+          docker run --rm tareline-cli:ci --version
+          docker run --rm tareline-cli:ci validate-config
+          docker run --rm tareline-cli:ci run --output-format json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["mode"] == "dry-run", d'
+          if docker run --rm -e MIN_REPLICAS=abc tareline-cli:ci validate-config; then
             echo "an invalid configuration was accepted"; exit 1
           fi
-          test "$(docker run --rm --entrypoint id kubecost-auto-hpa-cli:ci -u)" = 65532
+          test "$(docker run --rm --entrypoint id tareline-cli:ci -u)" = 65532

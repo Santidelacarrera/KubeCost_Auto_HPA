@@ -1,5 +1,5 @@
 [project]
-name = "kubecost-auto-hpa"
+name = "tareline"
 dynamic = ["version"]
 description = "Cost-aware horizontal pod autoscaling for Kubernetes with dry-run safety"
 readme = "README.md"
@@ -37,7 +37,7 @@ runtime = [
 ]
 
 [project.scripts]
-kubecost-auto-hpa = "kubecost_auto_hpa.cli:main"
+tareline = "tareline.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/Santidelacarrera/KubeCost_Auto_HPA"
@@ -50,14 +50,14 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.dynamic]
-# Single source of truth: kubecost_auto_hpa.__version__ (read statically).
-version = {attr = "kubecost_auto_hpa.__version__"}
+# Single source of truth: tareline.__version__ (read statically).
+version = {attr = "tareline.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-kubecost_auto_hpa = ["py.typed"]
+tareline = ["py.typed"]
 
 # Ruff configuration
 [tool.ruff]
@@ -81,7 +81,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["kubecost_auto_hpa"]
+known-first-party = ["tareline"]
 
 # Tests: magic numbers and fixture-heavy signatures are normal; keep the check
 # focused on real defects there. config/evaluators: PLR2004 flags the
@@ -89,8 +89,8 @@ known-first-party = ["kubecost_auto_hpa"]
 # contract, not magic values.
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["PLR2004", "PLR0913", "PLR0915", "S105", "S106", "EM101", "EM102"]
-"src/kubecost_auto_hpa/config.py" = ["PLR2004", "EM102"]
-"src/kubecost_auto_hpa/evaluators.py" = ["PLR2004"]
+"src/tareline/config.py" = ["PLR2004", "EM102"]
+"src/tareline/evaluators.py" = ["PLR2004"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -123,7 +123,7 @@ filterwarnings = [
 
 # Coverage configuration
 [tool.coverage.run]
-source = ["src/kubecost_auto_hpa"]
+source = ["src/tareline"]
 branch = true
 
 [tool.coverage.report]

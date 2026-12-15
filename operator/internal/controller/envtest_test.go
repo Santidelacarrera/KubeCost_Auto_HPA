@@ -176,20 +176,20 @@ func TestRealAPIServer_InPlaceResizeAndDefaults(t *testing.T) {
 	// minimal CR: CRD defaulting must fill cpu/cooldown/interval
 	// (created unstructured, as kubectl would: the typed client serializes zero-valued structs and defeats defaulting)
 	u := &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "KubeCostHPA",
+		"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "CostHPA",
 		"metadata": map[string]any{"name": "api", "namespace": "shop"},
 		"spec":     map[string]any{"targetRef": map[string]any{"name": "api"}, "slo": map[string]any{"p99LatencyMs": int64(200)}},
 	}}
 	must(c.Create(ctx, u))
-	hpa := &v1alpha1.KubeCostHPA{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "shop"}}
-	var got v1alpha1.KubeCostHPA
+	hpa := &v1alpha1.CostHPA{ObjectMeta: metav1.ObjectMeta{Name: "api", Namespace: "shop"}}
+	var got v1alpha1.CostHPA
 	must(c.Get(ctx, client.ObjectKeyFromObject(hpa), &got))
 	if got.Spec.CPU.Min.MilliValue() != 100 || got.Spec.CPU.Max.MilliValue() != 4000 ||
 		got.Spec.Cooldown.Duration != 5*time.Minute || got.Spec.Interval.Duration != time.Minute || got.Spec.TargetRef.Kind != "Deployment" {
 		t.Fatalf("defaults not applied: %+v", got.Spec)
 	}
 
-	r := &KubeCostHPAReconciler{
+	r := &CostHPAReconciler{
 		Client: c, Resizer: &actuator.Resizer{Client: cs},
 		Metrics: &fakeMetrics{snap: metrics.Snapshot{RPS: 200, P99Ms: 50}},
 		Engine:  &fakeEngine{dec: engine.Decision{Action: "shrink", CPUMillicores: 800, Reason: "slack"}},
@@ -331,7 +331,7 @@ func TestRealAPIServer_CRDValidation(t *testing.T) {
 			base[k] = v
 		}
 		return c.Create(ctx, &unstructured.Unstructured{Object: map[string]any{
-			"apiVersion": "autoscaling.kubecost.io/v1alpha1", "kind": "KubeCostHPA",
+			"apiVersion": "autoscaling.tareline.dev/v1alpha1", "kind": "CostHPA",
 			"metadata": map[string]any{"name": name, "namespace": "shop"}, "spec": base}})
 	}
 	if err := mk("ok", map[string]any{

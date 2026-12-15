@@ -88,7 +88,7 @@ zone availability to be right for every pod, and a way back when a pod does not 
 first half. The second half would be a controller with its own policy, approval and rollback, in the same shape as the
 rightsizing applier. It is not built, and it will not be added as a side effect of another feature.
 
-The `KubeCostAutoscaler.spec.nodeBinPacking` field, which did nothing, was removed in v0.2.0.
+The `CostAutoscaler.spec.nodeBinPacking` field, which did nothing, was removed in v0.2.0.
 
 ## Spot interruption drain
 
@@ -98,10 +98,10 @@ taint and evicts its pods through the Eviction API, which honours PodDisruptionB
 * Spot nodes are recognised by the GKE (`cloud.google.com/gke-spot`, `gke-preemptible`, `gke-provisioning`), AKS
   (`kubernetes.azure.com/scalesetpriority=spot`), EKS and Karpenter capacity labels.
 * Signals: `cloud.google.com/impending-node-termination` (GKE), `kubernetes.azure.com/scalesetpreempted` (AKS), the AWS node
-  termination handler taints, or the annotation `autoscaling.kubecost.io/spot-interruption=true` set by your own tooling.
+  termination handler taints, or the annotation `autoscaling.tareline.dev/spot-interruption=true` set by your own tooling.
 * It refuses the whole drain, before cordoning, when no other node is ready or when any pod on the node (DaemonSet and mirror
   pods aside) has no controller, belongs to a StatefulSet, or mounts an `emptyDir`, `hostPath`, persistent volume claim,
-  generic ephemeral or CSI volume. Annotate such a pod `autoscaling.kubecost.io/safe-to-evict=true` to let it be evicted;
+  generic ephemeral or CSI volume. Annotate such a pod `autoscaling.tareline.dev/safe-to-evict=true` to let it be evicted;
   `safe-to-evict=false` (this annotation or the cluster autoscaler's) always blocks. A refused drain is retried every 15
   seconds and reported as a `SpotDrainFailed` event: on most nodes, where some pod uses an `emptyDir`, nothing is evicted
   until you annotate.
