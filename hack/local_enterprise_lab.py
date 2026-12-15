@@ -107,7 +107,7 @@ def main():
                 "tareline-engine:dev",
             ]
         )
-        values = [
+        image_values = [
             "--set",
             "operator.image.repository=tareline-operator",
             "--set",
@@ -116,6 +116,9 @@ def main():
             "engine.image.repository=tareline-engine",
             "--set",
             "engine.image.tag=dev",
+        ]
+        values = [
+            *image_values,
             "--set",
             "operator.replicas=1",
             "--set",
@@ -126,7 +129,7 @@ def main():
         # upgrade to the working tree. Releases before v0.5.0 shipped the chart
         # under its old name, and the rename is not an in-place upgrade
         # (docs/UPGRADE.md), so until a Tareline release is tagged the first
-        # revision is this checkout's chart with default values.
+        # revision is this checkout's chart, run with the images built above.
         previous_ref = os.environ.get("TARELINE_PREVIOUS_CHART_REF", "v0.1.0")
         has_previous = subprocess.run(
             ["git", "cat-file", "-e", f"{previous_ref}:{chart}"],
@@ -147,6 +150,9 @@ def main():
                 flush=True,
             )
             first_chart = chart
+        # The working-tree chart points at release images that are not
+        # published yet, so its first revision runs the images built above.
+        first_values = [] if has_previous else image_values
         run(
             [
                 "helm",
@@ -156,6 +162,7 @@ def main():
                 "-n",
                 "helm-lab",
                 "--create-namespace",
+                *first_values,
                 "--set",
                 "operator.replicas=1",
                 "--wait",
