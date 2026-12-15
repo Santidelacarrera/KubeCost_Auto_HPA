@@ -36,27 +36,27 @@ var (
 
 // ConsolidationSnapshot contains a signed view of node state at plan creation time.
 type ConsolidationSnapshot struct {
-	NodeName    string    `json:"node_name"`
-	ClusterID   string    `json:"cluster_id"`
-	CreatedAt   int64     `json:"created_at"`
-	NodeUID     types.UID `json:"node_uid"`
-	NodeSpec    json.RawMessage
-	NodeEvents  []corev1.Event `json:"node_events,omitempty"`
-	Checksum    string `json:"checksum"`
+	NodeName   string    `json:"node_name"`
+	ClusterID  string    `json:"cluster_id"`
+	CreatedAt  int64     `json:"created_at"`
+	NodeUID    types.UID `json:"node_uid"`
+	NodeSpec   json.RawMessage
+	NodeEvents []corev1.Event `json:"node_events,omitempty"`
+	Checksum   string         `json:"checksum"`
 }
 
 // Sign signs the snapshot with the given secret.
 func (s *ConsolidationSnapshot) Sign(secret string) string {
 	data, _ := json.Marshal(struct {
-		CreatedAt  int64           `json:"created_at"`
-		NodeUID    types.UID       `json:"node_uid"`
-		NodeName   string          `json:"node_name"`
-		ClusterID  string          `json:"cluster_id"`
+		CreatedAt int64     `json:"created_at"`
+		NodeUID   types.UID `json:"node_uid"`
+		NodeName  string    `json:"node_name"`
+		ClusterID string    `json:"cluster_id"`
 	}{
-		CreatedAt:  s.CreatedAt,
-		NodeUID:    s.NodeUID,
-		NodeName:   s.NodeName,
-		ClusterID:  s.ClusterID,
+		CreatedAt: s.CreatedAt,
+		NodeUID:   s.NodeUID,
+		NodeName:  s.NodeName,
+		ClusterID: s.ClusterID,
 	})
 	h := hmac.New(sha256.New, []byte(secret))
 	h.Write(data)
@@ -80,34 +80,34 @@ type RelocationPlan struct {
 
 // IntentionRecovery stores the state needed to resume interrupted consolidations.
 type IntentionRecovery struct {
-	PlanID        string             `json:"plan_id"`
-	Executor      string             `json:"executor"`
-	Node          string             `json:"node"`
-	Relocations   []RelocationPlan   `json:"relocations"`
-	Completed     int                `json:"completed"`
-	Failed        int                `json:"failed"`
-	StartedAt     int64              `json:"started_at"`
-	LastUpdated   int64              `json:"last_updated"`
-	Checksum      string             `json:"checksum"`
+	PlanID      string           `json:"plan_id"`
+	Executor    string           `json:"executor"`
+	Node        string           `json:"node"`
+	Relocations []RelocationPlan `json:"relocations"`
+	Completed   int              `json:"completed"`
+	Failed      int              `json:"failed"`
+	StartedAt   int64            `json:"started_at"`
+	LastUpdated int64            `json:"last_updated"`
+	Checksum    string           `json:"checksum"`
 }
 
 // ConsolidationExecutor orchestrates safe drain and rebuild of consolidation plans.
 type ConsolidationExecutor struct {
 	Client    kubernetes.Interface
 	K8sClient client.Client
-	Secret    string           // for snapshot verification
-	Timeout   time.Duration    // total operation timeout
-	PollIntv  time.Duration    // polling interval for evictions
+	Secret    string        // for snapshot verification
+	Timeout   time.Duration // total operation timeout
+	PollIntv  time.Duration // polling interval for evictions
 }
 
 // NewConsolidationExecutor creates a new executor.
 func NewConsolidationExecutor(client kubernetes.Interface, k8s client.Client, secret string) *ConsolidationExecutor {
 	return &ConsolidationExecutor{
-		Client:   client,
+		Client:    client,
 		K8sClient: k8s,
-		Secret:   secret,
-		Timeout:  10 * time.Minute,
-		PollIntv: 5 * time.Second,
+		Secret:    secret,
+		Timeout:   10 * time.Minute,
+		PollIntv:  5 * time.Second,
 	}
 }
 

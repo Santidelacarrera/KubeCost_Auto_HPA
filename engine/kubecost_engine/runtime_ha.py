@@ -10,6 +10,7 @@ import logging
 import os
 import threading
 import time
+import uuid
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -87,14 +88,31 @@ class SharedCache:
 
 
 class LeaderElector:
-    """Leader election using PostgreSQL advisory locks with Redis fallback.
+    """Leader election for engine replicas.
 
-    Only one replica becomes leader; others follow. On leader loss,
-    a new election occurs within heartbeat_interval * 2.
+    With Redis, leadership is a lease (``SET NX EX``) holding a per-process
+    token. The leader renews the lease every heartbeat and steps down as soon
+    as the lease is no longer its own, so two replicas never both report
+    leadership for longer than one heartbeat.
+
+    Without Redis, leadership follows the store: a PostgreSQL store is leader
+    only while it holds the fail-closed control-plane advisory lock
+    (``acquire_control_plane``); a single-process SQLite store is always leader.
 
     Used by SaaSControlPlane (_restore_runtime) to coordinate
     multi-process state initialization.
     """
+
+    # Renew only if the lease still holds our token (atomic check-and-expire).
+    _RENEW_SCRIPT = (
+        "if redis.call('get', KEYS[1]) == ARGV[1] then "
+        "return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end"
+    )
+    # Delete only if the lease still holds our token.
+    _RELEASE_SCRIPT = (
+        "if redis.call('get', KEYS[1]) == ARGV[1] then "
+        "return redis.call('del', KEYS[1]) else return 0 end"
+    )
 
     def __init__(self, store, redis_client: Optional["redis.Redis"] = None, config: Optional[HAConfig] = None):
         self.store = store
@@ -104,7 +122,12 @@ class LeaderElector:
         self._lock = threading.Lock()
         self._worker: Optional[threading.Thread] = None
         self._stop = threading.Event()
-        self._last_heartbeat = 0
+        self._last_heartbeat = 0.0
+        self._token = f"{os.getpid()}:{uuid.uuid4().hex}"
+
+    @property
+    def _lease_key(self) -> str:
+        return f"lease:{self.config.lease_name}"
 
     def is_leader(self) -> bool:
         with self._lock:
@@ -115,12 +138,15 @@ class LeaderElector:
             return
         self._stop.clear()
         self._worker = threading.Thread(target=self._run, daemon=True, name="leader-elector")
+        self._worker.start()
 
     def stop(self) -> None:
         self._stop.set()
-        if self._worker:
-            self._worker.join(timeout=10.0)
+        worker = self._worker
+        if worker is not None and worker.is_alive() and worker is not threading.current_thread():
+            worker.join(timeout=10.0)
         self._release_lease()
+        self._step_down()
 
     def _run(self) -> None:
         while not self._stop.is_set():
@@ -128,45 +154,56 @@ class LeaderElector:
                 self._attempt_leadership()
             except Exception:
                 logger.exception("Leader election cycle failed")
+                self._step_down()
             self._stop.wait(self.config.heartbeat_interval_seconds)
 
     def _attempt_leadership(self) -> None:
         now = time.time()
-        lease_key = f"lease:{self.config.lease_name}"
-        if self.redis:
-            acquired = self.redis.set(lease_key, str(os.getpid()), nx=True, ex=self.config.lease_ttl_seconds)
-            if acquired:
-                self._become_leader(now)
+        if self.redis is not None:
+            if self.is_leader():
+                renewed = self.redis.eval(
+                    self._RENEW_SCRIPT, 1, self._lease_key, self._token, int(self.config.lease_ttl_seconds)
+                )
+                if renewed:
+                    self._become_leader(now)
+                else:
+                    self._step_down()
                 return
-        try:
-            lock_id = abs(hash(self.config.lease_name)) % 2147483647
-            with self.store._lock, self.store._conn:
-                cur = self.store._conn.execute("SELECT pg_try_advisory_lock(?)", (lock_id,))
-                acquired = cur.fetchone()[0]
+            acquired = self.redis.set(self._lease_key, self._token, nx=True, ex=int(self.config.lease_ttl_seconds))
             if acquired:
                 self._become_leader(now)
-        except Exception:
+            return
+        if self._store_holds_control_plane():
+            self._become_leader(now)
+        else:
             self._step_down()
+
+    def _store_holds_control_plane(self) -> bool:
+        if getattr(self.store, "backend", None) == "postgresql":
+            return bool(getattr(self.store, "_control_plane_acquired", False))
+        # SQLite (and other in-process stores) serve a single process.
+        return self.store is not None
 
     def _become_leader(self, now: float) -> None:
         with self._lock:
             if not self._is_leader:
                 logger.info("Became leader at %s", now)
-                self._is_leader = True
-                self._last_heartbeat = now
+            self._is_leader = True
+            self._last_heartbeat = now
 
     def _step_down(self) -> None:
         with self._lock:
             if self._is_leader:
                 logger.info("Stepping down from leadership")
-                self._is_leader = False
+            self._is_leader = False
 
     def _release_lease(self) -> None:
-        if self.redis:
-            try:
-                self.redis.delete(f"lease:{self.config.lease_name}")
-            except Exception:
-                pass
+        if self.redis is None:
+            return
+        try:
+            self.redis.eval(self._RELEASE_SCRIPT, 1, self._lease_key, self._token)
+        except Exception:
+            logger.warning("Could not release leader lease", exc_info=True)
 
 
 class HAStateManager:
