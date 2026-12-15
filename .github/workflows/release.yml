@@ -1,7 +1,8 @@
 name: release
 # Publishes images to GHCR on main (tags: sha + latest) and on v* tags (tag: version).
 # Only on v* tags it also: attaches an SBOM and SLSA provenance to the images, signs the images and the
-# chart keylessly (Sigstore, GitHub OIDC), and pushes the Helm chart as an OCI artifact.
+# chart keylessly (Sigstore, GitHub OIDC), pushes the Helm chart as an OCI artifact and the Artifact Hub
+# repository metadata (artifacthub-repo.yml) to the chart repository's "artifacthub.io" tag.
 # Rehearsal and published-artifact checks are described in docs/RELEASING.md.
 on:
   push:
@@ -264,11 +265,14 @@ jobs:
       packages: write
       id-token: write
     steps:
+      - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5
       - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - uses: sigstore/cosign-installer@v4.1.3
         with: {cosign-release: v2.4.1}
+      - uses: oras-project/setup-oras@5e2f2482b30b0cb3e14e67f89a80c88c659a7c63 # v2.0.3
+        with: {version: 1.3.0}
       - uses: actions/download-artifact@v8
         with:
           name: accepted-release-chart
@@ -294,3 +298,12 @@ jobs:
           cosign verify "$CHART" \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      - name: Publish the Artifact Hub repository metadata
+        # Artifact Hub reads artifacthub-repo.yml from the special "artifacthub.io" tag of the chart repository
+        # (https://artifacthub.io/docs/topics/repositories/helm-charts/). oras uses the docker login above.
+        run: |
+          set -euo pipefail
+          OWNER=${GITHUB_REPOSITORY_OWNER,,}
+          oras push "ghcr.io/$OWNER/charts/kubecost-auto-hpa:artifacthub.io" \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml

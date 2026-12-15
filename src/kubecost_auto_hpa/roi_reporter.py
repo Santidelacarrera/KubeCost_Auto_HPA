@@ -1,14 +1,16 @@
 """ROI Reporter for 14-day Shadow Pilot tracking.
 
-All reports are generated from DRY_RUN=true shadow evaluation data:
-nothing in the report implies a cluster mutation happened.
+Reports describe shadow (DRY_RUN=true) evaluation data unless
+``PilotMetrics.dry_run_only`` is False, and say so. Reports built from the
+CLI's built-in example figures carry ``sample_data=True`` and are labelled as
+samples, so they can never be mistaken for measured results.
 """
 from __future__ import annotations
 
 import json
 import logging
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -31,6 +33,21 @@ class PilotMetrics:
     dry_run_only: bool = True
     namespaces_observed: list[str] = field(default_factory=list)
     workloads_evaluated: int = 0
+    # True when the figures are illustrative placeholders, not measurements.
+    sample_data: bool = False
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> PilotMetrics:
+        """Build metrics from a JSON object, rejecting unknown or missing fields."""
+        if not isinstance(data, dict):
+            msg = "pilot metrics must be a JSON object"
+            raise TypeError(msg)
+        known = {f.name for f in fields(cls)}
+        unknown = sorted(set(data) - known)
+        if unknown:
+            msg = f"unknown pilot metrics field(s): {', '.join(unknown)}"
+            raise ValueError(msg)
+        return cls(**data)
 
 
 def _anonymize_string(text: str) -> str:
@@ -85,8 +102,9 @@ def generate_pilot_report(
         payload: dict[str, Any] = {
             "pilot": asdict(metrics),
             "summary": {
-                "status": "pilot_complete_shadow_only",
-                "mode": "DRY_RUN=true",
+                "status": _status(metrics),
+                "mode": "DRY_RUN=true" if metrics.dry_run_only else "apply",
+                "sample_data": metrics.sample_data,
                 "hourly_savings_usd": metrics.scale_up_savings_hourly + metrics.scale_down_savings_hourly,
                 "anonymized": anonymize,
             },
@@ -106,15 +124,35 @@ def generate_pilot_report(
     return output
 
 
+SAMPLE_BANNER = (
+    "> **SAMPLE DATA.** These figures are illustrative placeholders, not measured "
+    "from any cluster. Pass `--metrics-file` with your shadow-evaluation results "
+    "to produce a real report."
+)
+
+
+def _status(metrics: PilotMetrics) -> str:
+    if metrics.sample_data:
+        return "sample_not_measured"
+    return "pilot_complete_shadow_only" if metrics.dry_run_only else "pilot_complete_applied"
+
+
 def _format_markdown(metrics: PilotMetrics, anonymize: bool) -> str:
     """Format pilot metrics as a markdown report."""
     hourly = metrics.scale_up_savings_hourly + metrics.scale_down_savings_hourly
+    shadow = metrics.dry_run_only
+    proposed = "proposed (blocked in dry-run)" if shadow else "proposed"
     lines = [
         "# KubeCost Auto-HPA — Shadow Pilot Report",
         "",
+        *([SAMPLE_BANNER, ""] if metrics.sample_data else []),
         f"**Generated:** {datetime.now(timezone.utc).isoformat()}",
         f"**Pilot period:** {metrics.start_date} → {metrics.end_date}",
-        "**Mode:** DRY_RUN=true (shadow evaluation only — no cluster mutations)",
+        (
+            "**Mode:** DRY_RUN=true (shadow evaluation only — no cluster mutations)"
+            if shadow
+            else "**Mode:** apply (changes may have been written to the cluster)"
+        ),
         "",
         "## Coverage",
         "",
@@ -128,8 +166,8 @@ def _format_markdown(metrics: PilotMetrics, anonymize: bool) -> str:
         "",
         "## Recommendations",
         "",
-        f"- Scale-up actions proposed (blocked in dry-run): **{metrics.scale_up_count}**",
-        f"- Scale-down actions proposed (blocked in dry-run): **{metrics.scale_down_count}**",
+        f"- Scale-up actions {proposed}: **{metrics.scale_up_count}**",
+        f"- Scale-down actions {proposed}: **{metrics.scale_down_count}**",
         "",
         "## Projected savings",
         "",
@@ -140,8 +178,12 @@ def _format_markdown(metrics: PilotMetrics, anonymize: bool) -> str:
         "",
         "## Safety verification",
         "",
-        f"- DRY_RUN only: {'yes' if metrics.dry_run_only else 'no'}",
-        "- Cluster mutations: **none**",
+        f"- DRY_RUN only: {'yes' if shadow else 'no'}",
+        (
+            "- Cluster mutations: **none**"
+            if shadow
+            else "- Cluster mutations: **possible**; check the operator's audit trail"
+        ),
         "",
         "## Next steps",
         "",

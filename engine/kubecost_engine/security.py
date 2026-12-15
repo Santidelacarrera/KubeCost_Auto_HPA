@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-import hmac
 import ipaddress
 import logging
 import math
@@ -443,8 +442,10 @@ class DistributedRateLimiter:
         if self._sqlite_store is not None and hasattr(self._sqlite_store, "increment_rate_counter"):
             try:
                 return self._sqlite_store.increment_rate_counter(key, window_seconds, now)
-            except Exception:
-                pass
+            except Exception as exc:
+                # Falls back to the per-process counter below; quotas are then
+                # not shared across restarts, so say so instead of hiding it.
+                logger.warning("SQLite rate counter failed, using in-memory counter: %s", type(exc).__name__)
 
         with self._lock:
             existing = self._local_counters.get(key)

@@ -48,7 +48,7 @@ from .predictive import PredictiveAutoscaler
 from .pricing import lookup_instance_pricing
 from .saas import get_control_plane
 from .scaling import recommend_memory, recommend_replicas, recommend_resize
-from .alerts import create_alert_manager, AlertPayload
+from .alerts import create_alert_manager
 from .security import (
     AuthContext,
     AuthenticationError,
@@ -350,8 +350,10 @@ def evaluate(req: dict, *, tenant_id: str | None = None) -> dict:
             from .telemetry import get_telemetry_client
 
             get_telemetry_client().publish_scaling_decision(decision_res, request_context=req, tenant_id=tenant_id)
-        except Exception:
-            pass
+        except Exception as exc:
+            # Telemetry must never fail a scaling decision, but a broken
+            # exporter should be visible in the logs.
+            logger.warning("telemetry publish failed: %s", type(exc).__name__)
 
     return decision_res
 

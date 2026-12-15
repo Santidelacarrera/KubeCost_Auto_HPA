@@ -132,3 +132,77 @@ class TestEvaluationResult:
         assert EvaluationResult.SCALE_DOWN.value == "scale_down"
         assert EvaluationResult.NO_CHANGE.value == "no_change"
         assert EvaluationResult.ABSTAIN.value == "abstain"
+
+
+class TestEvaluatorEdgeCases:
+    """Regression tests for edge cases that used to crash or mislead."""
+
+    def test_zero_replicas_abstains_instead_of_dividing_by_zero(self):
+        result = CostEvaluator().evaluate(
+            namespace="default",
+            deployment="idle",
+            current_replicas=0,
+            current_cpu_usage=0.0,
+            cpu_request=0.5,
+            hourly_cost=1.0,
+        )
+        assert result.result == EvaluationResult.ABSTAIN
+        assert result.recommended_replicas == 0
+        assert result.projected_savings_per_hour == 0.0
+
+    def test_missing_cpu_request_abstains_instead_of_scaling_down(self):
+        # Without a CPU request utilization is unknown; it used to read as 0%
+        # and, with a high cost, recommend a scale-down.
+        result = CostEvaluator(cost_threshold=10.0).evaluate(
+            namespace="default",
+            deployment="no-requests",
+            current_replicas=5,
+            current_cpu_usage=4.0,
+            cpu_request=0.0,
+            hourly_cost=50.0,
+        )
+        assert result.result == EvaluationResult.ABSTAIN
+        assert result.recommended_replicas == 5
+
+    def test_explicit_zero_cost_threshold_is_honoured(self):
+        # cost_threshold=0.0 used to be replaced by the 100 USD/h default.
+        evaluator = CostEvaluator(cost_threshold=0.0)
+        assert evaluator.cost_threshold == 0.0
+        result = evaluator.evaluate(
+            namespace="default",
+            deployment="cheap",
+            current_replicas=4,
+            current_cpu_usage=0.4,
+            cpu_request=1.0,
+            hourly_cost=1.0,
+        )
+        assert result.result == EvaluationResult.SCALE_DOWN
+        assert result.recommended_replicas == 3
+
+    def test_no_scale_down_claimed_at_min_replicas(self):
+        evaluator = CostEvaluator(cost_threshold=10.0, min_replicas=2)
+        result = evaluator.evaluate(
+            namespace="default",
+            deployment="floor",
+            current_replicas=2,
+            current_cpu_usage=0.1,
+            cpu_request=1.0,
+            hourly_cost=50.0,
+        )
+        assert result.result == EvaluationResult.NO_CHANGE
+        assert result.recommended_replicas == 2
+        assert result.projected_savings_per_hour == 0.0
+
+    def test_no_scale_up_claimed_at_max_replicas(self):
+        evaluator = CostEvaluator(max_replicas=3)
+        result = evaluator.evaluate(
+            namespace="default",
+            deployment="ceiling",
+            current_replicas=3,
+            current_cpu_usage=3.0,
+            cpu_request=1.0,
+            hourly_cost=1.0,
+        )
+        assert result.result == EvaluationResult.NO_CHANGE
+        assert result.recommended_replicas == 3
+        assert "max_replicas=3" in result.reason

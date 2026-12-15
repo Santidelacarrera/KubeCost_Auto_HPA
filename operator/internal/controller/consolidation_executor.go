@@ -1,4 +1,10 @@
-// Package controller implements the node consolidation executor controller.
+// Node consolidation executor.
+//
+// ConsolidationExecutorReconciler is NOT registered by cmd/main.go: no flag,
+// Helm value or Kustomize overlay starts it, so a default install never
+// cordons or evicts for consolidation. It is kept, with its tests, as the
+// executor for engine-approved "assisted" consolidation plans and must stay
+// opt-in if it is ever wired up.
 package controller
 
 import (
@@ -30,7 +36,8 @@ const ConsolidationAnnotation = "autoscaling.kubecost.io/consolidation-plan"
 const ConsolidationStatusAnnotation = "autoscaling.kubecost.io/consolidation-status"
 
 // ConsolidationExecutorReconciler executes approved consolidation plans
-// by cordons and draining candidate nodes via the Eviction API.
+// by cordoning and draining candidate nodes via the Eviction API. It never
+// deletes Node objects: an evacuated node is left for the cluster autoscaler.
 type ConsolidationExecutorReconciler struct {
 	client.Client
 	Clientset    kubernetes.Interface
