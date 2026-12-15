@@ -141,7 +141,10 @@ func main() {
 	}
 	if observeOnly {
 		log.Info("observe-only mode: decisions are reported, nothing is written to the cluster; Spot draining is disabled")
-		spotDrain = false
+	}
+	writers := resolveWriters(observeOnly, spotDrain, lic)
+	for _, why := range writers.Reasons {
+		log.Info(why)
 	}
 
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
@@ -197,7 +200,7 @@ func main() {
 
 	if err := (&controller.KubeCostHPAReconciler{
 		Client:      mgr.GetClient(),
-		ObserveOnly: observeOnly,
+		ObserveOnly: writers.AutoscalersObserveOnly,
 		Resizer:     &actuator.Resizer{Client: cs},
 		Metrics:     prom,
 		Spend:       spend,
@@ -210,11 +213,12 @@ func main() {
 		log.Error(err, "unable to create KubeCostHPA controller")
 		os.Exit(1)
 	}
-	if spotDrain {
+	if writers.SpotDrain {
 		if err := (&controller.NodeReconciler{
-			Client:   mgr.GetClient(),
-			Drainer:  &actuator.Drainer{Client: cs, Timeout: drainTimeout},
-			Recorder: mgr.GetEventRecorderFor("kubecost-auto-hpa"),
+			Client:      mgr.GetClient(),
+			Drainer:     &actuator.Drainer{Client: cs, Timeout: drainTimeout},
+			Recorder:    mgr.GetEventRecorderFor("kubecost-auto-hpa"),
+			ObserveOnly: observeOnly,
 		}).SetupWithManager(mgr); err != nil {
 			log.Error(err, "unable to create spot node controller")
 			os.Exit(1)
@@ -237,7 +241,7 @@ func main() {
 			}
 			if err := (&controller.KubeCostAutoscalerReconciler{
 				Client:      mgr.GetClient(),
-				ObserveOnly: observeOnly,
+				ObserveOnly: writers.AutoscalersObserveOnly,
 				Scheme:      mgr.GetScheme(),
 				Cost:        kcClient,
 				Resources:   &resmetrics.Client{Metrics: metricsCS, Discovery: cs.Discovery()},
@@ -318,7 +322,7 @@ func main() {
 	if webhookAddr != "" {
 		mux := http.NewServeMux()
 		whMode := execution.ModeActive
-		if observeOnly { // observe-only covers every writer, the admission webhook included
+		if writers.WebhookObserve { // observe-only covers every writer, the admission webhook included
 			whMode = execution.ModeObserve
 		}
 		mux.Handle("/mutate-v1-pod", &webhook.PodMutator{DefaultExecutionMode: whMode})

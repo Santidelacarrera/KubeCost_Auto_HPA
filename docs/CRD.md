@@ -32,7 +32,8 @@ spec:
   leaves an overloaded workload under-scaled.
 * Invalid or stale cost or demand data freezes scaling (`failurePolicy`).
 * Conditions: `Ready`, `MetricsAvailable`, `Degraded`, `ScalingActive`.
-* `autoscaling.kubecost.io/pause=true` stops all writes of that autoscaler immediately.
+* `autoscaling.kubecost.io/pause=true` stops all writes of that autoscaler immediately: adding or removing the annotation
+  triggers a reconcile.
 
 `spec.predictive`, `spec.oomProtection` and `spec.nodeBinPacking` were **removed from this kind in v0.2.0**: no code ever read
 them. Predictive pre-warming and OOM protection exist on `KubeCostHPA`. A manifest that still sets them is rejected by
@@ -58,11 +59,23 @@ spec:
   dryRun: true
 ```
 
-* Resizes pods in place (`pods/resize`, Kubernetes 1.33+). It refuses when the container's `resizePolicy` is
-  `RestartContainer`.
+* Resizes pods in place (`pods/resize`). The API server version is checked: below Kubernetes 1.33 no pod is resized,
+  decisions are still reported and the condition `InPlaceResize=False/Unsupported` says why. It also refuses when the
+  container's `resizePolicy` is `RestartContainer` (event `ResizeRefused`).
 * Never lowers CPU below `usage / 0.7` or outside `cpu.min`/`cpu.max`. Memory grows fast and shrinks slowly.
 * A frozen budget blocks growth only. Memory still grows under a frozen budget: an OOM kill costs more than the spend.
-* Deleting the resource returns the pods to the template's resources (finalizer, bounded to 2 minutes).
+* `replicas` follows the single-writer rule: with a native HPA (KEDA's included) or a `KubeCostAutoscaler` on the same
+  Deployment, horizontal scaling is off (`ReplicaOwnership=False/Conflict`) and only vertical resizing runs.
+* `predictive` can only add replicas when `replicas` is set and this resource owns them, and never above `replicas.max`.
+  Otherwise the forecast is reported and nothing is written (`PredictivePrewarming=False/ReplicasNotOwned`).
+* `oomProtection` raises the container's memory **limit** in place when the engine judges the working set close to it.
+  It needs a memory limit on the container and a memory usage series from Prometheus; without either it stays idle
+  (`OOMProtection=False/NoMemoryLimit` or `NoMemoryUsage`). The raise is capped by `oomProtection.maxLimitMiB`. The memory
+  request moves only when `memory` is also set. New pods are brought up to the highest limit their running peers have;
+  the operator never lowers a limit, so a raised limit stays until the pods are recreated from the template.
+* When Prometheus is unreachable, the last metrics snapshot is used for up to 15 minutes before the loop stops acting.
+* Deleting the resource returns the pods to the template's requests (finalizer, bounded to 2 minutes). A memory limit raised
+  by OOM protection is not lowered.
 * `spec.metrics` overrides the PromQL queries per resource.
 
 ## WorkloadRecommendation

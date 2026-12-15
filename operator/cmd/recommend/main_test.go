@@ -4,6 +4,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"flag"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -101,5 +103,19 @@ func TestCLIErrorsOnMissingFlagsAndUnreachablePrometheus(t *testing.T) {
 	}
 	if _, err := runCLI(t, "--prometheus-url", "http://x", "--namespace", "shop", "--workload", "api", "--container", "app", "--cpu-percentile", "2"); err == nil {
 		t.Fatal("invalid config accepted")
+	}
+}
+
+func TestHelpIsNotAnErrorAndNaNSettingsAreRefused(t *testing.T) {
+	devnull, _ := os.Open(os.DevNull)
+	defer devnull.Close()
+	if err := run([]string{"--help"}, devnull, time.Now); !errors.Is(err, flag.ErrHelp) {
+		t.Fatalf("main exits 0 only on flag.ErrHelp, got %v", err)
+	}
+	srv := prom()
+	defer srv.Close()
+	err := run([]string{"--prometheus-url", srv.URL, "--namespace", "shop", "--workload", "api", "--container", "app", "--cpu-headroom", "NaN"}, devnull, time.Now)
+	if err == nil || !strings.Contains(err.Error(), "finite") {
+		t.Fatalf("a NaN headroom must be refused before any query: %v", err)
 	}
 }

@@ -159,6 +159,14 @@ func (c Config) withDefaults() Config {
 // Validate rejects configurations that would silently produce nonsense.
 func (c Config) Validate() error {
 	c = c.withDefaults()
+	for name, v := range map[string]float64{"cpuPercentile": c.CPUPercentile, "memPercentile": c.MemPercentile, "cpuHeadroom": c.CPUHeadroom,
+		"memHeadroom": c.MemHeadroom, "minCPU": c.MinCPU, "maxCPU": c.MaxCPU, "minMem": c.MinMem, "maxMem": c.MaxMem,
+		"throttleVeto": c.ThrottleVeto, "maxDecreaseFraction": c.MaxDecreaseFraction, "tolerance": c.Tolerance,
+		"cpuPricePerCoreHour": c.CPUPricePerCoreHour, "memPricePerGiBHour": c.MemPricePerGiBHour} {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			return fmt.Errorf("%s must be a finite number, got %v", name, v) // NaN passes every comparison below and ends as NaN in the record
+		}
+	}
 	switch {
 	case c.CPUPercentile <= 0 || c.CPUPercentile > 1 || c.MemPercentile <= 0 || c.MemPercentile > 1:
 		return fmt.Errorf("percentiles must be in (0,1]")
@@ -166,6 +174,8 @@ func (c Config) Validate() error {
 		return fmt.Errorf("headroom must not be negative")
 	case c.MinCPU > c.MaxCPU || c.MinMem > c.MaxMem:
 		return fmt.Errorf("min bound exceeds max bound")
+	case c.MinCPU < 0 || c.MinMem < 0:
+		return fmt.Errorf("min bounds must not be negative")
 	case c.MaxDecreaseFraction <= 0 || c.MaxDecreaseFraction >= 1:
 		return fmt.Errorf("maxDecreaseFraction must be in (0,1)")
 	case c.MinSamples < 1:
@@ -322,6 +332,20 @@ func Recommend(in Input, cfg Config) (Recommendation, error) {
 	}
 	if cpuS.N < cfg.MinSamples || memS.N < cfg.MinSamples {
 		gate = append(gate, fmt.Sprintf("insufficient samples: cpu=%d memory=%d, need %d", cpuS.N, memS.N, cfg.MinSamples))
+	}
+	for _, v := range []float64{in.Current.CPURequest, in.Current.CPULimit, in.Current.MemRequest, in.Current.MemLimit} {
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			gate = append(gate, "the current requests or limits are not finite numbers: the input is corrupt")
+			// keep the record encodable (JSON has no NaN/Inf): the abstention and its reason are what matters
+			for _, r := range []*ResourceResult{&rec.CPU, &rec.Memory} {
+				for _, f := range []*float64{&r.Current, &r.Recommended, &r.Limit} {
+					if math.IsNaN(*f) || math.IsInf(*f, 0) {
+						*f = 0
+					}
+				}
+			}
+			break
+		}
 	}
 	if cpuS.N > 0 && cpuS.Max == 0 && memS.Max == 0 {
 		gate = append(gate, "all samples are zero: the workload looks idle or the metrics are not being scraped")

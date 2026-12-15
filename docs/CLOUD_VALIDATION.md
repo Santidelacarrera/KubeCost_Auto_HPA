@@ -1,5 +1,8 @@
 # Validating on EKS, GKE and AKS, and with real billing (a runbook for YOU to run)
 
+> **AWS / EKS is out of scope for this phase** ([STATUS.md](STATUS.md)). The EKS and AWS steps below are kept for reference
+> only; they are not a supported integration.
+
 **Status: NOT RUN.** I (the assistant) cannot create cloud clusters or read billing data: that needs your cloud account and credentials, and entering credentials is something I will not do.
 Everything below is a procedure plus a read-only script (`hack/cloud-validate.sh`, tested against the local lab only). Cloud CLI commands are *templates I did not execute*; check each against the
 provider's current documentation before running it. Nothing here can be declared validated until you run it and keep the evidence file.

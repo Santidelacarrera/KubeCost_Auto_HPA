@@ -1,3 +1,5 @@
+> Archived draft: contains claims not backed by the code; see [docs/STATUS.md](../STATUS.md).
+
 # Playbook de Prospección Comercial y Secuencias de Venta (Sales Outreach Playbook)
 
 <!-- status-notice -->
@@ -5,7 +7,7 @@
 > measured. Its percentages, savings, ROI, payback times, support levels and comparisons with other products are models,
 > targets or assumptions: none was measured on a customer cluster or confirmed against an invoice, and no benchmark against
 > any competitor has been run. AWS is out of scope and is not a supported integration. What is verified is in
-> [STATUS.md](STATUS.md); the commercial model is in [COMMERCIAL.md](COMMERCIAL.md). Do not send this to a prospect as it is.
+> [STATUS.md](../STATUS.md); the commercial model is in [COMMERCIAL.md](../COMMERCIAL.md). Do not send this to a prospect as it is.
 
 Este playbook contiene las secuencias de correos electrónicos en frío, mensajes de LinkedIn, guiones telefónicos y argumentos de venta para comercializar **KubeCost Auto-HPA** ante directores de infraestructura, FinOps y líderes de ingeniería.
 
@@ -74,7 +76,7 @@ Este playbook contiene las secuencias de correos electrónicos en frío, mensaje
 > 
 > Además, cuenta con un módulo de drenado proactivo de instancias Spot que intercepta el aviso de terminación de 2 minutos de AWS/GCP, migrando pods sin pérdida de conexiones ni errores 502.
 > 
-> Te adjunto nuestro [White Paper de Seguridad para CISOs](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/docs/ENTERPRISE_SECURITY_WHITE_PAPER.md) por si quieres revisarlo con tu equipo de InfoSec.
+> Te adjunto nuestro [White Paper de Seguridad para CISOs](https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/docs/archive/ENTERPRISE_SECURITY_WHITE_PAPER.md) por si quieres revisarlo con tu equipo de InfoSec.
 > 
 > ¿Qué día te vendría bien para una demo técnica rápida de 15 minutos?
 > 

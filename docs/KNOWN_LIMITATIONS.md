@@ -39,7 +39,10 @@ does not establish production acceptance for the current enterprise control plan
 * **History comes from Prometheus.** With less than 24 hours or 200 samples the recommender abstains.
 * **Per-pod sizing.** The recommender sizes one pod of the workload. If an HPA changes replicas, per-pod usage changes; a CPU
   change under a CPU-based HPA is refused by default.
-* **In-place resize needs Kubernetes 1.33+** and a container whose `resizePolicy` is not `RestartContainer`.
+* **In-place resize needs Kubernetes 1.33+** and a container whose `resizePolicy` is not `RestartContainer`. On an older
+  API server `KubeCostHPA` resizes nothing and reports `InPlaceResize=False/Unsupported`.
+* **OOM protection only raises a memory limit that exists**, and never lowers one: a raised limit stays until the pods
+  are recreated from the template.
 * **Approvals are only as strong as your RBAC.** Whoever can update the status subresource can approve. Use signed approvals
   and the separation-of-duties admission policies for anything that matters.
 * **The node analysis is a simulation on requests.** It ignores preferred affinities and topology spread constraints.

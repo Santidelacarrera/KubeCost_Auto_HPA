@@ -4,13 +4,31 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
+_TRUE = ("1", "true", "yes", "on")
+_FALSE = ("0", "false", "no", "off")
+
+
+def _env_bool(name: str, default: str) -> bool:
+    """Read a boolean environment variable strictly.
+
+    An unrecognised value raises ValueError instead of reading as false: a typo
+    such as DRY_RUN=ture must not silently turn dry-run off.
+    """
+    raw = os.getenv(name, default).strip().lower()
+    if raw in _TRUE:
+        return True
+    if raw in _FALSE:
+        return False
+    choices = "/".join(_TRUE + _FALSE)
+    raise ValueError(f"{name} must be one of {choices}, got {raw!r}")
+
 
 @dataclass
 class Config:
     """Configuration validated from environment variables with safe defaults."""
 
     # Dry-run safety: always on by default to prevent accidental production changes
-    dry_run: bool = field(default_factory=lambda: os.getenv("DRY_RUN", "true").lower() in ("1", "true", "yes"))
+    dry_run: bool = field(default_factory=lambda: _env_bool("DRY_RUN", "true"))
 
     # Guardrails for replica counts
     min_replicas: int = field(default_factory=lambda: int(os.getenv("MIN_REPLICAS", "1")))
@@ -53,8 +71,8 @@ class Config:
     window_minutes: int = field(default_factory=lambda: int(os.getenv("WINDOW_MINUTES", "60")))
 
     # Feature flags
-    enable_spot_drain: bool = field(default_factory=lambda: os.getenv("ENABLE_SPOT_DRAIN", "false").lower() in ("1", "true", "yes"))
-    observe_only: bool = field(default_factory=lambda: os.getenv("OBSERVE_ONLY", "true").lower() in ("1", "true", "yes"))
+    enable_spot_drain: bool = field(default_factory=lambda: _env_bool("ENABLE_SPOT_DRAIN", "false"))
+    observe_only: bool = field(default_factory=lambda: _env_bool("OBSERVE_ONLY", "true"))
 
     # Licensing mode: community, pilot, enterprise
     license_mode: str = field(default_factory=lambda: os.getenv("LICENSE_MODE", "community"))

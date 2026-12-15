@@ -413,18 +413,31 @@ def verify_stripe_webhook_signature(
     effective_sig = signature_header if signature_header is not None else sig_header
     if not effective_sig or not webhook_secret:
         return False
-    parts = dict(item.strip().split("=", 1) for item in effective_sig.split(",") if "=" in item)
-    ts_str = parts.get("t")
-    v1_sig = parts.get("v1")
-    if not ts_str or not v1_sig:
+    timestamps: list[str] = []
+    v1_signatures: list[str] = []
+    for item in effective_sig.split(","):
+        if "=" not in item:
+            continue
+        name, value = (part.strip() for part in item.split("=", 1))
+        if name == "t":
+            timestamps.append(value)
+        elif name == "v1" and value:
+            # Stripe sends one v1 entry per active endpoint secret (for example during a secret
+            # rotation); the header is valid when any of them matches.
+            v1_signatures.append(value)
+    if len(timestamps) != 1 or not v1_signatures:
         return False
-    try:
-        ts = int(ts_str)
-    except ValueError:
+    ts_str = timestamps[0]
+    if not ts_str.isascii() or not ts_str.isdigit():
         return False
+    ts = int(ts_str)
     now = now_unix if now_unix is not None else int(time.time())
     if abs(now - ts) > tolerance_seconds:
         return False
     signed_payload = f"{ts}.".encode("utf-8") + payload_bytes
     expected = hmac.new(webhook_secret.encode("utf-8"), signed_payload, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, v1_sig)
+    matched = False
+    for candidate in v1_signatures:
+        # Compare every candidate so the time taken does not reveal which one matched.
+        matched |= hmac.compare_digest(expected, candidate)
+    return matched

@@ -42,7 +42,8 @@ func flatten(rules []rule) map[string]bool {
 	return out
 }
 
-// wantAll is the complete permission set with Spot draining enabled (the default). Each entry
+// wantAll is the complete permission set with Spot draining enabled (opt-in: Helm
+// operator.enableSpotDrain=true, Kustomize components/spot-drain). Each entry
 // is justified in docs/RBAC.md with the code that needs it.
 var wantAll = []string{
 	"core/events:create", "core/events:patch",

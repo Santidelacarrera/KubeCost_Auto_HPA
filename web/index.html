@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KubeCost Auto-HPA — Autonomous FinOps Scaling for Kubernetes</title>
+  <title>KubeCost Auto-HPA — Cost-aware rightsizing for Kubernetes (Beta)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Alumni+Sans:wght@200;300;400;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -514,20 +514,20 @@
       <a href="#features">Architecture</a>
       <a href="#calculator">ROI Calculator</a>
       <a href="#pricing">Enterprise Plans</a>
-      <a href="app.html" style="color: var(--ks-kinpaku); font-weight: 600;">Enterprise Console &rarr;</a>
+      <a href="app.html" style="color: var(--ks-kinpaku); font-weight: 600;">API Console (preview) &rarr;</a>
       <a href="https://github.com/Santidelacarrera/KubeCost_Auto_HPA" target="_blank">GitHub</a>
-      <a href="app.html" class="btn btn-kinpaku">Launch Platform</a>
+      <a href="https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/docs/INSTALL.md" class="btn btn-kinpaku">Install (Beta)</a>
     </div>
   </nav>
 
   <!-- Hero Header -->
   <header class="hero-section">
     <div class="hero-eyebrow">
-      <span>PRODUCTION RELEASE v0.1.0 • MULTI-ARCH • COSIGN VERIFIED</span>
+      <span>BETA • NO PUBLISHED RELEASE YET • OBSERVE-ONLY IS THE SUPPORTED USE</span>
     </div>
 
     <h1 class="hero-title">
-      Autonomous FinOps Scaling for Kubernetes.<br>
+      Cost-aware rightsizing for Kubernetes.<br>
       <span class="gold-highlight">Recommend, approve, apply, observe, roll back.</span>
     </h1>
 
@@ -536,7 +536,7 @@
     </p>
 
     <div class="hero-actions">
-      <a href="app.html" class="btn btn-kinpaku">Open Live Enterprise Console</a>
+      <a href="app.html" class="btn btn-kinpaku">Open API Console (connect your own engine)</a>
       <a href="#calculator" class="btn btn-secondary">Calculate Fleet ROI</a>
     </div>
 
@@ -548,7 +548,7 @@
       </div>
       <div class="metric-card">
         <div class="metric-num">GKE + AKS</div>
-        <div class="metric-label">Apply and rollback verified on real 1.36 clusters</div>
+        <div class="metric-label">Apply and rollback verified on GKE and AKS test clusters (1.36)</div>
       </div>
       <div class="metric-card">
         <div class="metric-num patina">2 measured</div>
@@ -589,10 +589,10 @@
 
         <div class="calc-slider-group">
           <div class="calc-label-row">
-            <span>Current Average CPU Utilization:</span>
-            <span class="calc-val" id="lbl-util">20%</span>
+            <span>Share of spend you assume is reclaimable:</span>
+            <span class="calc-val" id="lbl-util">10%</span>
           </div>
-          <input type="range" id="sl-util" min="10" max="60" step="2" value="20">
+          <input type="range" id="sl-util" min="0" max="50" step="1" value="10">
         </div>
       </div>
 
@@ -602,14 +602,14 @@
           <span style="font-family: var(--ks-mono); color: var(--ks-champagne);" id="out-spend">$245,280</span>
         </div>
         <div class="output-row">
-          <span style="color: var(--ks-text-muted);">Projected Cloud Reduction:</span>
-          <span style="font-family: var(--ks-mono); color: var(--ks-kinpaku);" id="out-rate">36.5%</span>
+          <span style="color: var(--ks-text-muted);">Assumed reclaimable share:</span>
+          <span style="font-family: var(--ks-mono); color: var(--ks-kinpaku);" id="out-rate">10.0%</span>
         </div>
         <div class="output-hero">
           <div style="font-family: var(--ks-mono); font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ks-text-muted);">
             Modelled Annual Saving (estimate)
           </div>
-          <div class="amount" id="out-savings">$89,527</div>
+          <div class="amount" id="out-savings">$24,528</div>
         </div>
         <div class="patina-pill" id="out-payback">
           Model output, not a measured result
@@ -621,23 +621,23 @@
   <!-- Architecture Bento Grid -->
   <section class="page-section" id="features">
     <div class="section-head">
-      <div class="section-eyebrow">ENGINEERING PROOFS</div>
-      <h2 class="section-title">Built for Production SREs and FinOps</h2>
+      <div class="section-eyebrow">WHAT IT DOES</div>
+      <h2 class="section-title">For SREs and FinOps teams (Beta)</h2>
       <p class="section-sub">Observe-only by default. Changes go through a fail-closed policy, a human approval and automatic rollback. Runs in your cluster.</p>
     </div>
 
     <div class="bento-grid">
       <div class="bento-tile bento-span-8">
         <div class="bento-marker">[01 // IN-PLACE POD RESIZING]</div>
-        <h3>Zero-Downtime Vertical Scaling</h3>
+        <h3>In-Place Vertical Resize (experimental)</h3>
         <p>
-          Uses native in-place pod resize (Kubernetes 1.33+). Adapts container CPU and memory cgroups dynamically on the fly without terminating the pod, dropping active TCP sessions, or losing cache warmup.
+          KubeCostHPA uses native in-place pod resize (Kubernetes 1.33+) to change container CPU and memory requests without recreating the pod, where the container's <code>resizePolicy</code> allows it. Verified in kind (CI) only; not yet on a managed cluster or real traffic.
         </p>
       </div>
 
       <div class="bento-tile bento-span-4">
         <div class="bento-marker patina">[02 // SLO CIRCUIT BREAKER]</div>
-        <h3>P99 Latency Immunity</h3>
+        <h3>SLO-First Scaling</h3>
         <p>
           SLO first: when p99 latency approaches the SLO, growing is never blocked by cost or budget; shrinking waits for the cooldown.
         </p>
@@ -645,23 +645,23 @@
 
       <div class="bento-tile bento-span-4">
         <div class="bento-marker patina">[03 // SPOT DRAINER]</div>
-        <h3>Automated Spot Safety</h3>
+        <h3>Spot Interruption Drain (opt-in, experimental)</h3>
         <p>
-          Opt-in (off by default): on a Spot interruption signal from GKE or AKS, cordons the node and evicts pods through the Eviction API, respecting PodDisruptionBudgets. Never deletes nodes.
+          Opt-in (off by default): on a Spot interruption signal from GKE or AKS, cordons the node and evicts pods through the Eviction API, respecting PodDisruptionBudgets. Never deletes nodes. Tested in envtest; never triggered by a real interruption.
         </p>
       </div>
 
       <div class="bento-tile bento-span-8">
-        <div class="bento-marker">[04 // 100% AIR-GAPPED PRIVACY]</div>
-        <h3>Zero-Telemetry Data Sovereignty</h3>
+        <div class="bento-marker">[04 // SELF-HOSTED]</div>
+        <h3>No Phone-Home Telemetry</h3>
         <p>
-          Self-hosted: runs inside your cluster and sends no telemetry to the maintainer. It reads resource metrics and cost data, not application data. No compliance certification (SOC 2, ISO 27001, HIPAA) has been obtained.
+          Self-hosted: runs inside your cluster and sends no telemetry to the maintainer. It reads resource metrics and cost data, not application data. No compliance certification or attestation (SOC 2, ISO 27001, HIPAA, GDPR) has been obtained, and no third-party penetration test has been run.
         </p>
       </div>
 
       <div class="bento-tile bento-span-4">
-        <div class="bento-marker patina">[05 // ZERO OOMKILLS]</div>
-        <h3>OOM Protection Shield</h3>
+        <div class="bento-marker patina">[05 // OOM PROTECTION]</div>
+        <h3>OOM Protection (experimental)</h3>
         <p>
           Experimental: tracks memory growth (dMem/dt) and raises memory ahead of a projected OOM on KubeCostHPA. Unit-tested; not validated on production traffic.
         </p>
@@ -669,17 +669,17 @@
 
       <div class="bento-tile bento-span-4">
         <div class="bento-marker">[06 // PREDICTIVE HPA]</div>
-        <h3>Pre-Warmed Scaling Ahead of Demand</h3>
+        <h3>Predictive Pre-Warming (experimental)</h3>
         <p>
-          Forecasts diurnal rush-hour traffic cycles. Pre-warms replicas ahead of a forecast peak (KubeCostHPA <code>spec.predictive</code>). Experimental: unit-tested, not validated on production traffic.
+          Forecasts daily traffic cycles and pre-warms replicas ahead of a forecast peak (KubeCostHPA <code>spec.predictive</code>). Experimental: unit-tested, not validated on production traffic.
         </p>
       </div>
 
       <div class="bento-tile bento-span-8">
         <div class="bento-marker patina">[07 // NODE BIN-PACKING]</div>
-        <h3>Intelligent Consolidation & Karpenter Integration</h3>
+        <h3>Read-Only Node Consolidation Analysis</h3>
         <p>
-          Read-only node analysis (taints, zones, PDBs, affinity) and an ordered manual drain plan for candidate nodes. Nothing executes the plan automatically.
+          Read-only node analysis (taints, zones, PDBs, affinity) and an ordered manual drain plan for candidate nodes. Nothing executes the plan automatically, and nothing removes a node. No Karpenter or AWS integration is offered.
         </p>
       </div>
     </div>
@@ -689,8 +689,8 @@
   <section class="page-section" id="pricing">
     <div class="section-head">
       <div class="section-eyebrow">COMMERCIAL EDITIONS</div>
-      <h2 class="section-title">Transparent Enterprise Licensing</h2>
-      <p class="section-sub">Indicative editions and prices. No billing or licence enforcement is implemented in the product yet, and no return on investment has been verified against an invoice.</p>
+      <h2 class="section-title">Indicative Editions</h2>
+      <p class="section-sub">Indicative editions and prices; no licence has been sold yet. Licence enforcement is opt-in and experimental, payments have not been validated with a live provider, and no saving or return on investment has been verified against an invoice. No SLA, no 24/7 support and no IP indemnification are offered.</p>
     </div>
 
     <div class="pricing-grid">
@@ -709,8 +709,7 @@
       </div>
 
       <div class="pricing-card featured">
-        <div class="featured-tag">MOST POPULAR</div>
-        <h3>Enterprise Standard</h3>
+                <h3>Enterprise Standard</h3>
         <p style="color: var(--ks-text-muted); font-size: 0.875rem;">For Growing Kubernetes Fleets</p>
         <div class="pricing-price">$18 <span>/ node / mo</span></div>
         <ul class="pricing-features">
@@ -721,7 +720,7 @@
           <li>Security questionnaire answers and threat model</li>
           <li>Signed licence file and upgrade guidance</li>
         </ul>
-        <a href="app.html" class="btn btn-kinpaku">Start 14-Day Pilot</a>
+        <a href="https://github.com/Santidelacarrera/KubeCost_Auto_HPA/blob/main/docs/PILOT.md" class="btn btn-kinpaku">Read the Pilot Guide</a>
       </div>
 
       <div class="pricing-card">
@@ -747,7 +746,7 @@
       © 2026 KubeCost Auto-HPA contributors. Apache-2.0. Not affiliated with IBM or Kubecost; Kubecost is a trademark of IBM.
     </div>
     <div style="font-family: var(--ks-mono); color: var(--ks-kinpaku);">
-      Verified with Sigstore Cosign • Published on GHCR
+      Beta • Observe-only is the supported use • See docs/STATUS.md
     </div>
   </footer>
 
@@ -765,28 +764,21 @@
     const outSavings = document.getElementById('out-savings');
     const outPayback = document.getElementById('out-payback');
 
-    function updateFinOpsCalculator() {
+function updateFinOpsCalculator() {
       const nodes = parseInt(slNodes.value);
       const cost = parseFloat(slCost.value);
-      const util = parseInt(slUtil.value) / 100.0;
-
+      const share = parseInt(slUtil.value) / 100.0;
       lblNodes.textContent = `${nodes} Nodes`;
       lblCost.textContent = `$${cost.toFixed(2)} / hr`;
-      lblUtil.textContent = `${Math.round(util * 100)}%`;
-
+      lblUtil.textContent = `${Math.round(share * 100)}%`;
+      // Pure arithmetic on the three inputs: no built-in savings rate.
       const annualSpend = nodes * cost * 8760;
-      const efficiencyGain = Math.min(0.48, Math.max(0.18, 1.0 - (util / 0.62)));
-      const savings = annualSpend * efficiencyGain;
-      const licenseCost = nodes * 18 * 12;
-      const dailySavings = savings / 365.0;
-      const paybackDays = (licenseCost / dailySavings).toFixed(1);
-
+      const savings = annualSpend * share;
       outSpend.textContent = `$${Math.round(annualSpend).toLocaleString()}`;
-      outRate.textContent = `${(efficiencyGain * 100).toFixed(1)}%`;
+      outRate.textContent = `${(share * 100).toFixed(1)}%`;
       outSavings.textContent = `$${Math.round(savings).toLocaleString()}`;
-      outPayback.textContent = `Model: payback in ${paybackDays} days at these assumptions (estimate, not a measured result)`;
+      outPayback.textContent = 'Your assumption, not a measured result. Measured so far: 0.067 USD/h (GKE) and 0.096 USD/h (AKS) on test workloads; none reconciled with an invoice.';
     }
-
     slNodes.addEventListener('input', updateFinOpsCalculator);
     slCost.addEventListener('input', updateFinOpsCalculator);
     slUtil.addEventListener('input', updateFinOpsCalculator);

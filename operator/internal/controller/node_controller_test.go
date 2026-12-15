@@ -103,3 +103,39 @@ func TestDrainFailureRequeues(t *testing.T) {
 		t.Fatalf("res=%+v err=%v", res, err)
 	}
 }
+
+func TestObserveOnlyNeverCordonsOrEvicts(t *testing.T) {
+	r, cs, evicted := nodeEnv(node("spot-1", true, true), node("od-1", false, false))
+	r.ObserveOnly = true
+	if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "spot-1"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(*evicted) != 0 {
+		t.Fatalf("evicted %v in observe-only", *evicted)
+	}
+	for _, a := range cs.Actions() {
+		if a.GetResource().Resource == "nodes" && a.GetVerb() != "get" && a.GetVerb() != "list" {
+			t.Fatalf("observe-only wrote to a node: %s", a.GetVerb())
+		}
+	}
+}
+
+// The Spot drain cordons and evicts; it never deletes a Node and never deletes a Pod directly (evictions go through
+// the Eviction API, which enforces PodDisruptionBudgets).
+func TestSpotDrainNeverDeletesNodesOrPods(t *testing.T) {
+	r, cs, evicted := nodeEnv(node("spot-1", true, true), node("od-1", false, false))
+	if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "spot-1"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(*evicted) != 1 {
+		t.Fatalf("evicted %v", *evicted)
+	}
+	for _, a := range cs.Actions() {
+		if a.GetVerb() == "delete" || a.GetVerb() == "delete-collection" {
+			t.Fatalf("drain issued %s on %s", a.GetVerb(), a.GetResource().Resource)
+		}
+	}
+	if _, err := cs.CoreV1().Nodes().Get(context.Background(), "spot-1", metav1.GetOptions{}); err != nil {
+		t.Fatalf("node gone: %v", err)
+	}
+}

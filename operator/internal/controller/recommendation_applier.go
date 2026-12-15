@@ -130,9 +130,16 @@ func (r *RecommendationApplier) Reconcile(ctx context.Context, req ctrl.Request)
 
 	// An interrupted run: the change is already on the workload. Resume watching; never apply twice.
 	if cr.Status.Phase == v1alpha1.RecPhaseApplying {
-		if facts, _, ierr := ex.Inspect(ctx, rec.Kind, rec.Namespace, rec.Workload); ierr == nil && facts.AlreadyApplied == rec.ID {
-			lg.Info("resuming the observation of an applied change", "id", rec.ID)
-			return r.afterWatch(ctx, &cr, rec, ex, th)
+		if facts, _, ierr := ex.Inspect(ctx, rec.Kind, rec.Namespace, rec.Workload); ierr == nil {
+			switch {
+			case facts.AlreadyApplied == rec.ID:
+				lg.Info("resuming the observation of an applied change", "id", rec.ID)
+				return r.afterWatch(ctx, &cr, rec, ex, th)
+			case facts.RolledBack == rec.ID:
+				// the previous process (or a person with `rightsize rollback`) already restored the workload: report the outcome
+				// instead of re-evaluating, which would only say "rolled back before" and leave the object Denied
+				return r.finish(ctx, &cr, v1alpha1.RecPhaseRolledBack, "the change was rolled back before this process looked again (state recorded on the workload)", nil, 0)
+			}
 		}
 	}
 

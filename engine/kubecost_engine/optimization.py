@@ -8,13 +8,15 @@ import time
 
 
 def number(value, name, minimum=0, maximum=1e15):
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
-        or not minimum <= value <= maximum
-    ):
-        raise ValueError(f"{name} must be finite and between {minimum} and {maximum}")
+    message = f"{name} must be finite and between {minimum} and {maximum}"
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(message)
+    try:
+        finite = math.isfinite(value)
+    except OverflowError as exc:  # an integer too large for a float
+        raise ValueError(message) from exc
+    if not finite or not minimum <= value <= maximum:
+        raise ValueError(message)
     return value
 
 
@@ -43,6 +45,8 @@ def percentile(values, fraction):
 def rightsizing(payload, now=None):
     now = time.time() if now is None else now
     policy = payload.get("policy", {})
+    if not isinstance(policy, dict):
+        raise ValueError("policy must be an object")
     window = number(policy.get("window_seconds", 86400), "window_seconds", 60, 2592000)
     min_samples = number(policy.get("min_samples", 20), "min_samples", 3, 10000)
     headroom = number(policy.get("headroom", 1.3), "headroom", 1.1, 3)

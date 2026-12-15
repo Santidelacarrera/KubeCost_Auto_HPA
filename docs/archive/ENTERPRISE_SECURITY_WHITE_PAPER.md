@@ -1,9 +1,11 @@
+> Archived draft: contains claims not backed by the code; see [docs/STATUS.md](../STATUS.md).
+
 # Enterprise Security & Compliance White Paper
 
 <!-- status-notice -->
 > **Draft, not an attestation (notice added 2026-11-15).** There has been no third-party audit or penetration test, and there
-> is no SOC 2, ISO 27001 or similar report. The technical controls are described, with their tests, in [RBAC.md](RBAC.md),
-> [THREAT_MODEL.md](THREAT_MODEL.md), [SAFETY.md](SAFETY.md) and [SUPPLY_CHAIN.md](SUPPLY_CHAIN.md); where this paper says more
+> is no SOC 2, ISO 27001 or similar report. The technical controls are described, with their tests, in [RBAC.md](../RBAC.md),
+> [THREAT_MODEL.md](../THREAT_MODEL.md), [SAFETY.md](../SAFETY.md) and [SUPPLY_CHAIN.md](../SUPPLY_CHAIN.md); where this paper says more
 > than those documents, those documents are right. "No telemetry" holds for the default installation; the optional
 > `telemetry.*` and `--audit-url` settings send data to endpoints you configure.
 
@@ -23,7 +25,7 @@ This white paper provides architecture details, trust boundaries, data privacy g
   - Pod CPU and memory request/limit values.
   - Aggregated Prometheus metric counters (e.g., HTTP request rates and latency histograms).
   - KubeCost namespace/controller cost allocation figures.
-- Tenant accounts, display names, infrastructure identifiers, billing references and audit principals can identify individuals. See the [data inventory and Chilean privacy procedures](DATA_PROTECTION_AND_PRIVACY_COMPLIANCE.md) and the [draft data processing agreement](DATA_PROCESSING_ADDENDUM_TEMPLATE.md).
+- Tenant accounts, display names, infrastructure identifiers, billing references and audit principals can identify individuals. See the [data inventory and Chilean privacy procedures](../DATA_PROTECTION_AND_PRIVACY_COMPLIANCE.md) and the [draft data processing agreement](../DATA_PROCESSING_ADDENDUM_TEMPLATE.md).
 
 ---
 

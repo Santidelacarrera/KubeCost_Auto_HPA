@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -233,5 +234,49 @@ func TestEndToEndScaleOutAndFrozenBudget(t *testing.T) {
 	e.r.Reconcile(context.Background(), req)
 	if replicas() != 4 {
 		t.Fatalf("expected scale-out to 4, got %d; status %+v", replicas(), e.hpa(t).Status)
+	}
+}
+
+// OOM protection against the real engine: memory at 94% of the container limit makes the engine's shield answer
+// "inflate_limit", and the operator raises the limit in place without touching the request (no spec.memory).
+func TestEndToEndOOMProtectionRaisesTheLimit(t *testing.T) {
+	engURL := startEngine(t)
+	ps := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("query")
+		v := "300"
+		switch {
+		case strings.Contains(q, "http_requests_total"):
+			v = "100"
+		case strings.Contains(q, "histogram_quantile"):
+			v = "150"
+		case strings.Contains(q, "container_memory_working_set_bytes"):
+			v = "1450"
+		}
+		fmt.Fprintf(w, `{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1,"%s"]}]}}`, v)
+	}))
+	defer ps.Close()
+
+	h := newHPA()
+	h.Spec.OOMProtection = &v1alpha1.OOMProtectionPolicy{Enabled: true, CriticalThresholdPercent: 88, WarningThresholdPercent: 78, MaxLimitMiB: 8192}
+	dep, p := newDeployment(), newPod("api-1")
+	for _, cs := range [][]corev1.Container{dep.Spec.Template.Spec.Containers, p.Spec.Containers} {
+		cs[0].Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("1536Mi")}
+	}
+	e := newEnv(h, dep, p)
+	e.r.Metrics = metrics.NewPrometheus(ps.URL, metrics.DefaultQueries())
+	e.r.Engine = engine.NewHTTP(engURL)
+	if _, err := e.r.Reconcile(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	pod, _ := e.cs.CoreV1().Pods("shop").Get(context.Background(), "api-1", metav1.GetOptions{})
+	c := pod.Spec.Containers[0]
+	if lim := c.Resources.Limits.Memory().Value() >> 20; lim <= 1536 || lim > 8192 {
+		t.Fatalf("memory limit %dMi: the real engine's inflate_limit was not applied; status %+v", lim, e.hpa(t).Status)
+	}
+	if c.Resources.Requests.Memory().Value() != 1<<30 {
+		t.Fatalf("request changed to %s without spec.memory", c.Resources.Requests.Memory())
+	}
+	if r := e.hpa(t).Status.LastReason; !strings.Contains(r, "memory limit 1536Mi->") {
+		t.Fatalf("reason %q", r)
 	}
 }

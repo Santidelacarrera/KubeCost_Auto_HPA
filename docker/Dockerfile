@@ -1,52 +1,22 @@
-# Multi-stage build for kubecost-auto-hpa engine
-# Build: docker build -t kubecost-auto-hpa-engine:latest -f docker/Dockerfile .
+# Image of the Python CLI `kubecost-auto-hpa` (src/kubecost_auto_hpa): validate-config, run, pilot-report.
+# It is not the operator or the engine; those images are built from operator/ and engine/ by release.yml.
+# Build from the repository root:
+#   docker build -t kubecost-auto-hpa-cli:dev -f docker/Dockerfile .
+#   docker run --rm kubecost-auto-hpa-cli:dev validate-config
+# The package has no runtime dependencies, and `run` is a skeleton that makes no Kubernetes or cost API calls.
 
-# Build stage
 FROM python:3.12-slim AS builder
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /build
-
-# Copy source first for better layer caching
-COPY pyproject.toml ./
+# pyproject.toml reads README.md (readme) and the version from src/kubecost_auto_hpa/__init__.py.
+COPY pyproject.toml README.md ./
 COPY src/ ./src/
+RUN pip install --no-cache-dir --prefix=/install .
 
-# Install with cache
-RUN pip install --no-cache-dir -e ".[runtime]" --target=/install
-
-# Runtime stage
 FROM python:3.12-slim AS runtime
-
-# Create non-root user
-RUN useradd -u 65532 -r -m -d /app appuser
-
-WORKDIR /app
-
-# Copy installed packages from builder
-COPY --from=builder /install /usr/local/lib/python3.12/site-packages
-COPY --from=builder /install /usr/local/bin
-
-# Copy application
-COPY src/kubecost_auto_hpa ./src/kubecost_auto_hpa
-
-# Create data and log directories
-RUN mkdir -p /data /logs && chown -R appuser:appuser /app /data /logs
-
-# Switch to non-root user
-USER appuser
-
-# Environment
-ENV PORT=8000
+RUN useradd --uid 65532 --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin cli
+COPY --from=builder /install /usr/local
+USER 65532:65532
+# Dry-run is the package default; stated here so the image never depends on the caller's environment for it.
 ENV DRY_RUN=true
-
-EXPOSE 8000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/healthz')" || exit 1
-
-# Default command (observe-only mode)
-CMD ["python", "-m", "kubecost_auto_hpa.server"]
+ENTRYPOINT ["kubecost-auto-hpa"]
+CMD ["--help"]

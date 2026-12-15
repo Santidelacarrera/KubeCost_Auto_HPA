@@ -195,6 +195,11 @@ func licenseCmd(args []string, out io.Writer) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: rightsize license issue|verify [flags]")
 	}
+	switch args[0] {
+	case "-h", "-help", "--help", "help":
+		fmt.Fprintln(os.Stderr, "usage: rightsize license issue|verify [flags]   (rightsize license issue --help shows its flags)")
+		return flag.ErrHelp
+	}
 	fs := flag.NewFlagSet("license "+args[0], flag.ContinueOnError)
 	switch args[0] {
 	case "issue":

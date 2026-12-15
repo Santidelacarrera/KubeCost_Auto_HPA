@@ -54,7 +54,7 @@ go run ./cmd/rightsize rollback --namespace shop --workload api --context my-sta
 
 ## Rollback triggers (`execute.Judge`)
 
-OOMKilled container, restarts above `--max-restarts` (default 0), fewer available replicas than desired, unready pods, replica count changed during observation
+OOMKilled container, restarts above `--max-restarts` (default 0) (while the rollout runs, only pods of the new template are counted, so an old pod's history does not undo the change), fewer available replicas than desired, unready pods, replica count changed during observation
 (for example an HPA reacting), SLO breached (`--slo-prometheus-url` + `--slo-breach-query`), rollout not complete within `--rollout-timeout`.
 If observation itself fails, the change is rolled back (fail safe). The rollback restores the saved values, reads them back to verify, and waits for the rollout.
 A failed rollback is an error and an audit event: a human must act.
@@ -107,6 +107,7 @@ see docs/LAB.md for the run on a real cluster.
 * Without an SLO query only Kubernetes-level signals are watched (no latency or error rate).
 * Approval is an annotation (or `status.approval`): anyone with `update` on the object can write it, including a forged `approved-by`, unless the policy sets `requireSignedApproval` (below). `rightsize approve` takes the name from the API server, and the Kubernetes audit log of the writer is the authoritative record; restrict `update` with RBAC (`deploy/rbac/rightsize.yaml`, proven in docs/LAB.md result 4).
 * The actor in the tool's own audit log is the OS user (or `--actor`); it is not authenticated. The approver identity is.
+* A record value that is not a positive finite number (NaN, infinite, zero or negative request; negative or non-finite limit) is refused by the policy, and the executor never converts a value outside the int64 quantity range.
 * OnDelete update strategies are refused. For DaemonSets the replica-count check is disabled (the desired count follows the node count).
 * Not a controller: nothing is applied unless a person runs the command.
 
@@ -117,6 +118,7 @@ Design: [ADR-0003](adr/0003-recommendation-crd-and-opt-in-applier.md). Enable wi
 
 Flow: `rightsize plan --publish` creates a `WorkloadRecommendation` in the workload's namespace (changes nothing) -> a person with the `kubecost-rightsize-approve` role runs
 `rightsize approve --cr --recommendation rec.json` (writes `status.approval` through the status subresource, identity from the API server) -> the operator evaluates the **same policy** as the CLI.
+`rightsize approve --cr` refuses when the published `spec.record` is not byte-for-byte the record file the approver reviewed (same ID, other numbers), and publishing again is a no-op only for the same record.
 Phases: `Pending` (no approval), `Denied` (reasons in `status.reasons`), `DryRun` (approved and allowed, but the operator is in observe-only), `Applying`, `Verified`, `RolledBack`, `Failed`.
 
 What gates it, in addition to everything in the CLI path:

@@ -11,3 +11,4 @@
 }
 #operation-json { margin-bottom: 16px; }
 #operation-status { white-space: pre-wrap; overflow-wrap: anywhere; }
+.notice{background:#3d3214;border:1px solid #e0b84f;padding:14px 16px;color:#ffe7a8;border-radius:8px}

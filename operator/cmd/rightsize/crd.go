@@ -59,7 +59,7 @@ func publishRecommendation(ctx context.Context, dyn dynamic.Interface, rec recom
 	if publisher == "" {
 		return "", errors.New("cannot publish without knowing who you are (the publisher is recorded and, with separation of duties on, checked by the API server)")
 	}
-	if rec.Abstained || !(isChange(rec.CPU) || isChange(rec.Memory)) {
+	if rec.Abstained || !changesAny(rec) {
 		return "", errors.New("the recommendation changes nothing (or abstained): there is nothing to publish")
 	}
 	raw, err := json.Marshal(rec)
@@ -83,6 +83,14 @@ func publishRecommendation(ctx context.Context, dyn dynamic.Interface, rec recom
 	}}
 	_, err = dyn.Resource(wrecGVR).Namespace(rec.Namespace).Create(ctx, obj, metav1.CreateOptions{})
 	if apierrors.IsAlreadyExists(err) {
+		// idempotent only for the SAME record: an object of that name holding other numbers is not "already published"
+		cur, gerr := dyn.Resource(wrecGVR).Namespace(rec.Namespace).Get(ctx, wrecName(rec), metav1.GetOptions{})
+		if gerr != nil {
+			return "", fmt.Errorf("publishing the recommendation: %s exists but cannot be read: %w", wrecName(rec), gerr)
+		}
+		if err := sameRecord(cur, rec); err != nil {
+			return "", fmt.Errorf("publishing the recommendation: %s already exists with a different content (%v); delete it first if it is obsolete", wrecName(rec), err)
+		}
 		return wrecName(rec), nil // the same recommendation was already published
 	}
 	if err != nil {
@@ -95,14 +103,45 @@ func isChange(x recommend.ResourceResult) bool {
 	return x.Action == recommend.Increase || x.Action == recommend.Decrease
 }
 
+// changesAny is true when any container of the record (the primary or an additional one) changes.
+func changesAny(rec recommend.Recommendation) bool {
+	for _, v := range rec.Views() {
+		if v.Changes() {
+			return true
+		}
+	}
+	return false
+}
+
+// sameRecord checks that the published object holds exactly this record (same ID and same digest of the full record). Approving an ID
+// is only meaningful when the numbers the approver reviewed are the numbers the operator will apply.
+func sameRecord(obj *unstructured.Unstructured, rec recommend.Recommendation) error {
+	if id, _, _ := unstructured.NestedString(obj.Object, "spec", "recommendationID"); id != rec.ID {
+		return fmt.Errorf("it holds recommendation %q, not %q", id, rec.ID)
+	}
+	raw, _, _ := unstructured.NestedString(obj.Object, "spec", "record")
+	var published recommend.Recommendation
+	if err := json.Unmarshal([]byte(raw), &published); err != nil {
+		return fmt.Errorf("its spec.record is not a recommendation: %v", err)
+	}
+	want, err := approval.Digest(rec)
+	if err != nil {
+		return err
+	}
+	got, err := approval.Digest(published)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return errors.New("its spec.record differs from the recommendation file (same ID, other content)")
+	}
+	return nil
+}
+
 // approveRecommendation writes status.approval through the status subresource, with the identity the API server reports.
 // Needs "update workloadrecommendations/status": a permission that publishing alone does not give.
 func approveRecommendation(ctx context.Context, ex *execute.Executor, rec recommend.Recommendation) (string, error) {
-	changes := false
-	for _, v := range rec.Views() {
-		changes = changes || v.Changes()
-	}
-	if rec.Abstained || !changes {
+	if rec.Abstained || !changesAny(rec) {
 		return "", errors.New("this recommendation changes nothing (or abstained): there is nothing to approve")
 	}
 	if err := ex.Fresh(ctx, rec); err != nil {
@@ -127,8 +166,8 @@ func approveRecommendation(ctx context.Context, ex *execute.Executor, rec recomm
 		if err != nil {
 			return err
 		}
-		if id, _, _ := unstructured.NestedString(cur.Object, "spec", "recommendationID"); id != rec.ID {
-			return fmt.Errorf("the object %s holds recommendation %q, not %q", name, id, rec.ID)
+		if err := sameRecord(cur, rec); err != nil {
+			return fmt.Errorf("refusing to approve the object %s: %v", name, err)
 		}
 		if err := unstructured.SetNestedField(cur.Object, ap, "status", "approval"); err != nil {
 			return err

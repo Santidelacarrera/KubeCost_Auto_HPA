@@ -1,7 +1,7 @@
 # Rightsizing recommender (phase 1, read-only)
 
 Status: **verified once against a real Prometheus (cAdvisor + kube-state-metrics) in the local lab** (docs/LAB.md), and by unit tests plus a mock Prometheus. **Not validated on real workloads over real time**: the defaults below are untuned. On a real GKE cluster (docs/LAB.md result 12) a backtest over 100 minutes of constant synthetic traffic found the defaults never exceeded (about 15 % CPU and 18 % memory waste); that is too short and too regular to tune them, so they were not changed.
-Design and rationale: [ADR-0001](adr/0001-read-only-rightsizing-recommender.md). Applying a recommendation is a separate, policy-gated step ([ADR-0002](adr/0002-policy-gated-execution-with-rollback.md), docs/SAFETY.md). Not implemented: the recommendation CRD (phase 2).
+Design and rationale: [ADR-0001](adr/0001-read-only-rightsizing-recommender.md). Applying a recommendation is a separate, policy-gated step ([ADR-0002](adr/0002-policy-gated-execution-with-rollback.md), docs/SAFETY.md). The recommendation CRD and its opt-in applier exist since ADR-0003 ([ADR-0003](adr/0003-recommendation-crd-and-opt-in-applier.md)).
 
 It cannot change a cluster: `internal/recommend` is pure and `cmd/recommend` has no Kubernetes client.
 
@@ -15,7 +15,8 @@ Needs Prometheus with cAdvisor (`container_cpu_usage_seconds_total`, `container_
 kube-state-metrics (`kube_pod_container_*`). If kube-state-metrics is missing the command **fails** instead of guessing. Pods are matched by naming
 convention (`name-<hash>-<hash>` Deployment, `name-<n>` StatefulSet). Use `--now` to make a run reproducible.
 Exit 0 = recommendation or abstention; exit 1 = no data, Prometheus down, bad input.
-`--hpa-on-cpu`, `--vpa-auto`, `--excluded` are passed by hand for now; detecting them from the cluster is not implemented.
+`--hpa-on-cpu`, `--vpa-auto`, `--excluded` are passed by hand to `cmd/recommend`, which has no Kubernetes client; `rightsize plan` reads them from the cluster.
+`--help` prints the flags and exits 0. Settings that are not finite numbers (`NaN`, `Inf`) are refused.
 
 ## Method (v1, untuned)
 
@@ -56,7 +57,7 @@ One split is one sample of the future: repeat it with several holdouts, includin
 
 * The defaults (percentiles, headroom, 200 samples, 24 h) are starting values, **not validated on real workloads**.
 * No seasonality model: a 7-day window is the only protection against weekly peaks; a shorter window can miss them.
-* Multi-container pods are analysed one container per run. OOM detection relies on `last_terminated_reason`, which only shows the most recent termination.
+* `cmd/recommend` and `rightsize backtest` analyse one container per run; `rightsize plan --container a,b` combines several (above). OOM detection relies on `last_terminated_reason`, which only shows the most recent termination.
 * The pod-name convention can match unrelated pods with similar names in the same namespace.
 
 ## Insights: growth, spikes, OOM risk (added 2026-11-15, experimental)

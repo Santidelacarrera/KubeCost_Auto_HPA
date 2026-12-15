@@ -86,10 +86,26 @@ func runSurvey(targets []surveyTarget, planFn func(kind, name, container string,
 func surveyCmd(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("survey", flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // unknown flags belong to plan: collect them below instead of failing here
-	var kctx, ns, outDir, title string
+	var kubeconfig, kctx, ns, outDir, title string
 	var withNodes bool
 	var price float64
-	known := map[string]bool{"context": true, "namespace": true, "out-dir": true, "title": true, "nodes": true, "node-hourly-usd": true}
+	known := map[string]bool{"kubeconfig": true, "context": true, "namespace": true, "out-dir": true, "title": true, "nodes": true, "node-hourly-usd": true}
+	fs.StringVar(&kubeconfig, "kubeconfig", "", "kubeconfig path (default: standard loading rules); also passed to every plan.")
+	fs.StringVar(&kctx, "context", "", "kubeconfig context (required).")
+	fs.StringVar(&ns, "namespace", "", "namespace to survey (required).")
+	fs.StringVar(&outDir, "out-dir", "", "also keep each recommendation record as JSON here (they are what `approve` and `apply` take).")
+	fs.StringVar(&title, "title", "", "report title.")
+	fs.BoolVar(&withNodes, "nodes", true, "include the cluster's node analysis.")
+	fs.Float64Var(&price, "node-hourly-usd", 0, "optional node price for the candidate estimate.")
+	for _, a := range args {
+		if a == "-h" || a == "-help" || a == "--help" {
+			fs.SetOutput(os.Stderr)
+			fmt.Fprintln(os.Stderr, "usage: rightsize survey --context ctx --namespace ns --prometheus-url URL [flags] [plan flags]\n"+
+				"Every flag not listed here is passed to `rightsize plan` (see rightsize plan --help).")
+			fs.PrintDefaults()
+			return flag.ErrHelp
+		}
+	}
 	var mine, rest []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -105,12 +121,6 @@ func surveyCmd(args []string, out io.Writer) error {
 		}
 		rest = append(rest, a)
 	}
-	fs.StringVar(&kctx, "context", "", "kubeconfig context (required).")
-	fs.StringVar(&ns, "namespace", "", "namespace to survey (required).")
-	fs.StringVar(&outDir, "out-dir", "", "also keep each recommendation record as JSON here (they are what `approve` and `apply` take).")
-	fs.StringVar(&title, "title", "", "report title.")
-	fs.BoolVar(&withNodes, "nodes", true, "include the cluster's node analysis.")
-	fs.Float64Var(&price, "node-hourly-usd", 0, "optional node price for the candidate estimate.")
 	if err := fs.Parse(mine); err != nil {
 		return err
 	}
@@ -123,7 +133,7 @@ func surveyCmd(args []string, out io.Writer) error {
 			return fmt.Errorf("--%s is not a survey flag: a survey plans every workload and publishes nothing", n)
 		}
 	}
-	c := common{kctx: kctx}
+	c := common{kubeconfig: kubeconfig, kctx: kctx}
 	ex, closeAudit, err := c.executor()
 	if err != nil {
 		return err
@@ -142,7 +152,7 @@ func surveyCmd(args []string, out io.Writer) error {
 	}
 	recs, problems := runSurvey(targets, func(kind, name, container string, w io.Writer) error {
 		var buf bytes.Buffer
-		a := append([]string{"--context", kctx, "--namespace", ns, "--kind", kind, "--workload", name, "--container", container}, rest...)
+		a := append([]string{"--kubeconfig", kubeconfig, "--context", kctx, "--namespace", ns, "--kind", kind, "--workload", name, "--container", container}, rest...)
 		if err := planCmd(a, &buf); err != nil {
 			return err
 		}

@@ -95,10 +95,20 @@ The `KubeCostAutoscaler.spec.nodeBinPacking` field, which did nothing, was remov
 With `operator.enableSpotDrain: true` and observe-only **off**, the operator cordons a Spot node that carries an interruption
 taint and evicts its pods through the Eviction API, which honours PodDisruptionBudgets.
 
-* Signals: `cloud.google.com/impending-node-termination` (GKE), `kubernetes.azure.com/scalesetpreempted` (AKS), or the
-  annotation `autoscaling.kubecost.io/spot-interruption=true` set by your own tooling.
-* It refuses when no other node is ready or when a pod has no controller, and retries evictions blocked by a budget until
-  `--drain-timeout` (default 2 minutes).
+* Spot nodes are recognised by the GKE (`cloud.google.com/gke-spot`, `gke-preemptible`, `gke-provisioning`), AKS
+  (`kubernetes.azure.com/scalesetpriority=spot`), EKS and Karpenter capacity labels.
+* Signals: `cloud.google.com/impending-node-termination` (GKE), `kubernetes.azure.com/scalesetpreempted` (AKS), the AWS node
+  termination handler taints, or the annotation `autoscaling.kubecost.io/spot-interruption=true` set by your own tooling.
+* It refuses the whole drain, before cordoning, when no other node is ready or when any pod on the node (DaemonSet and mirror
+  pods aside) has no controller, belongs to a StatefulSet, or mounts an `emptyDir`, `hostPath`, persistent volume claim,
+  generic ephemeral or CSI volume. Annotate such a pod `autoscaling.kubecost.io/safe-to-evict=true` to let it be evicted;
+  `safe-to-evict=false` (this annotation or the cluster autoscaler's) always blocks. A refused drain is retried every 15
+  seconds and reported as a `SpotDrainFailed` event: on most nodes, where some pod uses an `emptyDir`, nothing is evicted
+  until you annotate.
+* Evictions blocked by a budget are retried until `--drain-timeout` (default 2 minutes). A node that times out stays
+  cordoned. The node is never deleted.
+* Off in observe-only (the controller is not started, and it refuses to act if it were) and, under `--enforce-license`,
+  below the enterprise tier.
 * It only reacts to a node that is already being taken away. It never chooses a node to remove.
 * Tested against a real API server (envtest) with a PodDisruptionBudget. **Never triggered by a real interruption.**
   Experimental.

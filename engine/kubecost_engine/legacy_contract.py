@@ -10,6 +10,15 @@ from .greenops_guardrail import FinOpsBudgetGuardrailDecision, GreenOpsCarbonRep
 from .pricing import CloudInstancePricing
 
 
+# Routes (under /v1/, any method) that answer from built-in example inputs, static reference tables or figures in the
+# request, never from a connected cluster or a provider bill. Every `cast/*` route is one of them.
+SAMPLE_DATA_ROUTES = frozenset({"pricing/lookup", "billing/invoice", "gpu/optimize", "greenops/report", "gameday/simulate"})
+
+
+def is_sample_data_route(route):
+    return route in SAMPLE_DATA_ROUTES or route.startswith("cast/")
+
+
 def fields(*, string="", integer="", number="", boolean="", objects=""):
     groups = {"string": string, "integer": integer, "number": number, "boolean": boolean, "object": objects}
     return {name: {"type": kind} for kind, names in groups.items() for name in names.split()}
@@ -151,3 +160,17 @@ def describe(method, route, operation):
         "openapi.json": fields(string="openapi", objects="info paths components"),
     }
     content["schema"] = object_schema(remaining[route])
+
+
+def label_sample_response(route, operation):
+    """Document the provenance fields and header that the server adds to sample answers."""
+    if not is_sample_data_route(route):
+        return
+    response = operation["responses"]["200"]
+    response["headers"] = {"X-KubeCost-Data-Source": {"schema": {"type": "string", "enum": ["sample"]}}}
+    schema = response["content"]["application/json"]["schema"]
+    schema.setdefault("properties", {}).update({
+        "data_source": {"type": "string", "description": "Always starts with 'sample:'; not cluster or billing data"},
+        "evidence_kind": {"type": "string", "enum": ["model_or_simulation"]},
+        "externally_validated": {"type": "boolean", "enum": [False]},
+    })

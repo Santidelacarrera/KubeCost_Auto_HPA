@@ -1,0 +1,18 @@
+# Opt-in Spot node draining for the Kustomize install. Add it to your overlay:
+#
+#   resources: [<path to>/operator/config/default]
+#   components: [<path to>/operator/config/components/spot-drain]
+#
+# It grants the two permissions only the Spot drain controller uses (nodes patch to cordon and annotate,
+# pods/eviction create to drain through the Eviction API, PodDisruptionBudgets respected) and adds
+# --enable-spot-drain to the operator. The base keeps --observe-only, which forces Spot draining off:
+# nothing is drained until your overlay also removes --observe-only, deliberately (docs/CONFIGURATION.md).
+# Nodes are never deleted. Equivalent Helm value: operator.enableSpotDrain=true.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- spot_drain_role.yaml
+patches:
+- target: {kind: Deployment, name: kubecost-auto-hpa-operator}
+  patch: |-
+    - {op: add, path: /spec/template/spec/containers/0/args/-, value: --enable-spot-drain}

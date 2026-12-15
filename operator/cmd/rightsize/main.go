@@ -16,6 +16,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -37,54 +38,44 @@ import (
 	"github.com/santidelacarrera/kubecost_auto_hpa/operator/internal/safety"
 )
 
+const usage = "usage: rightsize plan|publish|approve|apply|rollback|propose|report|backtest|nodes|cost|reconcile|survey|fleet|render|license|keygen|audit-verify [flags]\n" +
+	"       rightsize <command> --help   shows the flags of one command"
+
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: rightsize plan|publish|approve|apply|rollback|propose|report|backtest|nodes|cost|reconcile|survey|fleet|render|license|keygen|audit-verify [flags]")
-		os.Exit(2)
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+}
+
+// run dispatches one subcommand and returns the process exit status: 0 on success and for --help, 2 for a usage error
+// (no or unknown command), 1 for any other error.
+func run(args []string, stdout, stderr io.Writer) int {
+	if len(args) < 1 {
+		fmt.Fprintln(stderr, usage)
+		return 2
 	}
-	var err error
-	switch os.Args[1] {
-	case "apply":
-		err = apply(os.Args[2:], os.Stdout)
-	case "rollback":
-		err = rollback(os.Args[2:], os.Stdout)
-	case "approve":
-		err = approveCmd(os.Args[2:], os.Stdout)
-	case "plan":
-		err = planCmd(os.Args[2:], os.Stdout)
-	case "publish":
-		err = publishCmd(os.Args[2:], os.Stdout)
-	case "report":
-		err = reportCmd(os.Args[2:], os.Stdout)
-	case "backtest":
-		err = backtestCmd(os.Args[2:], os.Stdout)
-	case "propose":
-		err = proposeCmd(os.Args[2:], os.Stdout)
-	case "nodes":
-		err = nodesCmd(os.Args[2:], os.Stdout)
-	case "cost":
-		err = costCmd(os.Args[2:], os.Stdout)
-	case "reconcile":
-		err = reconcileCmd(os.Args[2:], os.Stdout)
-	case "survey":
-		err = surveyCmd(os.Args[2:], os.Stdout)
-	case "render":
-		err = renderCmd(os.Args[2:], os.Stdout)
-	case "fleet":
-		err = fleetCmd(os.Args[2:], os.Stdout)
-	case "license":
-		err = licenseCmd(os.Args[2:], os.Stdout)
-	case "keygen":
-		err = keygenCmd(os.Args[2:], os.Stdout)
-	case "audit-verify":
-		err = auditVerifyCmd(os.Args[2:], os.Stdout)
-	default:
-		err = fmt.Errorf("unknown command %q", os.Args[1])
+	cmds := map[string]func([]string, io.Writer) error{
+		"apply": apply, "rollback": rollback, "approve": approveCmd, "plan": planCmd, "publish": publishCmd,
+		"report": reportCmd, "backtest": backtestCmd, "propose": proposeCmd, "nodes": nodesCmd, "cost": costCmd,
+		"reconcile": reconcileCmd, "survey": surveyCmd, "render": renderCmd, "fleet": fleetCmd, "license": licenseCmd,
+		"keygen": keygenCmd, "audit-verify": auditVerifyCmd,
 	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
+	switch args[0] {
+	case "help", "-h", "-help", "--help":
+		fmt.Fprintln(stdout, usage)
+		return 0
 	}
+	cmd, ok := cmds[args[0]]
+	if !ok {
+		fmt.Fprintf(stderr, "error: unknown command %q\n%s\n", args[0], usage)
+		return 2
+	}
+	if err := cmd(args[1:], stdout); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0 // the flag package already printed the flags
+		}
+		fmt.Fprintln(stderr, "error:", err)
+		return 1
+	}
+	return 0
 }
 
 type common struct {

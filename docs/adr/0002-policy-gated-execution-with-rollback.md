@@ -1,6 +1,6 @@
 # ADR-0002: Policy-gated execution with recorded state and automatic rollback
 
-Status: accepted, implemented 2026-11-09 (`internal/safety`, `internal/execute`, `cmd/rightsize`). Verified against a real
+Status: accepted, implemented 2026-11-09; point 3 (CLI only, no controller) amended by [ADR-0003](0003-recommendation-crd-and-opt-in-applier.md), which adds an opt-in applier (`internal/safety`, `internal/execute`, `cmd/rightsize`). Verified against a real
 Kubernetes 1.33.4 lab cluster only (see docs/LAB.md); not verified on EKS/GKE/AKS.
 
 ## Context

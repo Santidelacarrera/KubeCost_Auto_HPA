@@ -7,17 +7,18 @@
   <script src="console.js" defer></script>
 </head>
 <body>
-<header><div><strong>KubeCost Auto-HPA</strong><span class="tag">Enterprise preview</span></div><span id="connection" role="status">Sin conexión</span></header>
+<header><div><strong>KubeCost Auto-HPA</strong><span class="tag">Beta · preview</span></div><span id="connection" role="status">Sin conexión</span></header>
 <main>
-  <section class="intro"><p class="eyebrow">KUBERNETES · GKE · AKS</p><h1>Operación con evidencia.</h1><p>Métricas observadas, recomendaciones y registros financieros de tu organización. Los valores desconocidos permanecen sin datos.</p></section>
+  <section class="intro"><p class="eyebrow">KUBERNETES · GKE · AKS</p><h1>Operación con evidencia.</h1><p>Métricas observadas, recomendaciones y registros financieros de tu organización, leídos de tu propio motor de la API. Los valores desconocidos permanecen sin datos. Esta página no incluye datos propios: sin conexión no muestra nada.</p></section>
   <form id="connect-form" class="panel controls">
-    <label>API <input id="api" type="url" placeholder="https://engine.example.com" aria-label="Dirección API"></label>
+    <label>API <input id="api" type="url" required placeholder="https://engine.example.com" aria-label="Dirección API"></label>
     <label>Organización <input id="tenant" required autocomplete="organization" placeholder="mi-organizacion"></label>
     <label>Credencial <input id="credential" type="password" required autocomplete="off" placeholder="API key o token"></label>
     <button>Conectar</button><button type="button" id="disconnect" class="secondary">Desconectar</button>
     <small>La credencial permanece solo en memoria durante esta sesión.</small>
   </form>
   <p id="error" class="error" role="alert" hidden></p>
+  <p id="data-notice" class="notice" role="status" hidden></p>
   <nav aria-label="Secciones"><button data-view="overview">Resumen</button><button data-view="rightsizing">Recomendaciones</button><button data-view="predictions">Predicciones</button><button data-view="consolidation/plans">Consolidación</button><button data-view="finops/costs">Costos</button><button data-view="finops/reconciliations">Conciliación</button><button data-view="audit/decisions">Auditoría</button><button data-view="alerts">Alertas</button><button data-view="users">Usuarios</button><button data-view="predictions/backtests">Backtesting</button><button data-view="licenses">Licencias</button><button data-view="plans">Planes</button></nav>
   <section class="metrics" aria-label="Estado">
     <article class="panel"><span>Clústeres registrados</span><strong id="cluster-count">—</strong></article>
@@ -50,6 +51,6 @@
       <details><summary>Contrato de solicitudes</summary><p>Consulta <code>/v1/openapi.json</code> con la misma credencial. Los análisis requieren muestras con timestamp, identificador de clúster y workload; no se fabrican series ni importes.</p></details>
     </form>
   </section>
-  <footer>Preview de ingeniería · Sin certificación externa · Las estimaciones no representan ahorros demostrados.</footer>
+  <footer>Beta · El uso soportado es solo observación · Sin certificación ni auditoría externa · Las estimaciones no representan ahorros demostrados; ningún ahorro está conciliado con una factura.<br>Apache-2.0. Not affiliated with IBM or Kubecost; Kubecost is a trademark of IBM.</footer>
 </main>
 </body></html>

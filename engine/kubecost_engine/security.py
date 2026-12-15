@@ -207,7 +207,10 @@ def parse_body_float(
     raw = payload[key]
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise InputValidationError(f"invalid field '{key}': must be a finite number")
-    val = float(raw)
+    try:
+        val = float(raw)
+    except OverflowError as exc:
+        raise InputValidationError(f"field '{key}' out of allowed range [{min_val}, {max_val}]") from exc
     if not math.isfinite(val):
         raise InputValidationError(f"invalid field '{key}': NaN and Infinity are forbidden")
     if val < min_val or val > max_val:
