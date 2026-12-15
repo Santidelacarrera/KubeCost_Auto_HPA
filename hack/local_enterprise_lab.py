@@ -122,16 +122,37 @@ def main():
             "engine.persistence.enabled=true",
         ]
         chart = "deploy/helm/tareline"
-        previous_chart = output / "previous-chart"
-        archive = output / "previous-chart.tar"
-        run(["git", "archive", "--output", str(archive), "v0.1.0", chart])
-        shutil.unpack_archive(archive, previous_chart)
+        # Upgrade rehearsal: install the chart from the previous release, then
+        # upgrade to the working tree. Releases before v0.5.0 shipped the chart
+        # under its old name, and the rename is not an in-place upgrade
+        # (docs/UPGRADE.md), so until a Tareline release is tagged the first
+        # revision is this checkout's chart with default values.
+        previous_ref = os.environ.get("TARELINE_PREVIOUS_CHART_REF", "v0.1.0")
+        has_previous = subprocess.run(
+            ["git", "cat-file", "-e", f"{previous_ref}:{chart}"],
+            cwd=root,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode == 0
+        if has_previous:
+            previous_chart = output / "previous-chart"
+            archive = output / "previous-chart.tar"
+            run(["git", "archive", "--output", str(archive), previous_ref, chart])
+            shutil.unpack_archive(archive, previous_chart)
+            first_chart = str(previous_chart / chart)
+        else:
+            print(
+                f"{previous_ref} has no {chart}; rehearsing upgrade and rollback "
+                "from this checkout's chart",
+                flush=True,
+            )
+            first_chart = chart
         run(
             [
                 "helm",
                 "install",
                 "rehearsal",
-                str(previous_chart / chart),
+                first_chart,
                 "-n",
                 "helm-lab",
                 "--create-namespace",
@@ -273,7 +294,8 @@ def main():
                     "container_restarts": 0 if not args.release_only else None,
                     "helm_install_upgrade_rollback": True,
                     "provider": "kind-local",
-                    "version_upgrade_v010_to_working_tree": True,
+                    "upgrade_from": previous_ref if has_previous else "working-tree",
+                    "version_upgrade_from_previous_release": has_previous,
                     "engine_pvc_retained_after_rollback": True,
                     "cloud_validation": False,
                 },
